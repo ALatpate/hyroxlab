@@ -46,7 +46,7 @@ jobs:
           swift test 2>&1 | grep -vE "^Test Case .* (started|passed)|^Test Suite .* (started|passed)|Compiling|Build complete|^\[" | tail -80
 
   gallery:
-    if: github.event_name == 'push' || (contains(inputs.jobs, 'gallery') && contains(fromJSON('["0","1"]'), inputs.attempt))
+    if: (github.event_name == 'push' && !contains(github.event.head_commit.message, '[core]')) || (contains(inputs.jobs, 'gallery') && contains(fromJSON('["0","1"]'), inputs.attempt))
     runs-on: macos-26
     timeout-minutes: 40
     steps:
@@ -69,7 +69,10 @@ jobs:
           echo "build ok"
           grep -E "\.swift:[0-9]+:[0-9]+: warning:" build.log | sed -E 's#^.*/Packages/##' | awk '!seen[$0]++' | head -40 || true
       - name: Capture screens
-        run: Tools/luma_screens.sh build/gallery/Build/Products/Debug-iphonesimulator/LumaGallery.app shots Tools/luma_screens.txt
+        run: Tools/luma_screens.sh build/gallery/Build/Products/Debug-iphonesimulator/LumaGallery.app shots "$LIST"
+        env:
+          # [few] photographs only the screens being worked on, which takes a quarter of the time.
+          LIST: ${{ contains(github.event.head_commit.message, '[few]') && 'Tools/luma_screens_few.txt' || 'Tools/luma_screens.txt' }}
       - name: Publish to the screens branch
         env:
           GH_TOKEN: ${{ github.token }}
