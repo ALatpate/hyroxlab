@@ -657,7 +657,6 @@ public final class LumaVault: @unchecked Sendable {
         case "coach-notes.json": return "What the coach remembers"
         case "coach-brief.json": return "Today's brief"
         case "doctor.json": return "Luma Doctor's log"
-        case "glimm.json": return "Glimm"
         case "breaths.json": return "Breathing sittings"
         case "guided.json": return "Workouts to be led through"
         case "motion-reads.json": return "Counts from motion"

@@ -2,7 +2,7 @@ import SwiftUI
 import LumaCore
 import LumaKit
 
-/// Luma's root: four tabs under a floating bar with the Go button at its centre.
+/// Luma's root: five tabs under a floating bar, with the ball of light beside it to start a session.
 public struct LumaRootView: View {
     @ObservedObject private var env: LumaEnv
     @ObservedObject private var router: LumaRouter
@@ -31,6 +31,12 @@ public struct LumaRootView: View {
                     TrainScreen().navigationDestination(for: LumaDest.self) { LumaDestinationView(dest: $0) }
                 }
                 .tag(LumaTab.train)
+                .toolbar(.hidden, for: .tabBar)
+
+                NavigationStack(path: $router.labPath) {
+                    LabScreen().navigationDestination(for: LumaDest.self) { LumaDestinationView(dest: $0) }
+                }
+                .tag(LumaTab.lab)
                 .toolbar(.hidden, for: .tabBar)
 
                 NavigationStack(path: $router.fuelPath) {
@@ -224,37 +230,31 @@ extension LumaRootView {
 
 struct LumaTabBar: View {
     @ObservedObject var router: LumaRouter
+    @Namespace private var lens
 
     var body: some View {
-        HStack(spacing: 0) {
-            tab(.today)
-            tab(.train)
+        HStack(spacing: 10) {
+            HStack(spacing: 0) {
+                ForEach(LumaTab.allCases, id: \.self) { tab($0) }
+            }
+            .padding(5)
+            .lumaFloating(Capsule())
             Button {
                 LumaHaptics.thud()
                 router.sheet = .go
             } label: {
                 Image(systemName: "bolt.fill")
-                    .font(.system(size: 21, weight: .bold))
+                    .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(Luma.ink)
-                    .frame(width: 58, height: 58)
-                    .background(Circle().fill(Luma.volt))
-                    .shadow(color: Luma.volt.opacity(0.5), radius: 14, y: 2)
+                    .frame(width: 60, height: 60)
+                    .background(Circle().fill(RadialGradient(colors: [Color(hex: 0xEDFFB0), Luma.volt, Color(hex: 0x9FD81C)],
+                                                             center: UnitPoint(x: 0.36, y: 0.28), startRadius: 2, endRadius: 52)))
+                    .shadow(color: Luma.volt.opacity(0.55), radius: 16)
             }
-            .buttonStyle(.plain)
-            .padding(.horizontal, 6)
+            .buttonStyle(LumaSinkStyle())
             .accessibilityLabel("Start a session")
-            tab(.fuel)
-            tab(.coach)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 7)
-        .background(
-            Capsule().fill(Luma.slate.opacity(0.82))
-                .background(Capsule().fill(.ultraThinMaterial))
-        )
-        .overlay(Capsule().strokeBorder(LinearGradient(colors: [Color.white.opacity(0.2), Color.white.opacity(0.04)], startPoint: .top, endPoint: .bottom), lineWidth: 1))
-        .shadow(color: .black.opacity(0.55), radius: 22, y: 10)
-        .padding(.horizontal, 18)
+        .padding(.horizontal, 14)
         .padding(.bottom, 2)
     }
 
@@ -262,24 +262,30 @@ struct LumaTabBar: View {
         let isOn = router.tab == t
         return Button {
             LumaHaptics.select()
-            if isOn { popToRoot(t) } else { router.tab = t }
+            if isOn { popToRoot(t) } else { withAnimation(LumaMotion.snap) { router.tab = t } }
         } label: {
-            VStack(spacing: 4) {
-                Image(systemName: t.symbol).font(.system(size: 18, weight: .semibold))
-                Text(t.title).font(LumaFont.label(9.5))
+            VStack(spacing: 3) {
+                Image(systemName: t.symbol).font(.system(size: 17, weight: .semibold)).frame(height: 21)
+                    .symbolEffect(.bounce, value: isOn && !LumaMotion.reduced)
+                Text(t.title).font(LumaFont.label(10))
             }
-            .foregroundStyle(isOn ? Luma.frost : Luma.smoke)
+            .foregroundStyle(isOn ? Luma.frost : Luma.mist)
             .frame(maxWidth: .infinity)
             .frame(height: 50)
+            .background {
+                if isOn { Capsule().fill(Color.white.opacity(0.16)).matchedGeometryEffect(id: "lens", in: lens) }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private func popToRoot(_ t: LumaTab) {
         switch t {
         case .today: router.todayPath.removeAll()
         case .train: router.trainPath.removeAll()
+        case .lab: router.labPath.removeAll()
         case .fuel: router.fuelPath.removeAll()
         case .coach: router.coachPath.removeAll()
         }
@@ -323,7 +329,6 @@ struct LumaDestinationView: View {
         case .dataCheck: DataCheckScreen()
         case .backups: BackupsScreen()
         case .doctor: DoctorScreen()
-        case .buddy: BuddyScreen()
         case .trials: TrialsScreen()
         case .trial(let id): TrialScreen(id: id)
         case .dose: DoseScreen()
@@ -420,6 +425,9 @@ enum LumaRoute {
         case "sheet.workouts.hand": r.tab = .train; LumaLaunch.page = 2; r.sheet = .workoutPhotos(today)
         case "sheet.workouts.reading": r.tab = .train; LumaLaunch.page = 3; r.sheet = .workoutPhotos(today)
         case "train.history": r.open(.train, .history)
+        case "lab", "lab.land", "lab.month", "lab.clock", "lab.form", "lab.race":
+            r.bench = LabBench(rawValue: String(name.dropFirst(4))) ?? .night
+            r.tab = .lab
         case "fuel": r.tab = .fuel
         case "fuel.supplements": r.open(.fuel, .supplements)
         case "fuel.history": r.open(.fuel, .fuelHistory)
@@ -453,12 +461,7 @@ enum LumaRoute {
         case "dev.lock": r.open(.today, .dev(0))
         case "dev.home": r.open(.today, .dev(1))
         case "dev.home2": r.open(.today, .dev(2))
-        case "dev.buddy": r.open(.today, .dev(3))
-        case "dev.glimm": r.open(.today, .dev(4))
-        case "dev.glimm.wear": r.open(.today, .dev(5))
-        case "dev.glimm.motion": r.open(.today, .dev(6))
         case "dev.share": r.open(.today, .dev(7))
-        case "today.buddy": r.open(.today, .buddy)
         case "today.drivers": r.open(.today, .drivers)
         case "today.dose": r.open(.today, .dose)
         case "today.reviews": r.open(.today, .reviews)

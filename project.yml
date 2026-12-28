@@ -309,8 +309,8 @@ targets:
         # the mic button is disabled where the locale doesn't support that, never falls back to
         # server transcription. Only the resulting TEXT reaches the provider, via the same channel
         # a typed question already uses.
-        NSSpeechRecognitionUsageDescription: "Luma turns what you say into words on this iPhone, so you can talk to your companion or ask the coach out loud. Audio never leaves your iPhone."
-        NSMicrophoneUsageDescription: "Luma uses the microphone when you talk to your companion or ask the coach by voice. What you say is turned into words on this iPhone and the audio never leaves it."
+        NSSpeechRecognitionUsageDescription: "Luma turns what you say into words on this iPhone, so you can ask the coach out loud. Audio never leaves your iPhone."
+        NSMicrophoneUsageDescription: "Luma uses the microphone when you ask the coach by voice. What you say is turned into words on this iPhone and the audio never leaves it."
         # Photos of meals, nutrition labels and supplements, taken from the food log and the coach.
         NSCameraUsageDescription: "Luma uses the camera when you photograph a meal, a nutrition label or a supplement to log it. A photo leaves your iPhone only when you send it to the coach."
         # #187: the opt-in AI Coach's "Custom (OpenAI-compatible)" provider can point at a LOCAL LLM on

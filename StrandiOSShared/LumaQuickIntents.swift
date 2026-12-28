@@ -3,8 +3,8 @@ import AppIntents
 import WidgetKit
 import LumaKit
 
-/// Luma's own App Intents: logging without opening the app (a widget button, Siri, a shortcut) and
-/// the tap on the companion. Compiled into the app and into the widget extension, as iOS requires of
+/// Luma's own App Intents: logging without opening the app (a widget button, Siri, a shortcut).
+/// Compiled into the app and into the widget extension, as iOS requires of
 /// an intent a widget button runs.
 ///
 /// None of these touches the app's records: an intent may run in the widget extension, which cannot
@@ -20,19 +20,6 @@ enum LumaQuickIntents {
     }
 
     static func prepare() { LumaGlanceStore.suiteName = WidgetSnapshot.suiteName }
-}
-
-/// A tap on the companion in a widget: it hops and waves when the widget is next drawn.
-struct PokeBuddyIntent: AppIntent {
-    static var title: LocalizedStringResource = "Wave at the Companion"
-    static var isDiscoverable = false
-    static var openAppWhenRun = false
-
-    func perform() async throws -> some IntentResult {
-        LumaQuickIntents.prepare()
-        LumaQuickLog.poke()
-        return .result()
-    }
 }
 
 struct LogWaterIntent: AppIntent {

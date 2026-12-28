@@ -247,9 +247,9 @@ jobs:
           # reads its own copy or, failing that, the app's (LumaType.fontFiles).
           echo "--- font bundles"
           find "$APP" -maxdepth 3 -name 'LumaUI_LumaKit.bundle' | sed "s#^$APP#app#" || true
-          FONTS=$(find "$APP" -path '*LumaUI_LumaKit.bundle*' -name 'BarlowCondensed-*.ttf' | wc -l | tr -d ' ')
+          FONTS=$(find "$APP" -path '*LumaUI_LumaKit.bundle*' -name 'LumaSans-*.ttf' | wc -l | tr -d ' ')
           echo "font files: $FONTS"
-          test "$FONTS" -ge 4 || { echo "::error::the Barlow Condensed fonts are not in the app bundle"; exit 1; }
+          test "$FONTS" -ge 4 || { echo "::error::the Luma Sans fonts are not in the app bundle"; exit 1; }
           rm -rf Payload && mkdir Payload && cp -R "$APP" Payload/
           zip -qr dry-run.ipa Payload
           echo "ipa size: $(stat -f%z dry-run.ipa) bytes"

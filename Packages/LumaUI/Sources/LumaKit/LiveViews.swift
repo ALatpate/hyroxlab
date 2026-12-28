@@ -20,27 +20,13 @@ public struct LumaLiveState: Equatable, Sendable {
     /// Moving time while the session is paused (the clock stands still).
     public var pausedElapsed: TimeInterval?
     public var distanceKm: Double?
-    /// The companion: its state and its clothes as the app chose them; nil when the app sent none.
-    public var glimm: BuddyKind?
-    public var glimmOutfit: String
 
     public init(bpm: Int? = nil, lastBpm: Int? = nil, lastAt: Date? = nil, zone: Int? = nil, connected: Bool = true, recovery: Int? = nil,
                 strainText: String? = nil, sleepScore: Int? = nil, session: String? = nil, sessionStart: Date? = nil,
-                pausedElapsed: TimeInterval? = nil, distanceKm: Double? = nil, glimm: String? = nil) {
+                pausedElapsed: TimeInterval? = nil, distanceKm: Double? = nil) {
         self.bpm = bpm; self.lastBpm = lastBpm; self.lastAt = lastAt; self.zone = zone; self.connected = connected
         self.recovery = recovery; self.strainText = strainText; self.sleepScore = sleepScore; self.session = session
         self.sessionStart = sessionStart; self.pausedElapsed = pausedElapsed; self.distanceKm = distanceKm
-        // "state~clothes", as the app wrote it.
-        let parts = (glimm ?? "").split(separator: "~", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
-        self.glimm = parts.first.flatMap { BuddyKind(rawValue: $0) }
-        self.glimmOutfit = parts.count > 1 ? parts[1] : ""
-    }
-
-    /// Which of its stills the companion stands in. It moves on with the readings, so the card is a
-    /// little different each time it is looked at: its own pose, then one of the mood's small variations.
-    public var glimmBeat: Int {
-        guard let lastAt else { return 0 }
-        return BuddyTimeline.beats[whole((lastAt.timeIntervalSince1970 / 40).rounded(.down)) % BuddyTimeline.beats.count]
     }
 
     /// The number to draw: the live reading, else the last one the strap delivered.
@@ -75,8 +61,6 @@ struct LiveSessionClock: View {
 struct LiveStatusLine: View {
     let state: LumaLiveState
     var size: CGFloat = 11.5
-    /// Fewer words, where the card has the companion on it and the line has less room.
-    var short = false
 
     private var dot: Color {
         if state.isLive { return Luma.volt }
@@ -90,10 +74,10 @@ struct LiveStatusLine: View {
                 Text(state.zone.map { "Zone \($0)" } ?? "Live").foregroundStyle(state.zone == nil ? Luma.mist : state.zoneColor)
             } else if let at = state.lastAt {
                 // A system-driven clock: the age keeps counting while the app is suspended.
-                Text("\(state.connected ? (short ? "Last" : "Last reading") : (short ? "Off ·" : "Not connected ·")) \(Text(at, style: .timer)) ago")
+                Text("\(state.connected ? "Last reading" : "Not connected ·") \(Text(at, style: .timer)) ago")
                     .foregroundStyle(Luma.mist).monospacedDigit()
             } else {
-                Text(state.connected ? (short ? "Waiting" : "Waiting for a reading") : (short ? "Not connected" : "Strap not connected")).foregroundStyle(Luma.mist)
+                Text(state.connected ? "Waiting for a reading" : "Strap not connected").foregroundStyle(Luma.mist)
             }
         }
         .font(LumaFont.body(size, .medium))
@@ -109,14 +93,7 @@ public struct LumaLiveCard: View {
     public init(state: LumaLiveState) { self.state = state }
 
     public var body: some View {
-        // With the companion on the card the figures draw in a little, so everything still fits a
-        // three-figure heart rate on the narrowest phone.
-        let roomy = state.glimm == nil
-        HStack(alignment: .center, spacing: roomy ? 12 : 6) {
-            if let kind = state.glimm {
-                GlimmFigure(kind: kind, outfit: state.glimmOutfit, beat: state.glimmBeat, energy: Double(state.recovery ?? 60) / 100)
-                    .frame(width: 54, height: 65)
-            }
+        HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 5) {
                     Image(systemName: "heart.fill").font(.system(size: 10, weight: .bold)).foregroundStyle(state.isLive ? state.zoneColor : Luma.smoke)
@@ -124,29 +101,29 @@ public struct LumaLiveCard: View {
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                     // One line always: a figure that does not fit is drawn smaller, never broken in two.
-                    Text(state.shownBpm.map { "\($0)" } ?? "–").font(LumaFont.numeral(roomy ? 52 : 44, .heavy))
+                    Text(state.shownBpm.map { "\($0)" } ?? "–").font(LumaFont.numeral(52, .heavy))
                         .foregroundStyle(state.isLive ? Luma.frost : Luma.mist).contentTransition(.numericText())
                         .lineLimit(1).minimumScaleFactor(0.6)
                     Text("bpm").font(LumaFont.body(13, .semibold)).foregroundStyle(Luma.mist).fixedSize()
                 }
-                LiveStatusLine(state: state, short: !roomy)
+                LiveStatusLine(state: state)
             }
             .layoutPriority(1)
             Spacer(minLength: 4)
             if state.hasSession {
                 VStack(alignment: .trailing, spacing: 2) {
-                    LiveSessionClock(state: state, size: roomy ? 38 : 32).frame(maxWidth: roomy ? 150 : 124, alignment: .trailing)
+                    LiveSessionClock(state: state, size: 38).frame(maxWidth: 150, alignment: .trailing)
                     Text(sessionDetail).font(LumaFont.body(12.5, .medium)).foregroundStyle(Luma.mist).lineLimit(1)
                 }
             } else {
-                HStack(spacing: roomy ? 14 : 7) {
-                    ringStat(roomy ? 42 : 38)
-                    LiveStat(label: "Strain", value: state.strainText, color: Luma.ember, size: roomy ? 24 : 19)
-                    LiveStat(label: "Sleep", value: state.sleepScore.map { "\($0)%" }, color: Luma.dusk, size: roomy ? 24 : 19)
+                HStack(spacing: 14) {
+                    ringStat(42)
+                    LiveStat(label: "Strain", value: state.strainText, color: Luma.ember, size: 24)
+                    LiveStat(label: "Sleep", value: state.sleepScore.map { "\($0)%" }, color: Luma.dusk, size: 24)
                 }
             }
         }
-        .padding(.horizontal, roomy ? 18 : 12)
+        .padding(.horizontal, 18)
         .padding(.vertical, 14)
         .background(LumaLiveBackdrop(color: state.isLive ? state.zoneColor : Luma.smoke))
     }

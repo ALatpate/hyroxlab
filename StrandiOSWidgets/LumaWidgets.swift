@@ -23,7 +23,6 @@ struct LumaWidgetBundle: WidgetBundle {
         LumaHeartWidget()
         LumaStressWidget()
         LumaSyncActivity()
-        LumaBuddyWidget()
     }
 }
 
@@ -212,78 +211,6 @@ struct LumaStressWidget: Widget {
     }
 }
 
-// MARK: - The companion
-
-struct BuddyEntry: TimelineEntry {
-    let date: Date
-    let frame: BuddyFrame
-    let name: String
-}
-
-/// The companion's timeline: its states for the next few hours as the app worked them out, a shift of
-/// weight every few minutes, and a hop and a wave straight after a tap. The widget decides nothing.
-struct BuddyProvider: TimelineProvider {
-    private static let sample = BuddyEntry(date: Date(), frame: BuddyFrame(date: Date(), kind: .charged, title: "Charged",
-                                                                           line: "Recovery 74%. Good to push today.", energy: 0.74),
-                                           name: "Glimm")
-
-    func placeholder(in context: Context) -> BuddyEntry { BuddyProvider.sample }
-
-    func getSnapshot(in context: Context, completion: @escaping (BuddyEntry) -> Void) {
-        completion(context.isPreview ? BuddyProvider.sample : (entries(from: Date()).first ?? BuddyProvider.sample))
-    }
-
-    func getTimeline(in context: Context, completion: @escaping (Timeline<BuddyEntry>) -> Void) {
-        let now = Date()
-        // The app writes a new schedule whenever a number behind it changes; this is the fallback.
-        completion(Timeline(entries: entries(from: now), policy: .after(now.addingTimeInterval(150 * 60))))
-    }
-
-    private func entries(from now: Date) -> [BuddyEntry] {
-        LumaGlanceStore.suiteName = WidgetSnapshot.suiteName
-        let buddy = LumaGlanceStore.load()?.buddy
-        let name = buddy?.name ?? "Glimm"
-        return BuddyTimeline.frames(buddy, from: now, poke: LumaQuickLog.lastPoke).map {
-            BuddyEntry(date: $0.date, frame: $0, name: name)
-        }
-    }
-}
-
-struct BuddyWidgetBody: View {
-    @Environment(\.widgetFamily) private var family
-    let entry: BuddyEntry
-
-    var body: some View {
-        let lock = family.isAccessory
-        let spark = Luma.recovery(entry.frame.energy < 0 ? nil : entry.frame.energy * 100)
-        ZStack {
-            if family == .accessoryCircular { AccessoryWidgetBackground() }
-            LumaBuddyWidgetView(frame: entry.frame, name: entry.name, family: family.luma) {
-                // A tap on the figure is answered by the figure; a tap anywhere else opens Luma.
-                Button(intent: PokeBuddyIntent()) {
-                    GlimmFigure(frame: entry.frame, ink: lock ? .mono : .color)
-                }
-                .buttonStyle(.plain)
-            }
-        }
-        .containerBackground(for: .widget) {
-            if !lock { GlanceBackdrop(tint: spark) }
-        }
-        .widgetURL(URL(string: "noop://luma/buddy"))
-    }
-}
-
-struct LumaBuddyWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "LumaBuddyWidget", provider: BuddyProvider()) { entry in
-            BuddyWidgetBody(entry: entry)
-        }
-        .configurationDisplayName("Companion")
-        .description("Glimm, whose state follows your day and who dresses for it. Tap it for a wave.")
-        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline, .systemSmall, .systemMedium])
-    }
-}
-
 // MARK: - Live Activities
 
 extension NOOPActivityAttributes.ContentState {
@@ -292,7 +219,7 @@ extension NOOPActivityAttributes.ContentState {
     func luma(stale: Bool) -> LumaLiveState {
         LumaLiveState(bpm: stale ? nil : bpm, lastBpm: lastBpm ?? bpm, lastAt: lastAt, zone: zone, connected: bonded, recovery: recovery,
                       strainText: strainText ?? effort.map { String($0) }, sleepScore: sleep, session: session, sessionStart: sessionStart,
-                      pausedElapsed: pausedElapsed, distanceKm: distanceM.map { $0 / 1000 }, glimm: glimm)
+                      pausedElapsed: pausedElapsed, distanceKm: distanceM.map { $0 / 1000 })
     }
 }
 

@@ -10,13 +10,12 @@ everything described here sits beside it. [`AGENTS.md`](../AGENTS.md) still gove
 | Path | What lives here |
 |---|---|
 | `Packages/LumaCore` | Pure Foundation, no UI, builds and tests on Linux. Models, analysis (recovery, sleep, load, running, fitness, race readiness), the training log with its muscle model and progress read, the body figure's outlines, the food and supplement model, session state machines, and the coach's wire format and tools. |
-| `Packages/LumaUI`, target `LumaKit` | Design tokens (colour, type, motion), the bundled fonts, primitives, the glance snapshot, the queue for things logged from outside the app, the companion's drawing (Glimm: `GlimmArt`, `GlimmSpec`, `GlimmRig`, `GlimmFigure`), and the views for widgets and the Lock Screen card. No dependencies, so the widget extension links it alone. |
+| `Packages/LumaUI`, target `LumaKit` | Design tokens (colour, type, motion), the bundled fonts, primitives, the glance snapshot, the queue for things logged from outside the app, and the views for widgets and the Lock Screen card. No dependencies, so the widget extension links it alone. |
 | `Packages/LumaUI`, target `LumaUI` | Every screen, the charts, the environment object (`LumaEnv`), the session controllers and the coach engine. Depends on `LumaCore` and re-exports `LumaKit`. |
 | `LumaGallery/` | A small host app that mounts `LumaUI` over demo data. Used only to build and photograph the screens quickly. |
 | `StrandiOS/Luma/` | The bridge between Luma and the strap layer: `LumaRepoSource` (reads), `LumaBridge` (strap control, live state, widgets, Lock Screen card), `LumaWorkoutRecorder`, `LumaKeychain`, and `LumaShell`, which the app mounts as its root. |
 | `StrandiOSWidgets/LumaWidgets.swift` | The widget bundle and the Live Activity, drawn with `LumaKit` views. |
-| `Tools/glimm/` | Glimm described (`spec.js`), a reference renderer that draws that description in a headless browser (`render.js`, `shots.mjs`), and the step that carries it into the app (`build.mjs`). |
-| `StrandiOSShared/LumaQuickIntents.swift` | Luma's App Intents (log water, tick supplements, log a weigh-in, the tap on the companion), compiled into the app and the widget extension. |
+| `StrandiOSShared/LumaQuickIntents.swift` | Luma's App Intents (log water, tick supplements, log a weigh-in), compiled into the app and the widget extension. |
 
 `LumaUI` knows nothing about Bluetooth, the database or HealthKit. It sees four protocols and the
 bridge implements them:
@@ -134,78 +133,6 @@ bridge implements them:
   line. Each line is what it took then and the difference; this effort's own times are in the cards
   above it and are not written again. The picture that is sent (`RaceShareCard`) is drawn from the
   report its screen shows, and leaves the phone only through the share sheet the athlete opens.
-- **The companion has one set of rules, and no figures of its own.** Its state is resolved in one
-  place (`Buddy.look`) from facts every one of which some screen already shows (`LumaEnv.buddyFacts`
-  reads them from where that screen does), in a fixed order: what is happening now, then how the body
-  is, then what the logs are missing. The app writes every state from now until the morning after next
-  into the glance (`Buddy.schedule`); a widget only looks up the moment that has begun
-  (`BuddyTimeline`), so the Lock Screen cannot say something the app does not. On Today, where the
-  recovery figure and the call already stand, a state that only repeats them is given by name alone.
-  A change that follows the clock begins on the minute its own line names (winding down 45 minutes
-  before lights-out, asleep at the usual bedtime). Bed and wake times are averages and seldom fall on
-  a whole minute, so the rule and the schedule both read them rounded as the lines print them
-  (`Buddy.onTheMinute`), and the clock is read to the second.
-- **Glimm is described once and drawn from that description.** The companion's body, its clothes, the
-  pose of each mood and every small thing it does are data (`Tools/glimm/spec.js`), carried into the
-  app as `GlimmArt` and read by `GlimmSpec`. `GlimmRig` turns a mood and a moment into a flat list of
-  parts, each a shape at a place and an angle; the app draws them on a canvas for every frame, and a
-  widget is given them as a stack of shapes, so a change of pose is a change of position and angle
-  that iOS can animate between two entries. `Tools/glimm/render.js` does the same in JavaScript,
-  function for function, which is how a change to the art or the motion is looked at in seconds
-  (`node Tools/glimm/shots.mjs moods`) before it is built. A change goes into `spec.js`, then
-  `node Tools/glimm/build.mjs`; `Tools/test_glimm_spec.py` fails when the two have drifted, when the
-  wardrobe offers a cut the drawing cannot draw, or when a mood exists on one side only. The
-  character is the athlete's own design. No third-party artwork.
-- **Glimm's state is the facts'; its clothes, its words and its taste are its own.** The state still
-  comes from `Buddy.look`. What it wears for that state is Glimm's pick and nobody else's: there is
-  no wardrobe screen, no button that changes, rates or holds an outfit, and no way to dress it by
-  hand. The pick is made in one place (`LumaEnv.glimmOutfit`, from `GlimmState.outfit`), and is
-  fixed by the day, the setting, how the day feels and how often it has changed its mind, so the
-  app, the widgets and the Lock Screen card show the same clothes and a day keeps its look. The
-  wardrobe is 64 cuts in 16 colours, every top in 6 patterns (`GlimmWardrobe`, 2,944 pieces), and is
-  never listed on a screen.
-- **Its clothes say nothing about the day that is not so.** Party clothes, a chef's coat and night
-  clothes are worn on their own occasion and on no other day, and always then
-  (`GlimmStylist.occasions`): a medal on an ordinary morning would read as a new best. For any other
-  setting a piece made for it is taken outright a little under half the time and leant towards the
-  rest (`GlimmStylist.dressing`), so it mostly looks dressed for what it is doing and not always the
-  same. Nothing made for sun is worn on a cold or a wet day or in the cold months, and nothing made
-  for cold on a sunny day or in the warm ones. When it gives the setting as its reason, something it
-  has on was made for that setting.
-- **Its taste is not set by anyone.** What pulls it towards a piece (`GlimmStylist.score`): the
-  setting the state asks for; what it has always liked (`GlimmNature`, a fixed table: its hoodies,
-  its trainers, its colours); the colour it is into for a run of nine days, which the calendar alone
-  picks (`GlimmStylist.phase`); how the day feels, louder on a charged day and gentler on a drained
-  one, by the recovery ring's own bands (`GlimmFeel`, set in `glimmKeepUp` from the same score); a
-  top worn lately counts against itself; and one pick in seven ignores all of it. Two things are
-  learnt, both from what happened and neither from a control: something kind said about its clothes
-  in a chat makes it fonder of each piece (`GlimmState.enjoyed`), and the top it trained in on the
-  day of a new best becomes its lucky one, worn to train in on some days from then on
-  (`GlimmState.noteBest`). It says why it picked what it has on (`GlimmState.why`, one reason from
-  those that hold, the same all day). Glimm has no way to know the weather, and on the days the
-  season dresses it for rain or cold its lines claim neither.
-- **Glimm's own words carry no figures.** Its lines (`GlimmVoice`) are written into the app and say
-  nothing the data would have to back; a test fails on a line with a digit in it. The figure behind
-  a state is the fact line beside it (`BuddyLook.line`). No line guilts, none claims Glimm watched
-  while the app was closed, and none makes its affection depend on anything.
-- **A chat with Glimm is the athlete's own key, a few shared facts, and a checked answer.** The model
-  the coach is set to is given who Glimm is (`GlimmChat.system`), the message, and at most ten facts
-  the app chooses (`GlimmChat.facts`); the reason for its state carries health figures, so it goes
-  only while "Share my health data with the coach" is on. What comes back is used only after
-  `GlimmChat.parse` has checked it: words of a length it can say, a mood it has, a setting to dress
-  for and a colour only from the lists the app holds, and whether its clothes were admired. A
-  change of clothes in a chat is its own decision: it is told that a suggestion is its call to take
-  up or to turn down. Nothing else in a reply is acted on.
-- **Glimm remembers only what it was told to.** A reply may suggest one thing to keep; it is kept
-  only on a yes, and what was written in by hand or agreed to is listed on its screen and can be
-  taken out (`GlimmState.remember`). It stays in `glimm.json`, in the vault with the other records.
-- **A widget moves only as iOS lets it.** A widget is a list of dated pictures. The companion's are
-  its changes of state, one of the mood's stills every five minutes (`BuddyTimeline.beats`), and the
-  two steps of its answer straight after a tap (`PokeBuddyIntent`). The Lock Screen card stands it in
-  the next still as readings arrive (`LumaLiveState.glimmBeat`). Continuous motion is in the app
-  only. A still pose must always be a truthful one: there is no frame that would look wrong if the
-  next one came late. The glance is rebuilt when its clothes change and not when it says a line
-  (`GlimmState.dressesAs`), so a tap in the app spends none of the widgets' updates.
 - **Luma Doctor reads a week against the athlete's own range, and is not a doctor.** From Sunday
   00:00 it checks the week that ended the day before, at the first chance the app has to run
   (`DoctorSchedule.due`), and keeps the result in a log (`doctor.json`). Each overnight reading is
@@ -416,27 +343,6 @@ bridge implements them:
   request is refused over a feature the model does not take (a fixed tool shape, effort, a fixed
   answer shape), it is sent again without that feature, which is then left out for the rest of the
   run (`CoachEngine.refused`).
-- **Glimm writes its day once, and learns only what it may** (`GlimmDaily`, `LumaEnv.glimmWriteDay`).
-  Once a day its lines are written from what the day holds, on the athlete's own key; without a key,
-  a connection or the switch it speaks from its fixed lines. Its own notebook is added to, and sent
-  back with a chat, only while learning and the sharing of health data are both on; it holds a fixed
-  number of lines and each can be read and taken out (`GlimmNotebook`). What it is told is kept only
-  once confirmed. A small job it offers (logging water, opening a screen) is done only on a tap
-  (`glimmPerform`). Speech is turned into words on the phone or not at all (`GlimmEars`).
-- **Glimm's learning is a notebook kept honest, not a model changed.** Each day's request carries
-  what there is to learn from: the last two weeks, a line a day (`GlimmBrief.diary`), and what the
-  app's own analysis has found in the records (`GlimmBrief.patterns`). Both go only while learning and
-  the sharing of health data are on. The answer may write at most two notes and name at most two of
-  its own notes as out of date, which are then crossed out by name, so that a notebook changed in the
-  meantime cannot lose the wrong line (`GlimmState.learn`). It is told that one day is not a habit.
-  A note its person takes out is never written again, and the request names those so that nothing
-  close to them is written either (`GlimmState.takenOut`); a suggestion its person turns down is not
-  made again, and what is kept of it is a number worked out from its words, not the words
-  (`GlimmState.decline`). What it
-  was told to remember is never crossed out by it. Its screen states in counts what the learning
-  rests on (days read, notes kept, notes crossed out), marks what is new since the notebook was last
-  looked at and says so once, and Today carries a word when there is something new. Emptying the
-  notebook starts all of it again.
 - **A newer build is looked for only when that is switched on** (`NewBuild`,
   `LumaEnv.lookForNewerBuild`): one read of the public listing a day, with nothing about the athlete
   sent. It is off until switched on, and offered once on Today.

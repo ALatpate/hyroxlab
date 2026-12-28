@@ -15,7 +15,7 @@ let package = Package(
     ],
     dependencies: [.package(path: "../LumaCore")],
     targets: [
-        // The fonts are Barlow Condensed (SIL Open Font License 1.1; the licence sits beside them).
+        // The fonts are Luma Sans, still cuts of Mona Sans (SIL Open Font License 1.1; the licence sits beside them).
         .target(name: "LumaKit", resources: [.process("Fonts")]),
         .target(name: "LumaUI", dependencies: ["LumaKit", .product(name: "LumaCore", package: "LumaCore")]),
     ]

@@ -6,7 +6,7 @@ import LumaKit
 struct TodayScreen: View {
     @EnvironmentObject private var env: LumaEnv
     @EnvironmentObject private var router: LumaRouter
-    @State private var hr: [LHRPoint] = []
+    @State private var ring: DayRing?
     @State private var stress: LStressDay?
 
     private var a: LumaAnalysis { env.analysis }
@@ -20,14 +20,14 @@ struct TodayScreen: View {
                 LumaIconButton(symbol: "person.fill") { router.sheet = .you }
             }
         } content: {
-            SwitchedOffNote()
-            NewBuildNote()
-            if a.watch.level >= .watch, a.lastNight?.day == a.today { WatchBanner(watch: a.watch) }
-            TodayHero(analysis: a, strainOn21: env.profile.strainOn21)
-            BuddyStrip()
+            DayRingHero(analysis: a, ring: ring)
+            TodayCall(call: a.call, strain21: a.day?.strain.map(LScale.strain21), on21: env.profile.strainOn21)
+            TodayFigures(analysis: a, strainOn21: env.profile.strainOn21)
             Group {
+                SwitchedOffNote()
+                NewBuildNote()
+                if a.watch.level >= .watch, a.lastNight?.day == a.today { WatchBanner(watch: a.watch) }
                 DataNoticeCard()
-                CallCard(call: a.call, strain21: a.day?.strain.map(LScale.strain21), on21: env.profile.strainOn21)
                 EaseOfferCard()
             }
             Group {
@@ -38,15 +38,15 @@ struct TodayScreen: View {
                 SuggestedSessionPrompt()
                 PlanCard()
             }
-            HeartStrip(points: hr, dayStart: LDate.startOfDay(a.today)?.timeIntervalSince1970)
             TodayVitals(analysis: a, stress: stress)
             FuelGlance()
             CheckInPrompt()
         }
         // Redrawn when a day is added and as the record grows, so the line keeps up with the strap.
         .task(id: "\(env.days.count)|\(LNum.int((env.recordEnd ?? 0) / 300))") {
-            guard let start = LDate.startOfDay(a.today)?.timeIntervalSince1970 else { return }
-            hr = await env.source.heartRate(from: start, to: start + 86_400, bucketSeconds: 600)
+            let now = Date().timeIntervalSince1970
+            let points = await env.source.heartRate(from: now - 86_400, to: now, bucketSeconds: 300)
+            ring = DayRing.build(points, sleeps: env.sleeps, now: now)
             stress = await env.source.stress(day: a.today)
         }
     }
@@ -79,8 +79,7 @@ struct StrapChip: View {
             }
             .padding(.horizontal, 12)
             .frame(height: 42)
-            .background(Capsule().fill(Color.white.opacity(0.07)))
-            .overlay(Capsule().strokeBorder(Luma.line, lineWidth: 1))
+            .background(Capsule().fill(Color.white.opacity(0.12)))
         }
         .buttonStyle(.plain)
     }
@@ -88,96 +87,86 @@ struct StrapChip: View {
 
 // MARK: - Hero
 
-/// The Lumen with the recovery score, flanked by the day's three headline numbers.
-struct TodayHero: View {
+/// What today is good for, set straight on the sky, with the strain it suggests and how far along the
+/// day is.
+struct TodayCall: View {
+    let call: DayCall
+    let strain21: Double?
+    var on21: Bool = true
+
+    private var targetText: String? {
+        guard let t = call.strainTarget else { return nil }
+        let lo = LNum.int(LScale.shownFrom21(t.lowerBound, on21: on21).rounded()), hi = LNum.int(LScale.shownFrom21(t.upperBound, on21: on21).rounded())
+        return "Aim for strain \(lo)–\(hi)"
+    }
+
+    private var color: Color {
+        switch call.level {
+        case .push: return Luma.volt
+        case .build, .steady: return Luma.amber
+        case .easy, .rest: return Luma.coral
+        case .unknown: return Luma.mist
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(call.title).font(LumaFont.title(32)).foregroundStyle(Luma.frost).fixedSize(horizontal: false, vertical: true)
+            Text(call.body).font(LumaFont.body(16)).foregroundStyle(Luma.frost.opacity(0.86)).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+            if let t = call.strainTarget {
+                StrainTrack(target: t, current: strain21, color: color).padding(.top, 6)
+                HStack(alignment: .firstTextBaseline) {
+                    if let targetText { Text(targetText).font(LumaFont.body(13.5, .semibold)).foregroundStyle(color) }
+                    Spacer()
+                }
+            }
+            if !call.reasons.isEmpty {
+                Text(call.reasons.joined(separator: ", ")).font(LumaFont.body(13)).foregroundStyle(Luma.mist).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(.top, 4)
+    }
+}
+
+/// The day's three other headline figures, side by side in one pane.
+struct TodayFigures: View {
     let analysis: LumaAnalysis
     let strainOn21: Bool
     @EnvironmentObject private var router: LumaRouter
-    @State private var shown: Double = 0
 
     /// Today's row, when last night left one. It may have no score.
     private var tonight: LDay? { analysis.lastNight?.day == analysis.today ? analysis.lastNight : nil }
-
     /// What to put under a night figure when the record behind it is not whole.
     private var nightNote: String? { LumaWords.nightNote(analysis.night) }
 
     var body: some View {
-        let score = tonight?.recovery
-        let color = Luma.recovery(score)
-        VStack(spacing: 6) {
-            Button { router.push(.recovery, from: "hero.recovery") } label: {
-                ZStack {
-                    LumaOrb(progress: shown / 100, color: color, partner: score == nil ? Luma.smoke : (score ?? 0) >= 67 ? Luma.mint : color)
-                    VStack(spacing: -4) {
-                        if score != nil {
-                            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                                RollingNumber(value: shown) { String(format: "%.0f", $0) }
-                                    .font(LumaFont.numeral(92, .heavy))
-                                Text("%").font(LumaFont.numeral(30, .bold)).foregroundStyle(Luma.mist)
-                            }
-                            .foregroundStyle(Luma.frost)
-                        } else {
-                            Text("–").font(LumaFont.numeral(92, .heavy)).foregroundStyle(Luma.smoke)
-                        }
-                        Text("Recovery").font(LumaFont.label(12)).foregroundStyle(Luma.mist)
-                    }
-                }
-                .frame(height: 268)
-            }
-            .buttonStyle(.plain)
-            .lumaZoomSource("hero.recovery")
-
-            if score == nil {
-                VStack(spacing: 2) {
-                    Text(LumaWords.gapLine(analysis.gap))
-                    // An earlier score is named only when there is one, with the figure it had.
-                    if let last = analysis.lastScored, let earlier = last.recovery {
-                        Text("Last score: \(LumaText.dayTitle(last.day, today: analysis.today).lowercased()), \(LNum.int(earlier.rounded()))%")
-                            .foregroundStyle(Luma.smoke)
-                    }
-                }
-                .font(LumaFont.body(13)).foregroundStyle(Luma.mist).multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            } else if case .cutOff(let at, _) = analysis.night {
-                Text("Scored from a night whose record stops at \(LumaText.time(at)).")
-                    .font(LumaFont.body(13)).foregroundStyle(Luma.amber).multilineTextAlignment(.center)
-            }
-
-            HStack(alignment: .top, spacing: 10) {
-                heroStat("Strain", value: analysis.day?.strain.map { LScale.shown($0, on21: strainOn21) }, decimals: strainOn21 ? 1 : 0, unit: "", tone: .strain, dest: .strain,
-                         note: nil, reserve: nightNote != nil)
-                heroStat("Sleep", value: analysis.sleep.last.flatMap { $0.day == analysis.today ? $0.asleepMin / 60 : nil }, decimals: 1, unit: "h", tone: .sleep, dest: .sleep,
-                         note: nightNote, reserve: nightNote != nil)
-                heroStat("HRV", value: tonight?.hrv, decimals: 0, unit: "ms", tone: .hrv, dest: .heart,
-                         note: nightNote == nil || tonight?.hrv == nil ? nil : "part night", reserve: nightNote != nil)
-            }
-            .padding(.top, 4)
+        HStack(alignment: .top, spacing: 0) {
+            figure("Strain", value: analysis.day?.strain.map { LScale.shown($0, on21: strainOn21) }, decimals: strainOn21 ? 1 : 0, unit: "", tone: .strain, dest: .strain, note: nil)
+            figure("Sleep", value: analysis.sleep.last.flatMap { $0.day == analysis.today ? $0.asleepMin / 60 : nil }, decimals: 1, unit: "h", tone: .sleep, dest: .sleep, note: nightNote)
+            figure("HRV", value: tonight?.hrv, decimals: 0, unit: "ms", tone: .hrv, dest: .heart, note: nightNote == nil || tonight?.hrv == nil ? nil : "part night")
         }
-        .onAppear { withAnimation(LumaMotion.reveal) { shown = score ?? 0 } }
-        .onChange(of: score) { _, new in withAnimation(LumaMotion.update) { shown = new ?? 0 } }
+        .padding(.vertical, 6)
+        .background(LumaPanel(radius: 26))
     }
 
-    /// `note` qualifies a figure the record does not fully back ("to 02:00"). `reserve` keeps the three
-    /// tiles the same height when only some of them carry one.
-    private func heroStat(_ label: String, value: Double?, decimals: Int, unit: String, tone: LumaTone, dest: LumaDest,
-                          note: String?, reserve: Bool) -> some View {
+    /// `note` qualifies a figure the record does not fully back ("to 02:00").
+    private func figure(_ label: String, value: Double?, decimals: Int, unit: String, tone: LumaTone, dest: LumaDest, note: String?) -> some View {
         Button { router.push(dest, from: "hero." + label) } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 5) {
-                    Circle().fill(tone.color).frame(width: 6, height: 6).shadow(color: tone.color, radius: 3)
-                    LumaLabel(label)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Capsule().fill(tone.color).frame(width: 3, height: 12)
+                    Text(label).font(LumaFont.body(13, .medium)).foregroundStyle(Luma.mist)
                 }
-                LumaFigure(value: value, decimals: decimals, unit: unit, size: 34)
-                if reserve {
+                LumaFigure(value: value, decimals: decimals, unit: unit, size: 38)
+                if nightNote != nil {
                     Text(note ?? " ").font(LumaFont.body(11, .semibold)).foregroundStyle(Luma.amber).lineLimit(1).minimumScaleFactor(0.8)
                 }
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
+            .padding(.leading, 18).padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(LumaPanel(radius: 20))
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(LumaSinkStyle())
         .lumaZoomSource("hero." + label)
     }
 }
@@ -264,48 +253,6 @@ struct WatchBanner: View {
 
 // MARK: - The call
 
-/// What today is good for, with the strain it suggests and how far along the day is.
-struct CallCard: View {
-    let call: DayCall
-    let strain21: Double?
-    var on21: Bool = true
-
-    private var targetText: String? {
-        guard let t = call.strainTarget else { return nil }
-        let lo = LNum.int(LScale.shownFrom21(t.lowerBound, on21: on21).rounded()), hi = LNum.int(LScale.shownFrom21(t.upperBound, on21: on21).rounded())
-        return "Aim for strain \(lo)–\(hi)"
-    }
-
-    private var color: Color {
-        switch call.level {
-        case .push: return Luma.volt
-        case .build, .steady: return Luma.amber
-        case .easy, .rest: return Luma.coral
-        case .unknown: return Luma.mist
-        }
-    }
-
-    var body: some View {
-        LumaCard(tint: color.opacity(0.7)) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    LumaLabel("Today's call")
-                    Spacer()
-                    if let targetText { LumaPill(text: targetText, color: color) }
-                }
-                Text(call.title).font(LumaFont.title(24)).foregroundStyle(Luma.frost)
-                Text(call.body).font(LumaFont.body(15)).foregroundStyle(Luma.mist).fixedSize(horizontal: false, vertical: true)
-                if let t = call.strainTarget {
-                    StrainTrack(target: t, current: strain21, color: color)
-                }
-                if !call.reasons.isEmpty {
-                    Text(call.reasons.joined(separator: "  ·  ")).font(LumaFont.body(12.5)).foregroundStyle(Luma.smoke)
-                }
-            }
-        }
-    }
-}
-
 /// The 0–21 strain scale with today's target range lit and a marker for strain so far.
 struct StrainTrack: View {
     let target: ClosedRange<Double>
@@ -323,7 +270,7 @@ struct StrainTrack: View {
                     .offset(x: w * CGFloat(target.lowerBound / 21))
                 if current != nil {
                     Circle().fill(Luma.frost).frame(width: 14, height: 14)
-                        .overlay(Circle().stroke(Luma.night, lineWidth: 3))
+                        .overlay(Circle().stroke(Luma.glass, lineWidth: 3))
                         .shadow(color: .white.opacity(0.5), radius: 5)
                         .offset(x: max(0, min(w - 14, w * CGFloat(shown / 21) - 7)))
                 }
@@ -411,51 +358,7 @@ struct PlanCard: View {
     }
 }
 
-// MARK: - Heart strip
-
-/// Live heart rate beside the day's trace.
-struct HeartStrip: View {
-    let points: [LHRPoint]
-    /// When the day began. With it the line is laid on the clock and breaks where nothing was recorded.
-    var dayStart: Double? = nil
-    @EnvironmentObject private var live: LumaLive
-    @EnvironmentObject private var router: LumaRouter
-
-    /// Ten-minute slots from the start of the day to the newest reading, nil where there is none.
-    private var slots: [Double?] {
-        guard let dayStart, let newest = points.map({ $0.t }).max() else { return points.map { Optional($0.bpm) } }
-        return RecordCheck.slots(points, from: dayStart, to: newest + 600, step: 600)
-    }
-
-    var body: some View {
-        let liveHR = live.strap.liveHeartRate()
-        let trace = slots
-        Button { router.push(.heart, from: "today.heart") } label: {
-            HStack(spacing: 14) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        // Beats at the rate being read. With no live reading it is still.
-                        BeatingHeart(bpm: liveHR)
-                        LumaLabel(liveHR == nil ? "Heart rate" : "Live heart rate")
-                    }
-                    LumaFigure(value: (liveHR ?? live.strap.heartRate).map(Double.init), unit: "bpm", size: 40)
-                    if liveHR == nil, let at = live.strap.heartRateAt {
-                        Text("Last reading \(at.formatted(.relative(presentation: .named)))").font(LumaFont.body(12)).foregroundStyle(Luma.smoke)
-                    }
-                }
-                Spacer(minLength: 8)
-                if points.count > 3 {
-                    GappedSparkline(values: trace, color: Luma.coral)
-                        .frame(width: 150, height: 52)
-                }
-            }
-            .padding(18)
-            .background(LumaPanel())
-        }
-        .buttonStyle(.plain)
-        .lumaZoomSource("today.heart")
-    }
-}
+// MARK: - A line with gaps
 
 /// A small line over evenly spaced slots that breaks where a slot has no reading, so missing time
 /// looks missing instead of being bridged.
@@ -521,8 +424,8 @@ struct TodayVitals: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             LumaSection(title: "Body", action: "Trends") { router.push(.trends) }
-            let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
-            LazyVGrid(columns: columns, spacing: 12) {
+            let columns = [GridItem(.flexible(), spacing: 0), GridItem(.flexible(), spacing: 0)]
+            LazyVGrid(columns: columns, spacing: 0) {
                 tile("Resting heart rate", night?.restingHR, 0, "bpm", .heart, "heart.fill", baseline: analysis.baselines.restingHR, better: false, dest: .heart, from: nightLabel)
                 tile("Respiratory rate", night?.respRate, 1, "rpm", .stress, "lungs.fill", baseline: analysis.baselines.respRate, better: nil, dest: .vitals, from: nightLabel)
                 tile("Skin temperature", night?.skinTempDev, 1, "°C", .stress, "thermometer.medium", baseline: nil, better: nil, dest: .vitals, signed: true)
@@ -530,6 +433,8 @@ struct TodayVitals: View {
                 tile("Steps", analysis.day?.steps.map(Double.init), 0, "", .strain, "figure.walk", baseline: nil, better: nil, dest: .strain, grouped: true)
                 tile("Active energy", analysis.day?.activeKcal, 0, "kcal", .strain, "flame.fill", baseline: nil, better: nil, dest: .strain, grouped: true)
             }
+            .padding(6)
+            .background(LumaPanel())
         }
     }
 
@@ -562,11 +467,11 @@ struct TodayVitals: View {
                     Text(caption).font(LumaFont.body(12)).foregroundStyle(warn ? Luma.amber : Luma.smoke)
                 }
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
-            .background(LumaPanel(radius: 22))
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(LumaSinkStyle())
         .lumaZoomSource("body." + label)
     }
 
@@ -586,11 +491,11 @@ struct TodayVitals: View {
                     Text("Builds through the day").font(LumaFont.body(12)).foregroundStyle(Luma.smoke)
                 }
             }
-            .padding(16)
-            .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
-            .background(LumaPanel(radius: 22))
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 104, alignment: .topLeading)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(LumaSinkStyle())
         .lumaZoomSource("body.stress")
     }
 }

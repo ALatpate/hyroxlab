@@ -10,7 +10,7 @@ public enum LumaType {
     /// turns this on at launch. A widget leaves it off: its layout has no room to give.
     public static var followsTextSize = false
 
-    private static let faces = ["BarlowCondensed-Medium", "BarlowCondensed-SemiBold", "BarlowCondensed-Bold", "BarlowCondensed-ExtraBold"]
+    private static let faces = ["LumaSans-Medium", "LumaSans-SemiBold", "LumaSans-Bold", "LumaSans-ExtraBold"]
 
     /// Registers the bundled fonts with this process, once. A font that cannot be found is not an
     /// error: text set in it falls back to the system face.
@@ -42,10 +42,10 @@ public enum LumaType {
         _ = registered
         let face: String
         switch weight {
-        case .heavy, .black: face = "BarlowCondensed-ExtraBold"
-        case .bold: face = "BarlowCondensed-Bold"
-        case .semibold: face = "BarlowCondensed-SemiBold"
-        default: face = "BarlowCondensed-Medium"
+        case .heavy, .black: face = "LumaSans-ExtraBold"
+        case .bold: face = "LumaSans-Bold"
+        case .semibold: face = "LumaSans-SemiBold"
+        default: face = "LumaSans-Medium"
         }
         return Font.custom(face, fixedSize: size)
     }

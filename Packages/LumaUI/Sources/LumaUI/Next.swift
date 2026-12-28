@@ -4,16 +4,14 @@ import LumaKit
 
 // MARK: - Small settings
 
-/// Settings and marks that belong to the companion, the reminders and the ease-off offer, kept in one
+/// Settings and marks that belong to the reminders, the ease-off offer and the strap extras, kept in one
 /// small file. Every field is optional on the way in, so a file from an earlier build still loads.
 struct LumaExtras: Codable, Equatable {
-    var buddyName = "Glimm"
-    var buddyOnToday = true
     /// The reminders that are switched on (`ReminderKind` raw values). None until the athlete picks some.
     var reminders: [String] = []
     /// Hard sessions for which the offer to ease off has been answered, either way.
     var easeSettled: [UUID] = []
-    /// The latest new best, for the companion to celebrate for a while.
+    /// The latest new best.
     var bestLift: String?
     var bestKg: Double?
     var bestAt: Date?
@@ -38,24 +36,17 @@ struct LumaExtras: Codable, Equatable {
     var motionCounts = false
     /// The coach may search the web. Off until switched on.
     var webSearch = false
-    /// Glimm's lines are written afresh each day on the athlete's key, and it says its replies aloud.
-    var glimmFresh = true
-    var glimmAloud = false
 
     init() {}
 
     enum CodingKeys: String, CodingKey {
-        case buddyName, buddyOnToday, reminders, easeSettled, bestLift, bestKg, bestAt, doctorNotify
-        case zoneGuard, zoneGuardZone, goAgain, newBuild, newBuildAsked, newBuildLookedAt, newBuildListed, motion, webSearch, glimmFresh, glimmAloud
+        case reminders, easeSettled, bestLift, bestKg, bestAt, doctorNotify
+        case zoneGuard, zoneGuardZone, goAgain, newBuild, newBuildAsked, newBuildLookedAt, newBuildListed, motion, webSearch
         case motionCounts
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        buddyName = try c.decodeIfPresent(String.self, forKey: .buddyName) ?? "Glimm"
-        // "Glim" was the name it came with before it had one of its own; a name the athlete gave is kept.
-        if buddyName == "Glim" { buddyName = "Glimm" }
-        buddyOnToday = try c.decodeIfPresent(Bool.self, forKey: .buddyOnToday) ?? true
         reminders = try c.decodeIfPresent([String].self, forKey: .reminders) ?? []
         easeSettled = try c.decodeIfPresent([UUID].self, forKey: .easeSettled) ?? []
         bestLift = try c.decodeIfPresent(String.self, forKey: .bestLift)
@@ -72,21 +63,9 @@ struct LumaExtras: Codable, Equatable {
         motion = try c.decodeIfPresent(Bool.self, forKey: .motion) ?? false
         motionCounts = try c.decodeIfPresent(Bool.self, forKey: .motionCounts) ?? false
         webSearch = try c.decodeIfPresent(Bool.self, forKey: .webSearch) ?? false
-        glimmFresh = try c.decodeIfPresent(Bool.self, forKey: .glimmFresh) ?? true
-        glimmAloud = try c.decodeIfPresent(Bool.self, forKey: .glimmAloud) ?? false
     }
 
     var reminderKinds: Set<ReminderKind> { Set(reminders.compactMap { ReminderKind(rawValue: $0) }) }
-
-    var name: String {
-        let trimmed = buddyName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "Glimm" : trimmed
-    }
-
-    var best: BuddyBest? {
-        guard let bestLift, let bestKg, let bestAt else { return nil }
-        return BuddyBest(lift: bestLift, kg: bestKg, at: bestAt)
-    }
 }
 
 // MARK: - What the newer records add up to
@@ -105,7 +84,6 @@ struct LumaNext {
     var weeklySets: [MuscleWeeks] = []
     var ease: EaseOffer?
     var trialReads: [UUID: TrialRead] = [:]
-    var build = BuddyBuild(parts: [])
 }
 
 extension LumaEnv {
@@ -124,7 +102,6 @@ extension LumaEnv {
         n.weeklySets = StrengthDepth.weeklySets(sessions: lifts, today: today)
         n.ease = EaseOff.offer(days: days, today: today, planned: planned, settled: Set(extras.easeSettled))
         for trial in trials { n.trialReads[trial.id] = TrialModel.read(trial, days: days, fuel: fuel, today: today) }
-        n.build = Buddy.build(progress)
         next = n
     }
 
@@ -196,7 +173,6 @@ extension LumaEnv {
         guard let found else { return }
         celebration = LumaBest(lift: found.name, kg: found.allTime, previous: previous)
         LumaHaptics.success()
-        // A session filed days late is still a best, but it did not happen today: the companion keeps its state.
         if session.day >= LDate.adding(-1, to: LumaAnalysis.todayKey()) {
             var e = extras
             e.bestLift = found.name
@@ -204,67 +180,6 @@ extension LumaEnv {
             e.bestAt = Date()
             extras = e
         }
-    }
-
-    // MARK: Companion
-
-    /// What the companion goes by. Every field is taken from where its screen takes it, so the
-    /// companion cannot say something the app does not.
-    func buddyFacts(now: Date = Date()) -> BuddyFacts {
-        let a = analysis
-        let today = a.today
-        var f = BuddyFacts(day: today)
-        let scored: LDay? = a.lastNight?.day == today ? a.lastNight : nil
-        f.recovery = scored?.recovery
-        f.call = a.call.level == .unknown ? nil : a.call.title
-        f.noScore = LumaWords.gapLine(a.gap)
-        f.usualBedtime = a.sleep.typicalBedtime
-        f.usualWake = a.sleep.typicalWake
-        f.bedtimeTonight = a.sleep.recommendedBedtime
-        if let recorder, recorder.isRunning {
-            // To the minute, so a paused session does not move the schedule with every second.
-            let start = now.addingTimeInterval(-recorder.elapsed).timeIntervalSince1970
-            f.sessionStart = Date(timeIntervalSince1970: (start / 60).rounded(.down) * 60)
-        }
-        let nowS = now.timeIntervalSince1970
-        if let last = workouts.filter({ $0.end <= nowS && nowS - $0.end < 3 * 3600 }).max(by: { $0.end < $1.end }) {
-            f.lastSessionEnd = Date(timeIntervalSince1970: last.end)
-            let name: String = last.kind == .other ? last.sport : last.kind.title
-            var line: String = name + " done"
-            if let strain = last.strain { line += ", strain " + LScale.text(strain, on21: profile.strainOn21) }
-            f.lastSession = line + "."
-        }
-        f.best = extras.best
-        if a.watch.level >= .watch, a.lastNight?.day == today { f.unwell = a.watch.title }
-        f.waterMl = fuelTotals(on: today).waterMl
-        f.waterTargetMl = fuelTargets(on: today).waterMl
-        // A low figure only says something when the log is being kept: three of the last seven days.
-        let week = Set(LDate.range(ending: LDate.adding(-1, to: today), count: 7))
-        var waterDays: Set<String> = [], foodDays: Set<String> = []
-        var foodToday = 0
-        for e in fuel {
-            let d = e.day
-            if d == today, e.kind != .water, e.kind != .supplement { foodToday += 1 }
-            guard week.contains(d) else { continue }
-            if e.kind == .water { waterDays.insert(d) } else if e.kind != .supplement { foodDays.insert(d) }
-        }
-        f.waterLogged = waterDays.count >= 3
-        f.foodLogged = foodDays.count >= 3
-        f.foodEntries = foodToday
-        return f
-    }
-
-    /// The companion's look right now.
-    func buddyLook(now: Date = Date()) -> BuddyLook { Buddy.look(buddyFacts(now: now), at: now) }
-
-    /// The companion as the widgets get it: its name and every state from now on, each with what it
-    /// wears then. The clothes are chosen here, so the app and its widgets show the same outfit.
-    func buddyGlance(now: Date) -> LumaGlance.Buddy {
-        let moments = Buddy.schedule(buddyFacts(now: now), from: now)
-        return LumaGlance.Buddy(name: extras.name, levels: next.build.levels, moments: moments.map {
-            LumaGlance.Buddy.Moment(at: $0.at, kind: $0.look.mood.rawValue, title: $0.look.title, line: $0.look.line, energy: $0.look.energy ?? -1,
-                                    outfit: glimmOutfit(for: $0.look.mood, at: max($0.at, now)).code)
-        })
     }
 
     // MARK: Supplement trials

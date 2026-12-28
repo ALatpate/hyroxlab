@@ -26,6 +26,7 @@ public struct LumaLaunch {
         scrollOffset = CGFloat(d.double(forKey: "lumaScroll"))
         focus = d.string(forKey: "lumaFocus").flatMap { $0.isEmpty ? nil : $0 }
         draft = d.string(forKey: "lumaDraft").flatMap { $0.isEmpty ? nil : $0 }
+        LumaSky.fixedHour = d.string(forKey: "lumaHour").flatMap { Double($0) }
         return LumaLaunch(screen: d.string(forKey: "lumaScreen").flatMap { $0.isEmpty ? nil : $0 })
     }
 }
@@ -330,12 +331,13 @@ public final class LumaLive: ObservableObject {
 // MARK: - Navigation
 
 public enum LumaTab: String, CaseIterable, Hashable {
-    case today, train, fuel, coach
+    case today, train, lab, fuel, coach
 
     var title: String {
         switch self {
         case .today: return "Today"
         case .train: return "Train"
+        case .lab: return "Lab"
         case .fuel: return "Fuel"
         case .coach: return "Coach"
         }
@@ -343,7 +345,8 @@ public enum LumaTab: String, CaseIterable, Hashable {
     var symbol: String {
         switch self {
         case .today: return "sun.max.fill"
-        case .train: return "calendar"
+        case .train: return "figure.run"
+        case .lab: return "cube.transparent.fill"
         case .fuel: return "fork.knife"
         case .coach: return "sparkles"
         }
@@ -364,8 +367,6 @@ public enum LumaDest: Hashable {
     case backups
     /// Luma Doctor: the weekly check of the athlete's numbers against their own usual range.
     case doctor
-    /// The companion: why it looks the way it does, its build, and its day ahead.
-    case buddy
     /// Supplement trials, and one trial.
     case trials
     case trial(UUID)
@@ -473,11 +474,14 @@ public final class LumaRouter: ObservableObject {
     @Published var tab: LumaTab = .today
     @Published var todayPath: [LumaDest] = []
     @Published var trainPath: [LumaDest] = []
+    @Published var labPath: [LumaDest] = []
     @Published var fuelPath: [LumaDest] = []
     @Published var coachPath: [LumaDest] = []
     @Published var sheet: LumaSheetDest?
     @Published var cover: LumaCoverDest?
     @Published var trainView: TrainView = .calendar
+    /// What stands on the Lab's bench.
+    @Published var bench: LabBench = .night
     /// A question handed to the coach from elsewhere in the app.
     @Published var coachPrompt: String?
 
@@ -489,6 +493,7 @@ public final class LumaRouter: ObservableObject {
         switch tab {
         case .today: todayPath.append(dest)
         case .train: trainPath.append(dest)
+        case .lab: labPath.append(dest)
         case .fuel: fuelPath.append(dest)
         case .coach: coachPath.append(dest)
         }
@@ -511,11 +516,11 @@ public final class LumaRouter: ObservableObject {
         switch link {
         case "fuel": tab = .fuel
         case "train": tab = .train
+        case "lab": tab = .lab
         case "coach": tab = .coach
         case "heart": show(.heart)
         case "stress": show(.stress)
         case "strap": show(.devices)
-        case "buddy": show(.buddy)
         case "body": show(.body)
         case "reviews": show(.reviews)
         case "breathing": show(.breathing)
@@ -662,25 +667,8 @@ public final class LumaEnv: ObservableObject {
     @Published var buildLookSaid: String?
     var lookingForBuild = false
     var buildLookTriedAt: Double = 0
-    /// When Glimm's lines for the day were last asked for, so a failed request is not repeated at every reload.
-    var glimmDayTriedAt: Double = 0
     /// Luma Doctor's log: the weekly checks and any asked for by hand, newest first.
     @Published var doctorReports: [DoctorReport] { didSet { if !adopting, doctorReports != oldValue { disk.save(doctorReports, "doctor.json") } } }
-    /// What Glimm keeps: the taste it has learnt, what it was asked to remember, what it has on today.
-    @Published var glimm: GlimmState {
-        didSet {
-            guard glimm != oldValue else { return }
-            // Only a change to what it wears reaches the widgets: a line it said changes no clothes.
-            let dressed = !glimm.dressesAs(oldValue)
-            if dressed { glimmStage.outfits = [:] }
-            if !adopting {
-                disk.save(glimm, "glimm.json")
-                if dressed { onGlanceChange?() }
-            }
-        }
-    }
-    /// What Glimm is saying and doing just now. Nothing in it is kept.
-    let glimmStage = GlimmStage()
     /// The written read of a check is being fetched.
     @Published private(set) var doctorWriting = false
     private var doctorReadTriedAt: Date?
@@ -738,7 +726,6 @@ public final class LumaEnv: ObservableObject {
         motionReads = disk.load([MotionRead].self, "motion-reads.json") ?? []
         traces = disk.load([ECGRead].self, "traces.json") ?? []
         doctorReports = disk.load([DoctorReport].self, "doctor.json") ?? []
-        glimm = disk.load(GlimmState.self, "glimm.json") ?? GlimmState()
         benchmarks = disk.load(Benchmarks.self, "benchmarks.json") ?? Benchmarks()
         dismissedStretches = SessionSuggestions.prune(Set(disk.load([String].self, "stretches-dismissed.json") ?? []),
                                                       now: Date().timeIntervalSince1970)
@@ -852,7 +839,6 @@ public final class LumaEnv: ObservableObject {
         motionReads = disk.load([MotionRead].self, "motion-reads.json") ?? []
         traces = disk.load([ECGRead].self, "traces.json") ?? []
         doctorReports = disk.load([DoctorReport].self, "doctor.json") ?? []
-        glimm = disk.load(GlimmState.self, "glimm.json") ?? GlimmState()
         benchmarks = disk.load(Benchmarks.self, "benchmarks.json") ?? Benchmarks()
         dismissedStretches = SessionSuggestions.prune(Set(disk.load([String].self, "stretches-dismissed.json") ?? []),
                                                       now: Date().timeIntervalSince1970)
@@ -1083,12 +1069,9 @@ public final class LumaEnv: ObservableObject {
             if self.isDemo {
                 self.coach.seedDemo()
                 self.stageDemoDoctor()
-                self.stageDemoGlimm()
             }
             // The weekly check is due from Sunday 00:00 and runs at the first read of the strap data after it.
             self.runDoctorIfDue()
-            self.glimmKeepUp()
-            self.glimmWriteDay()
             self.lookForNewerBuild()
             self.refreshRunDepth()
             await self.refreshSuggestions()
@@ -1415,7 +1398,7 @@ public final class LumaEnv: ObservableObject {
         let totals = fuelTotals(on: today), targets = fuelTargets(on: today)
         let week = LumaAnalysis.series(.recovery, days: days, ending: today, count: 7).values.map { $0.map { LNum.int($0.rounded()) } }
         let brief: String? = coach.briefDay == today ? coach.brief : nil
-        var glance = LumaGlance(day: today, recovery: scored?.recovery.map { LNum.int($0.rounded()) }, strain: strain, strainMax: profile.strainOn21 ? 21 : 100,
+        let glance = LumaGlance(day: today, recovery: scored?.recovery.map { LNum.int($0.rounded()) }, strain: strain, strainMax: profile.strainOn21 ? 21 : 100,
                           sleepScore: night?.score.map { LNum.int($0.rounded()) }, sleepMinutes: night.map { LNum.int($0.asleepMin.rounded()) },
                           hrv: wholeNight ? scored?.hrv.map { LNum.int($0.rounded()) } : nil,
                           restingHR: wholeNight ? scored?.restingHR.map { LNum.int($0.rounded()) } : nil,
@@ -1423,7 +1406,6 @@ public final class LumaEnv: ObservableObject {
                           kcal: LNum.int(totals.kcal.rounded()), kcalTarget: LNum.int(targets.kcal.rounded()), protein: LNum.int(totals.proteinG.rounded()),
                           proteinTarget: LNum.int(targets.proteinG.rounded()), waterMl: LNum.int(totals.waterMl.rounded()),
                           waterTargetMl: LNum.int(targets.waterMl.rounded()), brief: brief, week: week, updated: now)
-        glance.buddy = buddyGlance(now: now)
         return glance
     }
 

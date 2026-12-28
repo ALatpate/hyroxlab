@@ -4,7 +4,8 @@
 #
 #   Tools/luma_screens.sh <path/to/App.app> <outdir> <listfile> [extra launch args…]
 #
-# Each list line is  name|screen|scrollY|data|waitSeconds|focus|draft  (later fields optional). The app
+# Each list line is  name|screen|scrollY|data|waitSeconds|focus|draft|hour  (later fields optional; hour
+# is the clock time the sky is drawn for). The app
 # reads -lumaScreen / -lumaScroll / -lumaData / -lumaFocus / -lumaDraft from the argument domain
 # (LumaLaunch.fromArguments()). waitSeconds is only used for a line with no screen name; a named
 # screen is photographed when the app says it is ready. focus names a field that takes the keyboard
@@ -72,13 +73,13 @@ READY="$DATA/tmp/luma-ready"
 n=0
 late=0
 missed=0
-while IFS='|' read -r name screen scroll data wait focus draft || [ -n "${name:-}" ]; do
+while IFS='|' read -r name screen scroll data wait focus draft hour || [ -n "${name:-}" ]; do
   case "${name:-}" in ''|\#*) continue;; esac
   xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
   [ -n "$DATA" ] && rm -f "$READY"
   # An argument given once stays in the app's defaults only for that launch, so each line says all of them.
   xcrun simctl launch "$UDID" "$BID" ${EXTRA[@]+"${EXTRA[@]}"} -lumaScreen "$screen" -lumaScroll "${scroll:-0}" -lumaData "${data:-demo}" \
-      -lumaFocus "${focus:-}" -lumaDraft "${draft:-}" >/dev/null 2>&1 \
+      -lumaFocus "${focus:-}" -lumaDraft "${draft:-}" -lumaHour "${hour:-9.5}" >/dev/null 2>&1 \
     || { echo "launch failed: $name"; continue; }
   # Three screens in a row that never said so, and the signal is taken to be broken: the rest get a
   # fixed wait, so a run costs minutes more and not the job's whole time limit.

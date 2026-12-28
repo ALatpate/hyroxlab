@@ -1,7 +1,7 @@
 import XCTest
 @testable import LumaCore
 
-/// The companion, supplement trials, dose curves, food against the work, the weight log, the recovery
+/// Supplement trials, dose curves, food against the work, the weight log, the recovery
 /// model, deeper strength, easing off, the weekly review and reminders.
 final class NextTests: XCTestCase {
     private let today = "2026-11-16"
@@ -58,132 +58,6 @@ final class NextTests: XCTestCase {
         XCTAssertTrue(range.low < 3 && range.high > 3)
         // Two columns that say the same thing cannot be told apart.
         XCTAssertNil(LStat.regress(y: y, rows: rows.map { [$0[0], $0[0] * 2] }))
-    }
-
-    // MARK: The companion
-
-    private func facts() -> BuddyFacts {
-        var f = BuddyFacts(day: today)
-        f.recovery = 72; f.call = "Green light"
-        f.usualBedtime = -50; f.usualWake = 420; f.bedtimeTonight = -70
-        f.waterTargetMl = 2800; f.waterMl = 2000; f.waterLogged = true
-        f.foodEntries = 3; f.foodLogged = true
-        return f
-    }
-
-    func testTheCompanionFollowsTheDay() {
-        var f = facts()
-        XCTAssertEqual(Buddy.look(f, at: at(10)).mood, .charged)
-        XCTAssertEqual(Buddy.look(f, at: at(10)).line, "Recovery 72%. Green light.")
-        f.recovery = 50
-        XCTAssertEqual(Buddy.look(f, at: at(10)).mood, .steady)
-        f.recovery = 20
-        XCTAssertEqual(Buddy.look(f, at: at(10)).mood, .drained)
-        // No score: it waits, in the words given for why.
-        f.recovery = nil; f.noScore = "Luma is still reading last night."
-        let waiting = Buddy.look(f, at: at(10))
-        XCTAssertEqual(waiting.mood, .waiting)
-        XCTAssertEqual(waiting.line, "Luma is still reading last night.")
-        XCTAssertNil(waiting.energy)
-    }
-
-    func testWhatIsHappeningNowComesBeforeHowTheBodyIs() {
-        var f = facts()
-        f.unwell = "Resting heart rate and skin temperature are up."
-        XCTAssertEqual(Buddy.look(f, at: at(10)).mood, .unwell)
-        f.lastSessionEnd = at(9.5); f.lastSession = "Class done, strain 12.4."
-        XCTAssertEqual(Buddy.look(f, at: at(10)).mood, .worked)
-        XCTAssertEqual(Buddy.look(f, at: at(11.5)).mood, .unwell, "the cool-down passes")
-        f.best = BuddyBest(lift: "Back squat", kg: 133, at: at(9.6))
-        XCTAssertEqual(Buddy.look(f, at: at(10)).line, "Back squat: est. max 133 kg.")
-        f.sessionStart = at(9.9); f.sessionTitle = "Gym class"
-        XCTAssertEqual(Buddy.look(f, at: at(10)).mood, .training)
-        XCTAssertEqual(Buddy.look(f, at: at(15)).mood, .unwell, "a session is not believed to run for five hours")
-    }
-
-    func testTheLogsOnlySpeakWhenTheyAreKept() {
-        var f = facts()
-        f.waterMl = 300
-        XCTAssertEqual(Buddy.look(f, at: at(15)).mood, .thirsty)
-        XCTAssertEqual(Buddy.look(f, at: at(15)).line, "0.3 of 2.8 L so far.")
-        XCTAssertEqual(Buddy.look(f, at: at(9)).mood, .charged, "too early in the day to be behind")
-        f.waterLogged = false
-        XCTAssertEqual(Buddy.look(f, at: at(15)).mood, .charged, "an unused water log says nothing")
-        f.foodEntries = 0
-        XCTAssertEqual(Buddy.look(f, at: at(14)).mood, .hungry)
-        f.foodLogged = false
-        XCTAssertEqual(Buddy.look(f, at: at(14)).mood, .charged)
-    }
-
-    func testTheCompanionSleepsThroughTheUsualNight() {
-        let f = facts()
-        XCTAssertEqual(Buddy.look(f, at: at(22.2)).mood, .sleepy)
-        XCTAssertEqual(Buddy.look(f, at: at(23.5)).mood, .sleeping)
-        XCTAssertEqual(Buddy.look(f, at: at(26)).mood, .sleeping, "02:00, the same training day")
-        // Past 04:00 the facts are yesterday's, but the usual night is still the usual night.
-        XCTAssertEqual(Buddy.look(f, at: at(29)).mood, .sleeping)
-        XCTAssertEqual(Buddy.look(f, at: at(32)).mood, .waiting, "08:00 the next day with nothing new read")
-        // Without a usual night there is none to sleep through.
-        var unknown = f
-        unknown.usualBedtime = nil; unknown.usualWake = nil; unknown.bedtimeTonight = nil
-        XCTAssertEqual(Buddy.look(unknown, at: at(26)).mood, .charged)
-    }
-
-    func testTheScheduleHoldsEachChangeOnce() {
-        var f = facts()
-        f.waterMl = 2800
-        f.lastSessionEnd = at(9.5); f.lastSession = "Class done."
-        let moments = Buddy.schedule(f, from: at(10))
-        XCTAssertEqual(moments.first?.look.mood, .worked)
-        XCTAssertEqual(moments.map { $0.look.mood }, [.worked, .charged, .sleepy, .sleeping, .waiting])
-        for (a, b) in zip(moments, moments.dropFirst()) { XCTAssertLessThan(a.at, b.at); XCTAssertNotEqual(a.look, b.look) }
-        // A widget shows the last moment that has begun, and agrees with asking directly.
-        for hour in [10.5, 12, 22.3, 23.9, 27, 31.5] {
-            XCTAssertEqual(Buddy.look(in: moments, at: at(hour)), Buddy.look(f, at: at(hour)), "at \(hour)")
-        }
-    }
-
-    func testAChangeBeginsOnTheMinuteItsLineNames() {
-        // Bed and wake times are averages: 23:05 and 42 seconds, lights out at 21:49 and 36 seconds.
-        // Their lines print them to the minute, and each change begins on that minute, not at the next
-        // half-hour mark and not a minute to either side.
-        var f = facts()
-        f.waterMl = 2800
-        f.usualBedtime = -54.3; f.usualWake = 400.6; f.bedtimeTonight = -130.4
-        let moments = Buddy.schedule(f, from: at(10))
-        XCTAssertEqual(moments.map { $0.look.mood }, [.charged, .sleepy, .sleeping, .waiting])
-        func clock(_ m: BuddyMoment) -> String {
-            let c = LDate.calendar.dateComponents([.hour, .minute], from: m.at)
-            return String(format: "%d:%02d", c.hour ?? 0, c.minute ?? 0)
-        }
-        XCTAssertEqual(moments[1].look.line, "Lights out by 21:50 covers tonight's sleep.")
-        XCTAssertEqual(clock(moments[1]), "21:05", "45 minutes before the lights-out the line names")
-        XCTAssertEqual(moments[2].look.line, "Usual night: 23:06 to 6:41.")
-        XCTAssertEqual(clock(moments[2]), "23:06")
-        XCTAssertEqual(clock(moments[3]), "6:41")
-        // Asking the rule directly gives the same answer either side of each minute.
-        XCTAssertEqual(Buddy.look(f, at: at(23.0 + 5.9 / 60)).mood, .sleepy)
-        XCTAssertEqual(Buddy.look(f, at: at(23.0 + 6.1 / 60)).mood, .sleeping)
-        XCTAssertEqual(Buddy.look(f, at: at(24 + 6 + 40.9 / 60)).mood, .sleeping)
-        XCTAssertEqual(Buddy.look(f, at: at(24 + 6 + 41.1 / 60)).mood, .waiting)
-    }
-
-    func testTheBuildIsTheAthletesOwnLevels() {
-        func session(_ ago: Int, _ name: String, _ kg: Double) -> LiftSession {
-            LiftSession(start: LDate.date(key(ago))!, title: "Strength",
-                        exercises: [LiftExercise(name: name, sets: (0..<3).map { _ in LiftSet(reps: 5, kg: kg, done: true) })])
-        }
-        let none = Buddy.build(TrainingProgress.build(lifts: [], workouts: [], fuel: [], supplements: [], profile: profile(), today: today))
-        XCTAssertEqual(none.measured, 0)
-        XCTAssertEqual(none.levels, [-1, -1, -1, -1, -1, -1])
-        let logs = [session(3, "Back squat", 140), session(5, "Bench press", 60)]
-        let progress = TrainingProgress.build(lifts: logs, workouts: [], fuel: [], supplements: [], profile: profile(), today: today)
-        let build = Buddy.build(progress)
-        let legs = try! XCTUnwrap(build.level("legs")), chest = try! XCTUnwrap(build.level("chest"))
-        XCTAssertGreaterThan(legs, chest, "a strong squat and a modest bench")
-        XCTAssertEqual(legs, progress.state(.quads).level ?? -1, accuracy: 1.5)
-        XCTAssertEqual(build.parts.first { $0.key == "legs" }?.from, ["Back squat"])
-        XCTAssertNil(build.level("core"), "nothing logged measures it, so it is not drawn as weak")
     }
 
     // MARK: Supplement trials

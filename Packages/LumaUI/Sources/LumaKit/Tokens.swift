@@ -7,30 +7,34 @@ public extension Color {
     }
 }
 
-/// Luma's colour tokens. The interface is a night field; every metric family is a light of its own
-/// colour on it. Volt is the brand light and the primary action, used sparingly elsewhere.
+/// Luma's colour tokens. The interface is lit by the hour (`LumaSky`); panels are dark glass over the
+/// sky, and every metric family is a light of its own colour. Volt is the ball of light in the logo:
+/// the primary action and a high recovery, and nothing else.
 public enum Luma {
     // Night field
-    public static let night = Color(hex: 0x05070B)
-    public static let deep = Color(hex: 0x0B0F16)
-    public static let slate = Color(hex: 0x141A25)
-    public static let raised = Color(hex: 0x1C2330)
-    public static let line = Color.white.opacity(0.08)
-    public static let lineStrong = Color.white.opacity(0.16)
+    public static let night = Color(hex: 0x0B1030)
+    public static let deep = Color(hex: 0x121739)
+    public static let slate = Color(hex: 0x1C2350)
+    /// A raised control: light laid on whatever is behind it.
+    public static let raised = Color.white.opacity(0.12)
+    /// The glass panels are made of.
+    public static let glass = Color(hex: 0x070A20)
+    public static let line = Color.white.opacity(0.10)
+    public static let lineStrong = Color.white.opacity(0.18)
 
     // Text
-    public static let frost = Color(hex: 0xF3F6FC)
-    public static let mist = Color(hex: 0xA7B1C4)
-    public static let smoke = Color(hex: 0x6B768C)
+    public static let frost = Color(hex: 0xF7F8FF)
+    public static let mist = Color(hex: 0xC4CCE4)
+    public static let smoke = Color(hex: 0x929CBC)
     /// Text on a volt surface.
-    public static let ink = Color(hex: 0x0A0D08)
+    public static let ink = Color(hex: 0x0B1030)
 
     // Lights
     public static let volt = Color(hex: 0xC8FF2E)
     public static let ember = Color(hex: 0xFF8038)
-    public static let coral = Color(hex: 0xFF4F6D)
-    public static let dusk = Color(hex: 0x8A78FF)
-    public static let sky = Color(hex: 0x52A9FF)
+    public static let coral = Color(hex: 0xFF6079)
+    public static let dusk = Color(hex: 0xA08FFF)
+    public static let sky = Color(hex: 0x6CB8FF)
     public static let aqua = Color(hex: 0x34E0C4)
     public static let amber = Color(hex: 0xFFC247)
     public static let mint = Color(hex: 0x5AE6A0)
@@ -44,7 +48,7 @@ public enum Luma {
     /// Heart-rate zones 1…5.
     public static func zone(_ z: Int) -> Color {
         switch z {
-        case 1: return Color(hex: 0x7C8AA5)
+        case 1: return Color(hex: 0x93A1C4)
         case 2: return sky
         case 3: return mint
         case 4: return amber
@@ -52,7 +56,7 @@ public enum Luma {
         }
     }
 
-    public static let radiusCard: CGFloat = 26
+    public static let radiusCard: CGFloat = 30
     public static let radiusControl: CGFloat = 16
     public static let gutter: CGFloat = 20
 }
@@ -93,17 +97,17 @@ public enum LumaTone: String, CaseIterable, Sendable {
     }
 }
 
-/// Type roles. Titles and figures are set in Barlow Condensed, tall and narrow like a timing board;
-/// labels and running text stay in the system face.
+/// Type roles. Titles and figures are set in Luma Sans, a narrow cut of Mona Sans; labels and running
+/// text stay in the system face. The factors keep a line as wide as the layouts were drawn for.
 public enum LumaFont {
     public static func numeral(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
-        LumaType.condensed(size * 1.06, weight).monospacedDigit()
+        LumaType.condensed(size * 0.92, weight).monospacedDigit()
     }
     public static func title(_ size: CGFloat = 30) -> Font {
-        LumaType.condensed(size * 1.36 * LumaType.headingScale, .semibold)
+        LumaType.condensed(size * 1.24 * LumaType.headingScale, .semibold)
     }
     public static func heading(_ size: CGFloat = 16) -> Font {
-        LumaType.condensed(size * 1.3 * LumaType.headingScale, .semibold)
+        LumaType.condensed(size * 1.17 * LumaType.headingScale, .semibold)
     }
     public static func label(_ size: CGFloat = 11) -> Font {
         Font.system(size: size * LumaType.textScale, weight: .medium)
