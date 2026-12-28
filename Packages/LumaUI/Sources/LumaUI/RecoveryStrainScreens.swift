@@ -67,9 +67,7 @@ struct RecoveryHero: View {
             ZStack {
                 Circle().fill(RadialGradient(colors: [color.opacity(0.40), color.opacity(0)], center: .center, startRadius: 0, endRadius: 170))
                     .frame(width: 340, height: 340).allowsHitTesting(false)
-                LumaStage(id: "globe\(read.day)\(read.score ?? -1)", view: LumaView3D(height: 0.20, distance: 6.6, fieldOfView: 26, sway: 0.2)) {
-                    HeroSolid.globe(read.score)
-                }
+                LumaStage(id: "globe\(read.day)\(read.score ?? -1)", view: LumaView3D(height: 0.20, distance: 6.6, fieldOfView: 26, sway: 0.2), build: { HeroSolid.globe(read.score) })
                 .accessibilityHidden(true)
                 VStack(spacing: -4) {
                     HStack(alignment: .firstTextBaseline, spacing: 2) {

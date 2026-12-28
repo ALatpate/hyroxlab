@@ -59,7 +59,7 @@ public struct LumaRootView: View {
                 Spacer(minLength: 0)
                 if env.extras.plum {
                     PlumLedge(present: router.isAtRoot && router.tab != .coach, tab: router.tab, running: scenePhase == .active && router.sheet == nil && router.cover == nil,
-                              busy: { [weak env] in env?.recorder?.isRunning ?? false })
+                              busy: { [weak env = env] in env?.recorder?.isRunning ?? false })
                         .frame(height: 260)
                         .padding(.bottom, -7)
                 }

@@ -71,7 +71,7 @@ struct BodySolid {
             return lumaBlend(lumaLight(0x5C659B, 0.8), own, Float(a))
         }
         let bare = lumaLight(0x5C659B, 0.8)
-        let paint: [SIMD4<Float>] = [bare] + BodySolid.order.map { m in
+        let paint: [SIMD4<Float>] = [bare] + BodySolid.order.map { (m: Muscle) -> SIMD4<Float> in
             let c = tint(m).map(light) ?? bare
             guard let selected else { return c }
             return m == selected ? lumaBlend(c, SIMD4(1, 1, 1, 1), 0.28) : lumaBlend(c, bare * SIMD4(0.7, 0.7, 0.7, 1), 0.62)
@@ -112,9 +112,9 @@ struct BodyStage: View {
                               guard let m = solid.muscle(ofTriangle: hit.faceIndex) else { return }
                               LumaHaptics.tap()
                               selected = selected == m ? nil : m
-                          }) {
-                    solid.node(selected: selected) { BodyColors.tint(progress.state($0), mode: mode) }
-                }
+                          }, build: {
+                              solid.node(selected: selected) { BodyColors.tint(progress.state($0), mode: mode) }
+                          })
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("The body")
                 .accessibilityChildren {
@@ -149,7 +149,7 @@ struct BodyStage: View {
 
     /// Changes when any colour would.
     private var signature: String {
-        BodySolid.order.map { m in
+        BodySolid.order.map { (m: Muscle) -> String in
             let s = progress.state(m)
             return "\(s.level.map { LNum.int($0 * 10) } ?? -1),\(s.trend.map { "\($0)" } ?? "-"),\(LNum.int(s.weekSets * 2))"
         }.joined(separator: ";")

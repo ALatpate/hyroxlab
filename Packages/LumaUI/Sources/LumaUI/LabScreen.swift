@@ -177,19 +177,19 @@ struct LabScreen: View {
             Ellipse().fill(RadialGradient(colors: [bench.tone.color.opacity(0.30), bench.tone.color.opacity(0)], center: .center, startRadius: 0, endRadius: 190))
                 .frame(width: 380, height: 210).offset(y: 40)
             switch bench {
-            case .night: if let c = r.night { solid("night\(c.last.day)\(c.nights.count)") { LabSolid.night(c) } } else { missing }
-            case .land: if let l = r.land { solid("land\(l.nights.count)", pose: { place($0, l) }) { LabSolid.landscape(l) } } else { missing }
-            case .month: if let m = r.month { solid("month\(m.days.last ?? "")") { LabSolid.month(m) } } else { missing }
-            case .clock: if let c = r.clock { solid("clock\(c.days)") { LabSolid.clock(c) } } else { missing }
-            case .form: if !r.form.isEmpty { solid("form\(plan.rawValue)") { LabSolid.form(r.form, chosen: plan) } } else { missing }
-            case .race: if let o = r.race { solid("race\(o.middle)", pose: { gate($0, o) }) { LabSolid.race(o) } } else { missing }
+            case .night: if let c = r.night { solid("night\(c.last.day)\(c.nights.count)", build: { LabSolid.night(c) }) } else { missing }
+            case .land: if let l = r.land { solid("land\(l.nights.count)", build: { LabSolid.landscape(l) }, pose: { place($0, l) }) } else { missing }
+            case .month: if let m = r.month { solid("month\(m.days.last ?? "")", build: { LabSolid.month(m) }) } else { missing }
+            case .clock: if let c = r.clock { solid("clock\(c.days)", build: { LabSolid.clock(c) }) } else { missing }
+            case .form: if !r.form.isEmpty { solid("form\(plan.rawValue)", build: { LabSolid.form(r.form, chosen: plan) }) } else { missing }
+            case .race: if let o = r.race { solid("race\(o.middle)", build: { LabSolid.race(o) }, pose: { gate($0, o) }) } else { missing }
             }
         }
         .frame(height: 330)
         .padding(.horizontal, -Luma.gutter)
     }
 
-    private func solid(_ id: String, pose: ((SCNNode) -> Void)? = nil, _ build: @escaping () -> SCNNode) -> some View {
+    private func solid(_ id: String, build: @escaping () -> SCNNode, pose: ((SCNNode) -> Void)? = nil) -> some View {
         LumaStage(id: id, view: bench.view, pose: pose, build: build)
             .id(bench)
             .transition(.opacity)

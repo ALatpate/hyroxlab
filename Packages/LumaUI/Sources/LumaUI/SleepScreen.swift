@@ -119,9 +119,7 @@ struct SleepHero: View {
         let total = night.asleepMin + night.napMin
         VStack(alignment: .leading, spacing: 10) {
             if let main = night.main, main.stages.count > 2 {
-                LumaStage(id: "night\(main.start)\(main.stages.count)", view: LumaView3D(turn: 0.34, height: 0.42, distance: 7.2, lookAt: SIMD3(0, 0.42, 0), fieldOfView: 26, sway: 0.13)) {
-                    HeroSolid.night(main.stages)
-                }
+                LumaStage(id: "night\(main.start)\(main.stages.count)", view: LumaView3D(turn: 0.34, height: 0.42, distance: 7.2, lookAt: SIMD3(0, 0.42, 0), fieldOfView: 26, sway: 0.13), build: { HeroSolid.night(main.stages) })
                 .frame(height: 210)
                 .padding(.horizontal, -Luma.gutter)
                 .accessibilityHidden(true)

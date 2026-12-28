@@ -19,7 +19,7 @@ enum LabSolid {
         let node = SCNNode(geometry: tube)
         let mid = (a + b) / 2
         node.position = SCNVector3(mid.x, mid.y, mid.z)
-        node.look(at: SCNVector3(b.x, b.y, b.z), up: SCNVector3(0, 0, 1), localFront: SCNVector3(0, 1, 0))
+        node.look(at: SCNVector3(b.x, b.y, b.z), up: abs(d.z) > length * 0.8 ? SCNVector3(1, 0, 0) : SCNVector3(0, 0, 1), localFront: SCNVector3(0, 1, 0))
         return node
     }
 

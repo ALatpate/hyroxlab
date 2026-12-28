@@ -111,9 +111,9 @@ struct DayRingHero: View {
                     .allowsHitTesting(false)
                 if let ring {
                     LumaStage(id: "\(ring.end)|\(ring.recorded)|\(analysis.today)", view: LumaView3D(height: 0.62, distance: 7.9, lookAt: SIMD3(0, 0.10, 0), sway: 0.05),
-                              face: away ? nil : 0, onTurn: turned, onRelease: released) {
+                              face: away ? nil : 0, onTurn: turned, onRelease: released, build: {
                         DayRingSolid.node(ring, resting: analysis.baselines.restingHR?.center ?? ring.low, top: env.profile.resolvedMaxHR())
-                    }
+                    })
                     .accessibilityElement()
                     .accessibilityLabel("The last day's heart rate as a ring")
                     .accessibilityHint("Drag sideways to look back through the day")

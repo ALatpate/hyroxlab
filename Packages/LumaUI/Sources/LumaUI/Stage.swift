@@ -263,7 +263,7 @@ final class LumaStageView: SCNView, UIGestureRecognizerDelegate {
         lamp(.ambient, UIColor(red: 0.62, green: 0.68, blue: 1, alpha: 1), 330, SCNVector3Zero)
         lamp(.directional, UIColor(red: 1, green: 0.96, blue: 0.9, alpha: 1), 820, SCNVector3(-0.95, -0.7, 0))
         lamp(.directional, UIColor(red: 0.55, green: 0.65, blue: 1, alpha: 1), 330, SCNVector3(-0.35, 1.25, 0))
-        lamp(.directional, UIColor(red: 0.85, green: 0.8, blue: 1, alpha: 1), 420, SCNVector3(-0.4, .pi - 0.3, 0))
+        lamp(.directional, UIColor(red: 0.85, green: 0.8, blue: 1, alpha: 1), 420, SCNVector3(-0.4, 2.84, 0))
 
         let pan = UIPanGestureRecognizer(target: self, action: #selector(dragged))
         pan.delegate = self
