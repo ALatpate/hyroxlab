@@ -507,6 +507,19 @@ public final class CoachEngine: ObservableObject {
     /// The name of the model that would write the read, when the list of models is already in hand.
     var doctorModelName: String? { AIModel.byStrength(models).first?.name }
 
+    // MARK: Plum
+
+    /// Plum's day as the model imagines it: one small request, held to a fixed shape, on the model the
+    /// coach is set to. `PetDream.parse` decides what of it is used.
+    func petDay(_ ask: String) async throws -> String {
+        guard let key = env.secrets.coachKey(), !key.isEmpty else { throw CoachError.noKey }
+        let model = try await resolveModel(key: key)
+        var request = AIRequest(model: model, system: PetDream.system, messages: [AIMessage.user(ask)], maxTokens: 6_000, stream: false)
+        request.effort = "low"
+        request.format = PetDream.format
+        return try await complete(request, key: key).text
+    }
+
     // MARK: Models
 
     /// The model to use: the athlete's choice if it is still offered, otherwise the newest Sonnet-line model.

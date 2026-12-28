@@ -13,4 +13,6 @@ Plum has moved in and Glimm has gone, together with everything Glimm had kept. P
 creature that lives above the tab bar. It does not talk and knows nothing about your numbers. It
 wanders, naps and plays by itself. Tap it, stroke it, or hold it and pick it up. You can switch it off
 in Settings.
+Plum grows. How you treat it changes what it is like, and with your key Claude imagines a new day for
+it each morning: new habits, games and moods. Only its own history and the date are sent.
 Widgets of Glimm on your Home or Lock Screen will be empty: remove them.

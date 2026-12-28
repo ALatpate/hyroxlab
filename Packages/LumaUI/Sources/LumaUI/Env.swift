@@ -683,6 +683,9 @@ public final class LumaEnv: ObservableObject {
     /// The written read of a check is being fetched.
     @Published private(set) var doctorWriting = false
     private var doctorReadTriedAt: Date?
+    /// What Plum is like and how it has been treated. Not published: a pat on the head redraws nothing else.
+    var pet: PetState
+    var petAskedAt: Double = 0
     /// What those records and the logs add up to. Rebuilt with `progress`, so every screen that shows a
     /// figure from it shows the same one.
     @Published var next = LumaNext()
@@ -734,6 +737,7 @@ public final class LumaEnv: ObservableObject {
         extras = disk.load(LumaExtras.self, "extras.json") ?? LumaExtras()
         // What an earlier companion had kept is not kept on after it.
         disk.remove("glimm.json")
+        pet = disk.load(PetState.self, "plum.json") ?? PetState()
         breaths = disk.load([BreathOutcome].self, "breaths.json") ?? []
         guided = disk.load([GuidedWorkout].self, "guided.json") ?? []
         motionReads = disk.load([MotionRead].self, "motion-reads.json") ?? []
@@ -847,6 +851,7 @@ public final class LumaEnv: ObservableObject {
         sweatTests = disk.load([SweatTest].self, "sweat-tests.json") ?? []
         reviews = disk.load([WeeklyReview].self, "reviews.json") ?? []
         extras = disk.load(LumaExtras.self, "extras.json") ?? LumaExtras()
+        pet = disk.load(PetState.self, "plum.json") ?? PetState()
         breaths = disk.load([BreathOutcome].self, "breaths.json") ?? []
         guided = disk.load([GuidedWorkout].self, "guided.json") ?? []
         motionReads = disk.load([MotionRead].self, "motion-reads.json") ?? []
@@ -1086,6 +1091,7 @@ public final class LumaEnv: ObservableObject {
             // The weekly check is due from Sunday 00:00 and runs at the first read of the strap data after it.
             self.runDoctorIfDue()
             self.lookForNewerBuild()
+            self.petGrow()
             self.refreshRunDepth()
             await self.refreshSuggestions()
         }

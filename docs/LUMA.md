@@ -194,6 +194,12 @@ bridge implements them:
   hour and at random; a session being recorded is the one thing it joins in with. It lives above the tab
   bar on each tab's first page, takes only the touches that land on it, and can be sent away in Settings.
   Its pictures are cut from the athlete's own picture. No third-party artwork.
+- **Plum grows, and stays Plum.** Its nature (`PetNature`) shifts a little each day with how it was
+  treated (`PetDay`: counts of taps, strokes and the like). With the athlete's key and the switch on,
+  Claude imagines its day once a day (`PetDream`): small changes of nature and scenes made only of things
+  Plum can do. Only Plum's own history and the date are sent. The answer is checked before it is used:
+  no trait moves more than 0.15 in a day, an act it does not have is dropped, and nothing in the answer is
+  ever shown as words. A day apart makes it no sadder, shyer or worse. Without a key it grows on the phone.
 - **Type.** Titles and figures are Luma Sans, still cuts of Mona Sans at a width of 86 (SIL Open Font
   License 1.1; renamed as that licence asks; the fonts and their licence are in `LumaKit/Fonts`); labels and running text are the system face and follow the text size
   set in Settings, within limits the layouts hold at. A widget does not follow it. A missing font is

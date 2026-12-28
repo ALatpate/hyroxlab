@@ -38,12 +38,14 @@ struct LumaExtras: Codable, Equatable {
     var webSearch = false
     /// Plum lives above the tab bar.
     var plum = true
+    /// Claude imagines Plum's day, once a day, on the athlete's key.
+    var plumGrows = true
 
     init() {}
 
     enum CodingKeys: String, CodingKey {
         case reminders, easeSettled, bestLift, bestKg, bestAt, doctorNotify
-        case zoneGuard, zoneGuardZone, goAgain, newBuild, newBuildAsked, newBuildLookedAt, newBuildListed, motion, webSearch, plum
+        case zoneGuard, zoneGuardZone, goAgain, newBuild, newBuildAsked, newBuildLookedAt, newBuildListed, motion, webSearch, plum, plumGrows
         case motionCounts
     }
 
@@ -66,6 +68,7 @@ struct LumaExtras: Codable, Equatable {
         motionCounts = try c.decodeIfPresent(Bool.self, forKey: .motionCounts) ?? false
         webSearch = try c.decodeIfPresent(Bool.self, forKey: .webSearch) ?? false
         plum = try c.decodeIfPresent(Bool.self, forKey: .plum) ?? true
+        plumGrows = try c.decodeIfPresent(Bool.self, forKey: .plumGrows) ?? true
     }
 
     var reminderKinds: Set<ReminderKind> { Set(reminders.compactMap { ReminderKind(rawValue: $0) }) }
@@ -182,6 +185,40 @@ extension LumaEnv {
             e.bestKg = found.allTime
             e.bestAt = Date()
             extras = e
+        }
+    }
+
+    // MARK: Plum
+
+    /// Plum was touched, or sat through a session.
+    func petFelt(_ touch: PetTouch) {
+        guard storesReady else { return }
+        pet.felt(touch, on: LDate.key(Date()))
+        disk.save(pet, "plum.json")
+    }
+
+    /// Once a day Plum wakes a little different: shaped on the phone by how it was treated, and, with a key
+    /// and leave to, given a day of its own by Claude. Until the answer comes it goes on as it was.
+    func petGrow(now: Date = Date()) {
+        guard !isDemo, storesReady, loaded, extras.plum else { return }
+        let day = LDate.key(now)
+        if pet.nature.day != day {
+            var n = pet.nature
+            if let d = pet.lastDay(before: day), d.day >= n.day { n = n.grown(after: d, on: day) }
+            n.day = day
+            n.imagined = false
+            pet.nature = n
+            disk.save(pet, "plum.json")
+        }
+        // One answer a day; a request that failed is tried again, at most every two hours.
+        guard extras.plumGrows, coach.hasKey, !pet.nature.imagined, now.timeIntervalSince1970 - petAskedAt >= 7200 else { return }
+        petAskedAt = now.timeIntervalSince1970
+        let ask = PetDream.request(pet, day: day, weekday: now.formatted(.dateTime.weekday(.wide)))
+        Task { [weak self] in
+            guard let self, let raw = try? await self.coach.petDay(ask), let n = PetDream.parse(raw, from: self.pet.nature, day: day), self.storesReady else { return }
+            self.objectWillChange.send()
+            self.pet.nature = n
+            self.disk.save(self.pet, "plum.json")
         }
     }
 

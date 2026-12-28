@@ -41,6 +41,16 @@ final class PlumScene: SKScene {
 
     private var mind = PetMind(seed: UInt64(bitPattern: Int64(Date().timeIntervalSince1970 * 1000)))
     var hour: () -> Double = { LumaSky.hour() }
+    /// Told how it is being treated.
+    var felt: (PetTouch) -> Void = { _ in }
+    /// What it is like. Taken up at its next thought.
+    var nature: PetNature {
+        get { mind.nature }
+        set { if newValue != mind.nature { mind.nature = newValue } }
+    }
+    private var pace: CGFloat = 0.5
+    private var strokedFor = 0.0
+    private var metSession = false
     var busy: () -> Bool = { false }
 
     private var pose = ""
@@ -87,7 +97,7 @@ final class PlumScene: SKScene {
         addChild(body)
         x = size.width * 0.78
         wear("sit")
-        if PetMind.isNight(hour()) { begin((.sleep, 60)) } else { left = 2.5 }
+        if PetMind.isNight(hour()) { begin(PetMove(.sleep, 60)) } else { left = 2.5 }
         draw(0)
     }
 
@@ -120,8 +130,9 @@ final class PlumScene: SKScene {
         if !first { squashSpeed += 2.6 }
     }
 
-    private func begin(_ next: (act: PetAct, seconds: Double)) {
+    private func begin(_ next: PetMove) {
         left = next.seconds
+        pace = CGFloat(next.pace)
         goal = nil
         leanTo = 0
         switch next.act {
@@ -129,7 +140,14 @@ final class PlumScene: SKScene {
         case .wander:
             let room = side * 0.45...max(side * 0.46, size.width - side * 0.45)
             var to = CGFloat.random(in: room)
-            if abs(to - x) < 60 { to = x < size.width / 2 ? room.upperBound - 20 : room.lowerBound + 20 }
+            switch next.to {
+            case .left?: to = room.lowerBound + CGFloat.random(in: 0...30)
+            case .right?: to = room.upperBound - CGFloat.random(in: 0...30)
+            case .middle?: to = size.width / 2 + CGFloat.random(in: -30...30)
+            case .far?: to = x < size.width / 2 ? room.upperBound - CGFloat.random(in: 0...24) : room.lowerBound + CGFloat.random(in: 0...24)
+            case .near?: to = min(room.upperBound, max(room.lowerBound, x + (Bool.random() ? 1 : -1) * CGFloat.random(in: 30...70)))
+            case nil: if abs(to - x) < 60 { to = x < size.width / 2 ? room.upperBound - 20 : room.lowerBound + 20 }
+            }
             goal = to
             facing = to > x ? 1 : -1
             stride = 0
@@ -137,7 +155,7 @@ final class PlumScene: SKScene {
         case .wave: wear("wave")
         case .hop:
             wear("jump")
-            vy = 190
+            vy = 150 + 80 * pace
         case .stretch: wear("stretch")
         case .lift: wear("lift")
         case .drink: wear("drink")
@@ -155,7 +173,7 @@ final class PlumScene: SKScene {
         glanceIn = 1.4
         squashSpeed += 1.2
         if abs(place - x) > 90, Double.random(in: 0...1) < 0.4 {
-            begin((.wander, 20))
+            begin(PetMove(.wander, 20, pace: 0.6))
             goal = min(size.width - side * 0.45, max(side * 0.45, place))
             facing = place > x ? 1 : -1
         }
@@ -179,8 +197,12 @@ final class PlumScene: SKScene {
             if left <= 0, goal == nil, y <= 0, hand == nil {
                 // Under Reduce Motion it stays where it is and only changes how it sits.
                 var n = mind.next(hour: hour(), busy: busy())
-                if still, n.act == .wander || n.act == .hop { n = (.sit, 6) }
+                if still, n.act == .wander || n.act == .hop { n = PetMove(.sit, 6) }
                 begin(n)
+                // It was there for a session: once for each.
+                let on = busy()
+                if on, !metSession { felt(.session) }
+                metSession = on
             }
         }
         glances(dt)
@@ -200,13 +222,14 @@ final class PlumScene: SKScene {
 
     private func walk(to g: CGFloat, _ dt: Double, _ still: Bool) {
         // It bounds along: a push, a moment in the air, a landing.
-        let pace: CGFloat = 86
-        stride += dt * 3.1
+        let speed: CGFloat = 40 + 92 * pace
+        let beatRate = 2.1 + 2.0 * Double(pace)
+        stride += dt * beatRate
         let beat = abs(sin(stride * .pi / 1.0))
-        let step = facing * pace * CGFloat(dt) * CGFloat(0.45 + beat * 0.9)
-        if stride.truncatingRemainder(dividingBy: 1) < dt * 3.1 { squashSpeed += 1.5 }
+        let step = facing * speed * CGFloat(dt) * CGFloat(0.45 + beat * 0.9)
+        if stride.truncatingRemainder(dividingBy: 1) < dt * beatRate { squashSpeed += 1.5 }
         x += step
-        y = CGFloat(beat) * 9
+        y = CGFloat(beat) * (5 + 8 * pace)
         leanTo = 0.07 * facing
         if (facing > 0 && x >= g) || (facing < 0 && x <= g) {
             x = g; y = 0; goal = nil; leanTo = 0
@@ -261,7 +284,7 @@ final class PlumScene: SKScene {
         guard pose == "sit", goal == nil, hand == nil else { return }
         glanceIn -= dt
         guard glanceIn <= 0 else { return }
-        glanceIn = Double.random(in: 1.6...4.5)
+        glanceIn = Double.random(in: 1.6...4.5) * Double(1.5 - pace)
         // A tilt of the head one way or the other, or back to the middle; now and then it turns round.
         leanTo = [0, 0.09, -0.09, 0.05, -0.05].randomElement() ?? 0
         if Double.random(in: 0...1) < 0.18 { facing = -facing; squashSpeed += 1.8 }
@@ -371,6 +394,7 @@ final class PlumScene: SKScene {
         leanTo = min(0.22, max(-0.22, (p.x - x) / side * 0.5))
         let long = min(0.2, clock - lastStroke)
         lastStroke = clock
+        strokedFor += long
         if goal == nil, y <= 0, let n = mind.stroke(long) {
             begin(n)
             LumaHaptics.select()
@@ -389,12 +413,18 @@ final class PlumScene: SKScene {
         if carried {
             carried = false
             falling = true
+            felt(hypot(throwSpeed.dx, throwSpeed.dy) > 240 ? .thrown : .carried)
             vx = min(700, max(-700, throwSpeed.dx)); vy = min(620, max(-300, throwSpeed.dy))
         } else if handMoved < 10 {
             LumaHaptics.tap()
-            begin(mind.poked(at: clock))
+            let slept = pose == "sleep"
+            let n = mind.poked(at: clock)
+            felt(slept ? .woken : n.act == .wander && mind.coming.isEmpty ? .pestered : .tap)
+            begin(n)
             if pose == "jump" { squashSpeed -= 2 }
         }
+        if strokedFor > 0.4 { felt(.stroke(strokedFor)) }
+        strokedFor = 0
     }
 }
 
@@ -420,6 +450,8 @@ struct PlumLedge: UIViewRepresentable {
     let tab: LumaTab
     let running: Bool
     let busy: () -> Bool
+    let nature: PetNature
+    let felt: (PetTouch) -> Void
 
     final class Memory { var tab: LumaTab? }
     func makeCoordinator() -> Memory { Memory() }
@@ -437,6 +469,8 @@ struct PlumLedge: UIViewRepresentable {
         scene.scaleMode = .resizeFill
         scene.backgroundColor = .clear
         scene.busy = busy
+        scene.felt = felt
+        scene.nature = nature
         v.presentScene(scene)
         v.isAccessibilityElement = true
         v.accessibilityLabel = "Plum, the small furry creature that lives here"
@@ -447,6 +481,7 @@ struct PlumLedge: UIViewRepresentable {
     func updateUIView(_ v: SKView, context: Context) {
         guard let scene = v.scene as? PlumScene else { return }
         scene.present = present
+        scene.nature = nature
         v.isPaused = !running
         if let before = context.coordinator.tab, before != tab, let i = LumaTab.allCases.firstIndex(of: tab) {
             // The bar's five places take up all but the start button's share of its width.

@@ -426,6 +426,7 @@ struct SettingsScreen: View {
             LumaSection(title: "Plum")
             LumaGroup {
                 toggle("Plum lives here", "A small furry creature on top of the tab bar. It wanders, naps and plays on its own. Tap it, stroke it, or hold it and pick it up.", $env.extras.plum)
+                toggle("Plum grows with Claude", "Once a day Claude imagines Plum's day from how you have played with it, so its habits and moods change. It uses your own key, and sends only Plum's own history and the date. Off: Plum still grows, more simply, on the phone.", $env.extras.plumGrows)
             }
             LumaSection(title: "Recording")
             LumaGroup {
@@ -497,7 +498,7 @@ struct AboutScreen: View {
             NewBuildCard()
             section("What the numbers are", "Recovery, strain and sleep are computed on this phone from the strap's heart rate, heart-rate variability, skin temperature and movement. Baselines are your own: Luma compares you with you. Estimates such as VO₂max, sleep need and race predictions are labelled as estimates wherever they appear.")
             section("Not a medical device", "Luma is for training and general wellbeing. It does not diagnose, treat or monitor any condition, and its warning signs are prompts to pay attention, not medical findings. If something feels wrong, see a doctor.")
-            section("Privacy", "Everything Luma records stays on this phone. Nothing is uploaded to any Luma server, because there is none. The only data that leaves the phone is what you send to the coach: your messages, photos you attach and, if you turn it on, the health data a question needs, sent to Anthropic with your own API key. If you let the coach search the web, Anthropic runs the searches, and the coach is told to keep your figures and details out of the search words. The daily look for a new build, if you switch it on, reads one public file and sends nothing about you.")
+            section("Privacy", "Everything Luma records stays on this phone. Nothing is uploaded to any Luma server, because there is none. The only data that leaves the phone is what you send to the coach: your messages, photos you attach and, if you turn it on, the health data a question needs, sent to Anthropic with your own API key. If you let the coach search the web, Anthropic runs the searches, and the coach is told to keep your figures and details out of the search words. If Plum grows with Claude, how you have played with it goes once a day, and nothing about your health. The daily look for a new build, if you switch it on, reads one public file and sends nothing about you.")
             section("Open-source licences", "Luma's strap connection, on-device storage and its recovery, strain and sleep scoring are built on the open-source NOOP project (github.com/ryanbr/noop), used under the PolyForm Noncommercial License 1.0.0. This is a personal, non-commercial build. Luma is not affiliated with WHOOP or HYROX. Titles and figures are set in Luma Sans, made from Mona Sans by the Mona Sans Project Authors, used under the SIL Open Font License 1.1.")
         }
     }
