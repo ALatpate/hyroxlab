@@ -423,6 +423,10 @@ struct SettingsScreen: View {
                 }
                 .buttonStyle(.plain)
             }
+            LumaSection(title: "Plum")
+            LumaGroup {
+                toggle("Plum lives here", "A small furry creature on top of the tab bar. It wanders, naps and plays on its own. Tap it, stroke it, or hold it and pick it up.", $env.extras.plum)
+            }
             LumaSection(title: "Recording")
             LumaGroup {
                 toggle("Record all the time", "The strap sends heart rate to the phone day and night, so whole nights are recorded and the Lock Screen card stays live. It uses more strap battery, and Luma has to stay open in the background: swiping it away stops the recording. Off: the strap streams only while Luma is on screen or a session is running.", $env.profile.continuousRecording)

@@ -17,6 +17,8 @@ let package = Package(
     targets: [
         // The fonts are Luma Sans, still cuts of Mona Sans (SIL Open Font License 1.1; the licence sits beside them).
         .target(name: "LumaKit", resources: [.process("Fonts")]),
-        .target(name: "LumaUI", dependencies: ["LumaKit", .product(name: "LumaCore", package: "LumaCore")]),
+        .target(name: "LumaUI", dependencies: ["LumaKit", .product(name: "LumaCore", package: "LumaCore")],
+                // Plum's nine poses, cut from the athlete's own picture, with the same poses blinking.
+                resources: [.copy("Plum")]),
     ]
 )

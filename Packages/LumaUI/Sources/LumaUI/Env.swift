@@ -487,6 +487,17 @@ public final class LumaRouter: ObservableObject {
 
     public init() {}
 
+    /// Whether the tab on screen shows its own first page.
+    var isAtRoot: Bool {
+        switch tab {
+        case .today: return todayPath.isEmpty
+        case .train: return trainPath.isEmpty
+        case .lab: return labPath.isEmpty
+        case .fuel: return fuelPath.isEmpty
+        case .coach: return coachPath.isEmpty
+        }
+    }
+
     /// `source` names the tile that was tapped, so the screen can open out of it (`lumaZoomSource`).
     func push(_ dest: LumaDest, from source: String? = nil) {
         LumaZoom.pending = source

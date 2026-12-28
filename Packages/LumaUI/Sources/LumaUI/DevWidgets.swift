@@ -29,6 +29,7 @@ struct DevWidgetsScreen: View {
                     case 0: lockScreen
                     case 1: homeA
                     case 7: DevShareCard()
+                    case 8: DevPlumSheet()
                     default: homeB
                     }
                 }

@@ -57,6 +57,12 @@ public struct LumaRootView: View {
             // out of reach while one is up.
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
+                if env.extras.plum {
+                    PlumLedge(present: router.isAtRoot && router.tab != .coach, tab: router.tab, running: scenePhase == .active && router.sheet == nil && router.cover == nil,
+                              busy: { [weak env] in env?.recorder?.isRunning ?? false })
+                        .frame(height: 260)
+                        .padding(.bottom, -7)
+                }
                 LumaTabBar(router: router)
             }
             .ignoresSafeArea(.keyboard, edges: .bottom)
@@ -462,6 +468,7 @@ enum LumaRoute {
         case "dev.home": r.open(.today, .dev(1))
         case "dev.home2": r.open(.today, .dev(2))
         case "dev.share": r.open(.today, .dev(7))
+        case "dev.plum": r.open(.today, .dev(8))
         case "today.drivers": r.open(.today, .drivers)
         case "today.dose": r.open(.today, .dose)
         case "today.reviews": r.open(.today, .reviews)

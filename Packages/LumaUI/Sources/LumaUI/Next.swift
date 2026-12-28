@@ -36,12 +36,14 @@ struct LumaExtras: Codable, Equatable {
     var motionCounts = false
     /// The coach may search the web. Off until switched on.
     var webSearch = false
+    /// Plum lives above the tab bar.
+    var plum = true
 
     init() {}
 
     enum CodingKeys: String, CodingKey {
         case reminders, easeSettled, bestLift, bestKg, bestAt, doctorNotify
-        case zoneGuard, zoneGuardZone, goAgain, newBuild, newBuildAsked, newBuildLookedAt, newBuildListed, motion, webSearch
+        case zoneGuard, zoneGuardZone, goAgain, newBuild, newBuildAsked, newBuildLookedAt, newBuildListed, motion, webSearch, plum
         case motionCounts
     }
 
@@ -63,6 +65,7 @@ struct LumaExtras: Codable, Equatable {
         motion = try c.decodeIfPresent(Bool.self, forKey: .motion) ?? false
         motionCounts = try c.decodeIfPresent(Bool.self, forKey: .motionCounts) ?? false
         webSearch = try c.decodeIfPresent(Bool.self, forKey: .webSearch) ?? false
+        plum = try c.decodeIfPresent(Bool.self, forKey: .plum) ?? true
     }
 
     var reminderKinds: Set<ReminderKind> { Set(reminders.compactMap { ReminderKind(rawValue: $0) }) }

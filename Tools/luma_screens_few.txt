@@ -15,5 +15,6 @@ c2-recovery|today.recovery|0|demo|5|||
 c3-sleep|today.sleep|0|demo|5|||
 c4-lock|dev.lock|0|demo|5|||
 c5-home|dev.home|0|demo|5|||
+c8-plum|dev.plum|0|demo|5|||
 c6-fuel|fuel|0|demo|5|||
 c7-coach|coach|0|demo|5|||

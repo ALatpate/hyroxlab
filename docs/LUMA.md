@@ -178,8 +178,24 @@ bridge implements them:
 - **One set of timings.** Every animation takes its timing from `LumaMotion`, and each is nil under
   Reduce Motion, so the change simply happens. A heart only beats at a rate that is being read
   (`BeatingHeart`); with no live reading it is still.
-- **Type.** Titles and figures are Barlow Condensed (SIL Open Font License 1.1; the fonts and their
-  licence are in `LumaKit/Fonts`); labels and running text are the system face and follow the text size
+- **The sky is the clock's.** Every screen stands on `LumaSky`, which is drawn from the time of day and
+  from nothing else: it never says how the athlete is. Panes over it are dark glass (`LumaPanel`). Volt
+  is the ball of light: starting a session, and a high recovery.
+- **A solid is made of recorded figures.** The ring on Today (`DayRing`) and the Lab's six solids
+  (`LabSolids`) are built from the figures the words beside them give, and a gap in the record is a gap
+  or a hole in the solid. The shapes are plain numbers (`LMesh`, tested on Linux); `LumaStage` shows
+  them, turns them with a sideways drag, and stops drawing when they are out of sight. Under Reduce
+  Motion they are still until turned by hand. What a solid says is also written under it.
+- **The Lab makes no second claim.** Tomorrow's recovery is forecast by `DriverModel` alone, and the
+  race finish by `RaceReadiness` alone. The landscape says what mornings followed; the race odds are run
+  from the same targets the finish is predicted from.
+- **Plum is a creature, not a guide.** It has no words, knows none of the athlete's figures, asks for
+  nothing and loses nothing by being ignored (`PetMind`, tested). What it does is its own choice, by the
+  hour and at random; a session being recorded is the one thing it joins in with. It lives above the tab
+  bar on each tab's first page, takes only the touches that land on it, and can be sent away in Settings.
+  Its pictures are cut from the athlete's own picture. No third-party artwork.
+- **Type.** Titles and figures are Luma Sans, still cuts of Mona Sans at a width of 86 (SIL Open Font
+  License 1.1; renamed as that licence asks; the fonts and their licence are in `LumaKit/Fonts`); labels and running text are the system face and follow the text size
   set in Settings, within limits the layouts hold at. A widget does not follow it. A missing font is
   not an error: the text falls back to the system face.
 - **Stored identifiers are never renamed.** Bundle ids, the App Group, `noop.*` defaults keys, the
@@ -416,11 +432,7 @@ one as well: the gallery opens the form on a race made up for it (`sheet.race.fi
 known from a phone. The weekly review is a coach request too; the gallery shows one worded from the
 demo week's own figures.
 
-Only a phone shows how the companion's widget really behaves: how promptly iOS draws each entry of its
-timeline on the Lock Screen, whether the tap is answered within a second, and what it costs the
-widget's refresh budget. The gallery draws the same views still (`dev.buddy`), every mood both ways a figure
-is drawn (`dev.glimm`), every cut in the wardrobe (`dev.glimm.wear`) and frames of its motion at fixed
-moments (`dev.glimm.motion`). How it moves, and how it answers a touch, is only seen on a phone.
+How Plum moves and how it answers a hand is only seen on a phone; the gallery shows its poses (`dev.plum`).
 Notifications, Siri phrases and the widget's water button are likewise only exercised on a phone. A change is not verified on hardware until someone says
 what they tried.
 
