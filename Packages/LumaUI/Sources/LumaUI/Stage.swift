@@ -175,8 +175,8 @@ struct LumaStage: UIViewRepresentable {
     /// Told how far the solid has been turned by hand, as it turns.
     var onTurn: ((Float) -> Void)?
     var onRelease: (() -> Void)?
-    /// Told the name of the part that was tapped.
-    var onTap: ((String) -> Void)?
+    /// Told where the solid was tapped.
+    var onTap: ((SCNHitTestResult) -> Void)?
     /// Moves parts of the solid without building it again; called whenever the screen changes.
     var pose: ((SCNNode) -> Void)?
     let build: () -> SCNNode
@@ -209,7 +209,7 @@ final class LumaStageView: SCNView, UIGestureRecognizerDelegate {
     var shown: AnyHashable?
     var onTurn: ((Float) -> Void)?
     var onRelease: (() -> Void)?
-    var onTap: ((String) -> Void)?
+    var onTap: ((SCNHitTestResult) -> Void)?
 
     private let pivot = SCNNode()
     private let eye = SCNNode()
@@ -435,12 +435,6 @@ final class LumaStageView: SCNView, UIGestureRecognizerDelegate {
     @objc private func tapped(_ g: UITapGestureRecognizer) {
         guard let onTap else { return }
         let hits = hitTest(g.location(in: self), options: [.searchMode: SCNHitTestSearchMode.closest.rawValue])
-        for hit in hits {
-            var n: SCNNode? = hit.node
-            while let node = n {
-                if let name = node.name { onTap(name); return }
-                n = node.parent
-            }
-        }
+        if let hit = hits.first { onTap(hit) }
     }
 }

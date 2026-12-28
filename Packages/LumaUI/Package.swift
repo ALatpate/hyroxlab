@@ -19,6 +19,6 @@ let package = Package(
         .target(name: "LumaKit", resources: [.process("Fonts")]),
         .target(name: "LumaUI", dependencies: ["LumaKit", .product(name: "LumaCore", package: "LumaCore")],
                 // Plum's nine poses, cut from the athlete's own picture, with the same poses blinking.
-                resources: [.copy("Plum")]),
+                resources: [.copy("Plum"), .copy("Solids")]),
     ]
 )

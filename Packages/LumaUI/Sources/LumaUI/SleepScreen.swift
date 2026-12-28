@@ -114,41 +114,39 @@ struct SleepScreen: View {
 /// Time asleep against the night's need, with the score ring.
 struct SleepHero: View {
     let night: SleepNight
-    @State private var shown: Double = 0
 
     var body: some View {
         let total = night.asleepMin + night.napMin
-        HStack(alignment: .center, spacing: 18) {
-            ZStack {
-                LumaRing(progress: shown / 100, lineWidth: 12, colors: [Luma.sky, Luma.dusk])
-                VStack(spacing: -2) {
-                    Text(night.score.map { String(format: "%.0f", $0) } ?? "–").font(LumaFont.numeral(44, .heavy)).foregroundStyle(Luma.frost)
-                    LumaLabel("Score")
+        VStack(alignment: .leading, spacing: 10) {
+            if let main = night.main, main.stages.count > 2 {
+                LumaStage(id: "night\(main.start)\(main.stages.count)", view: LumaView3D(turn: 0.34, height: 0.42, distance: 7.2, lookAt: SIMD3(0, 0.42, 0), fieldOfView: 26, sway: 0.13)) {
+                    HeroSolid.night(main.stages)
+                }
+                .frame(height: 210)
+                .padding(.horizontal, -Luma.gutter)
+                .accessibilityHidden(true)
+            }
+            HStack(alignment: .bottom, spacing: 18) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Time asleep").font(LumaFont.body(14, .medium)).foregroundStyle(Luma.mist)
+                    Text(LFormat.hm(minutes: night.asleepMin)).font(LumaFont.numeral(58, .heavy)).foregroundStyle(Luma.frost).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                Spacer(minLength: 8)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Score").font(LumaFont.body(14, .medium)).foregroundStyle(Luma.mist)
+                    LumaFigure(value: night.score, size: 58, color: Luma.dusk)
                 }
             }
-            .frame(width: 128, height: 128)
-            VStack(alignment: .leading, spacing: 6) {
-                LumaLabel("Time asleep")
-                Text(LFormat.hm(minutes: night.asleepMin)).font(LumaFont.numeral(46)).foregroundStyle(Luma.frost)
-                if night.partial {
-                    // A night cut short by missing data is not a short night: it is not set against the need.
-                    Text("In the part that was recorded").font(LumaFont.body(13.5)).foregroundStyle(Luma.amber)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    Text("\(LNum.int(night.needMetPct.rounded()))% of the \(LFormat.hm(minutes: night.needMin)) you needed")
-                        .font(LumaFont.body(13.5)).foregroundStyle(Luma.mist).fixedSize(horizontal: false, vertical: true)
-                    LumaBar(value: total, total: night.needMin, color: Luma.dusk, height: 6)
-                }
-                if night.napMin > 0 {
-                    Text("Includes \(LFormat.hm(minutes: night.napMin)) of naps").font(LumaFont.body(12)).foregroundStyle(Luma.smoke)
-                }
+            if night.partial {
+                // A night cut short by missing data is not a short night: it is not set against the need.
+                Text("In the part that was recorded").font(LumaFont.body(14)).foregroundStyle(Luma.amber).fixedSize(horizontal: false, vertical: true)
+            } else {
+                LumaBar(value: total, total: night.needMin, color: Luma.dusk, height: 8)
+                Text("\(LNum.int(night.needMetPct.rounded()))% of the \(LFormat.hm(minutes: night.needMin)) you needed").font(LumaFont.body(14)).foregroundStyle(Luma.mist)
             }
-        }
-        .padding(.vertical, 6)
-        .onAppear { withAnimation(LumaMotion.reveal) { shown = night.score ?? 0 } }
-        .onChange(of: night.day) { _, _ in
-            shown = 0
-            withAnimation(LumaMotion.update) { shown = night.score ?? 0 }
+            if night.napMin > 0 {
+                Text("Includes \(LFormat.hm(minutes: night.napMin)) of naps").font(LumaFont.body(13)).foregroundStyle(Luma.mist)
+            }
         }
     }
 }

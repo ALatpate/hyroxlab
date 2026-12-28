@@ -65,17 +65,24 @@ struct RecoveryHero: View {
         let color = Luma.recovery(read.score)
         VStack(spacing: 10) {
             ZStack {
-                LumaOrb(progress: shown / 100, color: color, partner: (read.score ?? 0) >= 67 ? Luma.mint : color)
+                Circle().fill(RadialGradient(colors: [color.opacity(0.40), color.opacity(0)], center: .center, startRadius: 0, endRadius: 170))
+                    .frame(width: 340, height: 340).allowsHitTesting(false)
+                LumaStage(id: "globe\(read.day)\(read.score ?? -1)", view: LumaView3D(height: 0.20, distance: 6.6, fieldOfView: 26, sway: 0.2)) {
+                    HeroSolid.globe(read.score)
+                }
+                .accessibilityHidden(true)
                 VStack(spacing: -4) {
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                         Text(read.score.map { String(format: "%.0f", $0) } ?? "–").font(LumaFont.numeral(76, .heavy))
                         if read.score != nil { Text("%").font(LumaFont.numeral(26)).foregroundStyle(Luma.mist) }
                     }
                     .foregroundStyle(Luma.frost)
-                    Text(read.band?.title ?? LumaWords.gapLabel(gap)).font(LumaFont.label(12)).foregroundStyle(color)
+                    Text(read.band?.title ?? LumaWords.gapLabel(gap)).font(LumaFont.body(14, .semibold)).foregroundStyle(Luma.frost)
                 }
+                .shadow(color: .black.opacity(0.55), radius: 10)
+                .allowsHitTesting(false)
             }
-            .frame(height: 220)
+            .frame(height: 270)
             if read.day != today {
                 LumaPill(text: "From \(LumaText.dayTitle(read.day, today: today).lowercased())", color: Luma.amber, symbol: "clock")
             }

@@ -11,6 +11,8 @@ b5-form|lab.form|0|demo|5|||
 b6-race|lab.race|0|demo|5|||
 b7-lab-b|lab.land|520|demo|5|||
 c1-train|train|0|demo|5|||
+c0-body|train.progress|0|demo|5|||
+c0-body-b|train.progress.muscle|330|demo|5|||
 c2-recovery|today.recovery|0|demo|5|||
 c3-sleep|today.sleep|0|demo|5|||
 c4-lock|dev.lock|0|demo|5|||

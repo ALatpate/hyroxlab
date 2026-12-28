@@ -10,15 +10,7 @@ import SpriteKit
 @MainActor
 enum PlumArt {
     private static var kept: [String: SKTexture] = [:]
-    private static let folder: URL? = {
-        let main = Bundle.main
-        for root in [main.resourceURL, main.bundleURL].compactMap({ $0 }) {
-            guard let bundle = Bundle(url: root.appendingPathComponent("LumaUI_LumaUI.bundle")), let base = bundle.resourceURL else { continue }
-            let url = base.appendingPathComponent("Plum", isDirectory: true)
-            if FileManager.default.fileExists(atPath: url.path) { return url }
-        }
-        return nil
-    }()
+    private static let folder: URL? = LumaFiles.folder("Plum")
 
     static func image(_ name: String) -> UIImage? {
         guard let url = folder?.appendingPathComponent("plum-\(name).webp"), let data = try? Data(contentsOf: url), let raw = UIImage(data: data) else { return nil }

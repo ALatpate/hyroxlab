@@ -199,8 +199,9 @@ struct BodyKey: View {
             if let color {
                 RoundedRectangle(cornerRadius: 3, style: .continuous).fill(color).frame(width: 11, height: 11)
             } else {
-                RoundedRectangle(cornerRadius: 3, style: .continuous)
-                    .strokeBorder(Luma.smoke, style: StrokeStyle(lineWidth: 1, dash: [2, 2])).frame(width: 11, height: 11)
+                RoundedRectangle(cornerRadius: 3, style: .continuous).fill(BodySolid.bare)
+                    .overlay(RoundedRectangle(cornerRadius: 3, style: .continuous).strokeBorder(Luma.mist, style: StrokeStyle(lineWidth: 1, dash: [2, 2])))
+                    .frame(width: 11, height: 11)
             }
             Text(text).font(LumaFont.body(11.5)).foregroundStyle(Luma.mist)
         }
@@ -250,12 +251,18 @@ struct BodyMapCard: View {
         LumaCard {
             VStack(alignment: .leading, spacing: 14) {
                 LumaSegmented(selection: $mode, options: BodyMode.allCases.map { (value: $0, title: $0.title) }, tint: Luma.frost)
-                HStack(alignment: .top, spacing: 6) {
-                    figure(.front)
-                    figure(.back)
+                Group {
+                    if BodySolid.shared != nil {
+                        BodyStage(progress: progress, mode: mode, selected: $selected)
+                    } else {
+                        HStack(alignment: .top, spacing: 6) {
+                            figure(.front)
+                            figure(.back)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 340)
+                    }
                 }
-                .frame(maxWidth: .infinity)
-                .frame(height: 340)
                 .onAppear { fillIn() }
                 .onChange(of: mode) { _, _ in fillIn() }
                 .onChange(of: selected) { _, picked in pulse(picked != nil) }
