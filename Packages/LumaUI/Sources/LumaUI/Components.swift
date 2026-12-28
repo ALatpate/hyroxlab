@@ -127,7 +127,7 @@ struct LumaTabScreen<Trailing: View, Content: View>: View {
                 let bar = geo.safeAreaInsets.top
                 LinearGradient(stops: [.init(color: top.opacity(0.92), location: 0), .init(color: top.opacity(0.80), location: 0.72),
                                        .init(color: top.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: bar + 14)
+                    .frame(height: bar + 5)
                     .offset(y: -bar)
             }
             .allowsHitTesting(false)

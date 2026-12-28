@@ -26,7 +26,7 @@ enum DayRingSolid {
         root.addChildNode(hills.node(glow: 0.30, shine: 0.4, twoSided: true, rim: 0.25))
         root.addChildNode(hours(ring))
         // Now.
-        let now = lumaBead(.white, radius: 0.055, halo: 7)
+        let now = lumaBead(.white, radius: 0.055, halo: 4.5)
         now.position = SCNVector3(0, 0.06, outer + 0.10)
         now.name = "now"
         root.addChildNode(now)

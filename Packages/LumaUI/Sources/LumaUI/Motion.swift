@@ -228,7 +228,7 @@ struct NewBestBanner: View {
             }
         }
         .padding(14)
-        .background(LumaPanel(tint: Luma.volt, radius: 24))
+        .background(LumaPanel(tint: Luma.volt, radius: 24).background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Luma.deep)))
         .overlay {
             GeometryReader { geo in
                 LinearGradient(colors: [Color.white.opacity(0), Color.white.opacity(0.22), Color.white.opacity(0)], startPoint: .leading, endPoint: .trailing)
