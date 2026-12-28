@@ -163,7 +163,7 @@ public struct RecoveryLandscape: Equatable, Sendable {
 
     /// The recovery the landscape shows for a combination; nil off the edge of what has been lived.
     public func value(sleepH: Double, strain21: Double) -> Double? {
-        RecoveryLandscapeModel.estimate(nights, sleepH: sleepH, strain21: strain21, widths: widths)
+        RecoveryLandscapeModel.levelNear(nights, sleepH: sleepH, strain21: strain21, widths: widths)
     }
 
     let widths: (Double, Double)
@@ -192,7 +192,7 @@ public enum RecoveryLandscapeModel {
     static let support = 2.5
     static let minimumR2 = 0.05
 
-    static func estimate(_ nights: [RecoveryLandscape.Night], sleepH: Double, strain21: Double, widths: (Double, Double),
+    static func levelNear(_ nights: [RecoveryLandscape.Night], sleepH: Double, strain21: Double, widths: (Double, Double),
                          leaving out: Int? = nil, support need: Double = support) -> Double? {
         var sum = 0.0, weight = 0.0
         for (i, n) in nights.enumerated() where i != out {
@@ -225,7 +225,7 @@ public enum RecoveryLandscapeModel {
         for r in 0..<n {
             let h = s0 + (s1 - s0) * Double(r) / Double(n - 1)
             grid.append((0..<n).map { c in
-                estimate(nights, sleepH: h, strain21: t0 + (t1 - t0) * Double(c) / Double(n - 1), widths: widths)
+                levelNear(nights, sleepH: h, strain21: t0 + (t1 - t0) * Double(c) / Double(n - 1), widths: widths)
             })
         }
         let mean = LStat.mean(nights.map { $0.recovery }) ?? 0
@@ -233,7 +233,7 @@ public enum RecoveryLandscapeModel {
         for (i, x) in nights.enumerated() {
             let others = Double(nights.count - 1)
             let averageOfOthers = (mean * Double(nights.count) - x.recovery) / others
-            let guess = estimate(nights, sleepH: x.sleepH, strain21: x.strain21, widths: widths, leaving: i, support: 0.5) ?? averageOfOthers
+            let guess = levelNear(nights, sleepH: x.sleepH, strain21: x.strain21, widths: widths, leaving: i, support: 0.5) ?? averageOfOthers
             press += (x.recovery - guess) * (x.recovery - guess)
             total += (x.recovery - averageOfOthers) * (x.recovery - averageOfOthers)
         }

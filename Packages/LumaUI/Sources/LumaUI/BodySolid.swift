@@ -34,9 +34,9 @@ struct BodySolid {
 
     static func read(_ data: Data) -> BodySolid? {
         let b = [UInt8](data)
-        func u32(_ i: Int) -> Int { Int(b[i]) | Int(b[i + 1]) << 8 | Int(b[i + 2]) << 16 | Int(b[i + 3]) << 24 }
+        func number(_ i: Int) -> Int { Int(b[i]) | Int(b[i + 1]) << 8 | Int(b[i + 2]) << 16 | Int(b[i + 3]) << 24 }
         guard b.count > 12, b[0] == 0x4C, b[1] == 0x4D, b[2] == 0x42, b[3] == 0x31 else { return nil }
-        let n = u32(4), f = u32(8)
+        let n = number(4), f = number(8)
         guard n > 0, n <= 65_535, f > 0, f < 400_000, b.count == 12 + n * 11 + f * 6 else { return nil }
         var mesh = LMesh()
         mesh.positions.reserveCapacity(n); mesh.normals.reserveCapacity(n); mesh.indices.reserveCapacity(f * 3)

@@ -123,7 +123,9 @@ jobs:
           fi
           echo "build ok"
       - name: Capture screens
-        run: Tools/luma_screens.sh build/gallery/Build/Products/Debug-iphonesimulator/LumaGallery.app shots Tools/luma_screens.txt
+        run: Tools/luma_screens.sh build/gallery/Build/Products/Debug-iphonesimulator/LumaGallery.app shots "$LIST"
+        env:
+          LIST: ${{ contains(github.event.head_commit.message, '[few]') && 'Tools/luma_screens_few.txt' || 'Tools/luma_screens.txt' }}
       - name: Publish to the screens-intel branch
         env:
           GH_TOKEN: ${{ github.token }}
