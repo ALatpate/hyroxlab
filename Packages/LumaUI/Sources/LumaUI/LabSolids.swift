@@ -132,7 +132,7 @@ enum LabSolid {
             root.addChildNode(word(hour, at: SIMD3((Float(i) / 2 - 1) * w, -0.08, d + 0.28)))
         }
         root.addChildNode(word("today", at: SIMD3(w + 0.36, 0.02, d - 0.05)))
-        root.addChildNode(word("4 weeks ago", at: SIMD3(w + 0.2, 0.02, -d - 0.12)))
+        root.addChildNode(word("4 weeks ago", at: SIMD3(-w + 0.45, 0.35, -d - 0.05)))
         return root
     }
 
@@ -196,7 +196,7 @@ enum LabSolid {
                 mesh.append(LMeshes.box(centre: SIMD3(x, up ? h / 2 : -h / 2, z), size: SIMD3(0.17, h, 0.24), color: c * SIMD4(0.45, 0.45, 0.5, 1), top: c))
             }
             root.addChildNode(mesh.node(glow: front ? 0.30 : 0.08, shine: 0.3, alpha: front ? 1 : 0.62))
-            root.addChildNode(word(plan.plan.title, at: SIMD3(-w - 0.42, 0.1, z), height: 0.15))
+            root.addChildNode(word(plan.plan.title, at: SIMD3(-w - 0.55, 0.06, z), height: 0.14))
         }
         let plate = LMeshes.sheet(rows: 2, columns: 2) { r, c in LMeshPoint(SIMD3(c == 0 ? -w - 0.15 : w + 0.15, 0, r == 0 ? -1.05 : 1.05), lumaLight(0x8090E0, 0.7)) }
         root.addChildNode(plate.node(glow: 0.2, shine: 0, alpha: 0.22, twoSided: true))

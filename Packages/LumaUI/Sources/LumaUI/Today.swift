@@ -20,7 +20,7 @@ struct TodayScreen: View {
                 LumaIconButton(symbol: "person.fill") { router.sheet = .you }
             }
         } content: {
-            DayRingHero(analysis: a, ring: ring)
+            DayRingHero(analysis: a, ring: ring).padding(.top, -30)
             TodayCall(call: a.call, strain21: a.day?.strain.map(LScale.strain21), on21: env.profile.strainOn21)
             TodayFigures(analysis: a, strainOn21: env.profile.strainOn21)
             Group {
@@ -43,7 +43,7 @@ struct TodayScreen: View {
             CheckInPrompt()
         }
         // Redrawn when a day is added and as the record grows, so the line keeps up with the strap.
-        .task(id: "\(env.days.count)|\(LNum.int((env.recordEnd ?? 0) / 300))") {
+        .task(id: "\(env.days.count)|\(env.sleeps.count)|\(LNum.int((env.recordEnd ?? 0) / 300))") {
             let now = Date().timeIntervalSince1970
             let points = await env.source.heartRate(from: now - 86_400, to: now, bucketSeconds: 300)
             ring = DayRing.build(points, sleeps: env.sleeps, now: now)

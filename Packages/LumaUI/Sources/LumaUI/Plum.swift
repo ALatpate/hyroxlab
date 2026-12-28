@@ -36,7 +36,7 @@ final class PlumScene: SKScene {
     private let skin = SKSpriteNode()
     private let shadow = SKSpriteNode()
     /// The side of the square its pictures are drawn in. The creature itself fills about four fifths.
-    private let side: CGFloat = 112
+    private let side: CGFloat = 96
     private let ground: CGFloat = 5
 
     private var mind = PetMind(seed: UInt64(bitPattern: Int64(Date().timeIntervalSince1970 * 1000)))

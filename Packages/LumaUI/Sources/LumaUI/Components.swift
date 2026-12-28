@@ -123,11 +123,14 @@ struct LumaTabScreen<Trailing: View, Content: View>: View {
         .overlay(alignment: .top) {
             // Keeps the status bar legible when content scrolls beneath it.
             let top = LumaSky.now().top.color
-            LinearGradient(stops: [.init(color: top.opacity(0.94), location: 0), .init(color: top.opacity(0.8), location: 0.7),
-                                   .init(color: top.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
-                .frame(height: 16)
-                .ignoresSafeArea(edges: .top)
-                .allowsHitTesting(false)
+            GeometryReader { geo in
+                let bar = geo.safeAreaInsets.top
+                LinearGradient(stops: [.init(color: top.opacity(0.92), location: 0), .init(color: top.opacity(0.80), location: 0.72),
+                                       .init(color: top.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: bar + 14)
+                    .offset(y: -bar)
+            }
+            .allowsHitTesting(false)
         }
         .toolbar(.hidden, for: .navigationBar)
     }

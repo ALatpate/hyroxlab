@@ -33,6 +33,8 @@ enum LumaPaint {
         if score < 67 { return lumaBlend(amber, volt, Float(max(0, score - 52) / 30)) }
         return volt
     }
+    /// The one colour the score has everywhere else.
+    static func recoveryBand(_ score: Double) -> SIMD4<Float> { score >= 67 ? lumaLight(0xC8FF2E) : score >= 34 ? lumaLight(0xFFC247) : lumaLight(0xFF6079) }
     static let sleep = lumaLight(0x8F78FF)
     static let ground = lumaLight(0x5562B8, 0.45)
 }
@@ -88,7 +90,7 @@ func lumaBead(_ color: UIColor, radius: CGFloat, halo: CGFloat = 0) -> SCNNode {
         h.lightingModel = .constant
         h.diffuse.contents = LumaStageArt.halo
         h.multiply.contents = color
-        h.blendMode = .add
+        h.blendMode = .alpha
         h.writesToDepthBuffer = false
         plane.materials = [h]
         let glow = SCNNode(geometry: plane)
@@ -102,10 +104,11 @@ func lumaBead(_ color: UIColor, radius: CGFloat, halo: CGFloat = 0) -> SCNNode {
 enum LumaStageArt {
     static let halo: UIImage = {
         let size = CGSize(width: 128, height: 128)
-        return UIGraphicsImageRenderer(size: size).image { ctx in
-            UIColor.black.setFill()
-            ctx.fill(CGRect(origin: .zero, size: size))
-            let colors = [UIColor(white: 1, alpha: 1).cgColor, UIColor(white: 0.32, alpha: 1).cgColor, UIColor(white: 0, alpha: 1).cgColor] as CFArray
+        let format = UIGraphicsImageRendererFormat()
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+            // Light by how solid it is, not by adding: the stage has nothing behind it to add to.
+            let colors = [UIColor(white: 1, alpha: 0.85).cgColor, UIColor(white: 1, alpha: 0.24).cgColor, UIColor(white: 1, alpha: 0).cgColor] as CFArray
             if let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors, locations: [0, 0.32, 1]) {
                 let c = CGPoint(x: 64, y: 64)
                 ctx.cgContext.drawRadialGradient(g, startCenter: c, startRadius: 0, endCenter: c, endRadius: 64, options: [])

@@ -95,9 +95,9 @@ enum LabBench: String, CaseIterable, Identifiable {
         switch self {
         case .night: return LumaView3D(turn: -0.6, height: 0.26, distance: 7.6, lookAt: SIMD3(0, 0.05, 0), spin: 0.12)
         case .land: return LumaView3D(turn: -0.45, height: 0.62, distance: 7.8, lookAt: SIMD3(0, 0.45, 0), sway: 0.16)
-        case .month: return LumaView3D(turn: -0.35, height: 0.66, distance: 8.0, lookAt: SIMD3(0, 0.2, 0), sway: 0.14)
+        case .month: return LumaView3D(turn: -0.35, height: 0.66, distance: 8.3, lookAt: SIMD3(0, 0.2, 0), sway: 0.14)
         case .clock: return LumaView3D(height: 0.62, distance: 8.2, lookAt: SIMD3(0, 0.2, 0), sway: 0.12)
-        case .form: return LumaView3D(turn: 0.32, height: 0.36, distance: 8.0, lookAt: SIMD3(-0.1, 0.05, 0), sway: 0.10)
+        case .form: return LumaView3D(turn: 0.26, height: 0.40, distance: 8.5, lookAt: SIMD3(-0.1, 0.05, 0), sway: 0.10)
         case .race: return LumaView3D(turn: 0.30, height: 0.32, distance: 7.6, lookAt: SIMD3(0, 0.65, 0), sway: 0.12)
         }
     }

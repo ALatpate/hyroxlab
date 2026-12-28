@@ -206,7 +206,8 @@ extension LumaRootView {
     fileprivate func signalReady() async {
         guard launch.screen != nil else { return }
         for _ in 0..<600 where !env.loaded { try? await Task.sleep(nanoseconds: 100_000_000) }
-        try? await Task.sleep(nanoseconds: 1_800_000_000)
+        // The Lab works its readings out first, which an unoptimised build does slowly.
+        try? await Task.sleep(nanoseconds: launch.screen?.hasPrefix("lab") == true ? 8_000_000_000 : 1_800_000_000)
         try? Data().write(to: FileManager.default.temporaryDirectory.appendingPathComponent("luma-ready"))
     }
 

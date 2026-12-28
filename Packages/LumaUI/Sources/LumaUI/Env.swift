@@ -732,6 +732,8 @@ public final class LumaEnv: ObservableObject {
         sweatTests = disk.load([SweatTest].self, "sweat-tests.json") ?? []
         reviews = disk.load([WeeklyReview].self, "reviews.json") ?? []
         extras = disk.load(LumaExtras.self, "extras.json") ?? LumaExtras()
+        // What an earlier companion had kept is not kept on after it.
+        disk.remove("glimm.json")
         breaths = disk.load([BreathOutcome].self, "breaths.json") ?? []
         guided = disk.load([GuidedWorkout].self, "guided.json") ?? []
         motionReads = disk.load([MotionRead].self, "motion-reads.json") ?? []

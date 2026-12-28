@@ -110,7 +110,7 @@ struct DayRingHero: View {
                     .offset(y: 8)
                     .allowsHitTesting(false)
                 if let ring {
-                    LumaStage(id: "\(ring.end)|\(ring.recorded)|\(analysis.today)", view: LumaView3D(height: 0.62, distance: 7.9, lookAt: SIMD3(0, 0.10, 0), sway: 0.05),
+                    LumaStage(id: "\(ring.end)|\(ring.recorded)|\(ring.asleep)|\(analysis.today)", view: LumaView3D(height: 0.62, distance: 7.9, lookAt: SIMD3(0, 0.10, 0), sway: 0.05),
                               face: away ? nil : 0, onTurn: turned, onRelease: released, build: {
                         DayRingSolid.node(ring, resting: analysis.baselines.restingHR?.center ?? ring.low, top: env.profile.resolvedMaxHR())
                     })
@@ -124,7 +124,7 @@ struct DayRingHero: View {
                 middle(score)
                     .offset(y: 4)
             }
-            .frame(height: 316)
+            .frame(height: 304)
             foot(score)
         }
         .onAppear { withAnimation(LumaMotion.reveal) { shown = score ?? 0 } }

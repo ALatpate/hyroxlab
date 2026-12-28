@@ -110,3 +110,13 @@
 118b-trace-b|you.trace|640|demo|5
 118c-trace-c|you.trace|1280|demo|5
 120-workout-motion|train.workout.motion|560|demo|6
+130-a3-today-night|today|0|demo|5|||22.5
+130-a4-today-dusk|today|0|demo|5|||17.6
+130-b1-lab|lab|0|demo|5|||
+130-b2-land|lab.land|0|demo|5|||
+130-b3-month|lab.month|0|demo|5|||
+130-b4-clock|lab.clock|0|demo|5|||
+130-b5-form|lab.form|0|demo|5|||
+130-b6-race|lab.race|0|demo|5|||
+130-b7-lab-b|lab.land|520|demo|5|||
+130-c8-plum|dev.plum|0|demo|5|||

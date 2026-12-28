@@ -18,6 +18,7 @@ public struct DayRing: Equatable, Sendable {
     /// What the lowest and the highest ground stand for.
     public let low: Double
     public let high: Double
+    public var asleep: Int { moments.filter { $0.asleep }.count }
     public var recorded: Int { moments.filter { $0.bpm != nil }.count }
 
     /// `points` are five-minute averages, or finer. Nil when there is less than an hour of them.
@@ -55,6 +56,6 @@ public struct DayRing: Equatable, Sendable {
 
     /// How high each step stands, 0 to 1; nil where nothing was recorded.
     public func heights() -> [Double?] {
-        LMeshes.eased(moments.map(\.bpm), over: 1, wrap: false).map { $0.map { min(1, max(0, ($0 - low) / (high - low))) } }
+        LMeshes.eased(moments.map(\.bpm), over: 2, wrap: false).map { $0.map { min(1, max(0, ($0 - low) / (high - low))) } }
     }
 }

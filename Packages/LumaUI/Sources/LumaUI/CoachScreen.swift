@@ -349,7 +349,7 @@ private struct CoachBody: View {
         .padding(.top, 8)
         // Above the tab bar when the keyboard is away, and just above the keyboard when it is up.
         .padding(.bottom, keyboard.isUp ? 8 : 84)
-        .background(Luma.night.opacity(0.6))
+        .background(LinearGradient(colors: [Luma.glass.opacity(0), Luma.glass.opacity(0.6)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
     }
 }
 

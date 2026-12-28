@@ -11,20 +11,20 @@ enum HeroSolid {
         let r: Float = 1.12
         if let score {
             let level = Float(min(0.97, max(0.03, score / 100)) * 2 - 1)
-            let deep = LumaPaint.recovery(score)
+            let deep = LumaPaint.recoveryBand(score)
             // The bowl of light: the globe up to the level, and its surface.
             let up = acos(level)
             let bowl = LMeshes.sheet(rows: 26, columns: 56, wrap: true) { row, c in
                 let a = up + (Float.pi - up) * Float(row) / 25, b = Float(c) / 56 * 2 * .pi
                 let p = SIMD3<Float>(sin(a) * sin(b), cos(a), sin(a) * cos(b))
-                return LMeshPoint(p * r * 0.94, lumaBlend(deep * SIMD4(0.30, 0.34, 0.42, 1), deep, Float(1) - Float(row) / 25 * 0.9))
+                return LMeshPoint(p * r * 0.94, lumaBlend(deep * SIMD4(0.10, 0.13, 0.20, 1), deep * SIMD4(0.8, 0.8, 0.8, 1), pow(Float(1) - Float(row) / 25, 1.7)))
             }
             let edge = (1 - level * level).squareRoot()
             let top = LMeshes.sheet(rows: 16, columns: 56, wrap: true) { row, c in
                 let q = edge * max(0.001, Float(row) / 15), b = Float(c) / 56 * 2 * .pi
-                return LMeshPoint(SIMD3(sin(b) * q, level, cos(b) * q) * r * 0.94, lumaBlend(SIMD4(1, 1, 1, 1), deep, 0.35 + 0.5 * Float(row) / 15))
+                return LMeshPoint(SIMD3(sin(b) * q, level, cos(b) * q) * r * 0.94, lumaBlend(SIMD4(1, 1, 1, 1), deep, 0.78 + 0.22 * Float(row) / 15))
             }
-            for (mesh, glow) in [(bowl, 0.42), (top, 0.5)] {
+            for (mesh, glow) in [(bowl, 0.18), (top, 0.22)] {
                 let n = mesh.node(glow: glow, shine: 0.5, twoSided: true, rim: 0.5)
                 let still = LumaMotion.reduced
                 let line = String(format: "%.3f", level * r * 0.94)
