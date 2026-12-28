@@ -57,10 +57,10 @@ enum HeroSolid {
             let a = Float((s.start - from) / (to - from)) * w - w / 2, b = Float((s.end - from) / (to - from)) * w - w / 2
             let (h, c): (Float, SIMD4<Float>) = {
                 switch s.kind {
-                case .awake: return (1.15, lumaLight(0xFFC98A))
-                case .rem: return (0.84, lumaLight(0x5FD3FF))
-                case .light: return (0.54, lumaLight(0x8E9BFF))
-                case .deep: return (0.24, lumaLight(0x6A4DF0))
+                case .awake: return (1.15, lumaLight(0xFFB45C))
+                case .rem: return (0.84, lumaLight(0x6CB8FF))
+                case .light: return (0.54, lumaLight(0xA08FFF))
+                case .deep: return (0.24, lumaLight(0x5B48F0))
                 }
             }()
             mesh.append(LMeshes.box(centre: SIMD3((a + b) / 2, h / 2, 0), size: SIMD3(max(0.012, b - a - 0.006), h, 0.85), color: c * SIMD4(0.30, 0.30, 0.42, 1), top: c))

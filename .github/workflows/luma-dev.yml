@@ -47,7 +47,8 @@ jobs:
 
   gallery:
     if: (github.event_name == 'push' && !contains(github.event.head_commit.message, '[core]')) || (contains(inputs.jobs, 'gallery') && contains(fromJSON('["0","1"]'), inputs.attempt))
-    runs-on: macos-26
+    # [m15] asks for an arm64 macOS 15 runner instead, for when macOS 26 ones are not being handed out.
+    runs-on: ${{ contains(github.event.head_commit.message, '[m15]') && 'macos-15' || 'macos-26' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
