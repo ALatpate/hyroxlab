@@ -17,6 +17,9 @@ on:
       runner:
         description: 'macos-26, or macos-15-intel when no arm64 runner is to be had'
         default: 'macos-26'
+      attempt:
+        description: 'How many times this build has been asked for already (set by the workflow itself)'
+        default: '0'
   push:
     branches: [main]
     paths:
@@ -112,3 +115,33 @@ jobs:
           xcodebuild -exportArchive -archivePath build/Luma.xcarchive -exportPath build/export \
             -exportOptionsPlist "$OPTIONS" -allowProvisioningUpdates \
             -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+
+  # GitHub is at times short of Mac runners, and a job none takes within fifteen minutes is dropped.
+  # As in the release workflow, the build is then asked for again, on the other kind of runner.
+  again:
+    needs: [check, testflight]
+    if: always() && needs.testflight.result != 'success' && needs.testflight.result != 'skipped'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+      checks: read
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          ATTEMPT: ${{ inputs.attempt || '0' }}
+          ASKED: ${{ inputs.runner || 'macos-26' }}
+        run: |
+          set -euo pipefail
+          id=$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs" -q '[.jobs[] | select(.name=="testflight")][0].id')
+          none=no
+          for try in 1 2 3 4 5 6; do
+            notes=$(gh api "repos/${GITHUB_REPOSITORY}/check-runs/${id}/annotations" -q '.[].message' || true)
+            case "$notes" in *"not acquired by Runner"*) none=yes; break;; esac
+            sleep 10
+          done
+          if [ "$none" = no ]; then echo "a runner took the build; not asking again"; exit 0; fi
+          n=$((ATTEMPT + 1))
+          if [ "$n" -gt 12 ]; then echo "::warning::no build after 12 attempts"; exit 0; fi
+          if [ "$ASKED" = "macos-26" ]; then next=macos-15-intel; else next=macos-26; fi
+          echo "attempt $n, on $next"
+          gh workflow run luma-testflight.yml --repo "$GITHUB_REPOSITORY" --ref main -f attempt="$n" -f runner="$next"
