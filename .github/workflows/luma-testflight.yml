@@ -1,0 +1,114 @@
+# Luma to TestFlight, for an Apple Developer Program membership. No Mac is needed: GitHub's Mac
+# builds, Apple's cloud signing signs, and the TestFlight app on the phone updates itself.
+#
+# Runs after each successful release build, and on the 1st of each month: a TestFlight build stops
+# opening 90 days after upload, so a monthly one keeps the phone well inside that.
+#
+# Repository secrets, all from the membership's owner:
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY   an App Store Connect team key with the Admin role
+#   APPLE_TEAM_ID                                the ten-character team id
+# Without them the automatic runs end at once, and a run asked for by hand (or by a change to this
+# file) builds and prepares the archive but sends nothing.
+name: Luma TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: 'macos-26, or macos-15-intel when no arm64 runner is to be had'
+        default: 'macos-26'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/luma-testflight.yml'
+      - 'Tools/luma_testflight/**'
+  workflow_run:
+    workflows: ['HYROX Lab iOS']
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: '23 3 1 * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: luma-testflight
+
+jobs:
+  check:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    outputs:
+      ready: ${{ steps.s.outputs.ready }}
+    steps:
+      - id: s
+        env:
+          A: ${{ secrets.ASC_KEY_ID }}
+          B: ${{ secrets.ASC_ISSUER_ID }}
+          C: ${{ secrets.ASC_PRIVATE_KEY }}
+          D: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$A" ] && [ -n "$B" ] && [ -n "$C" ] && [ -n "$D" ]; then r=yes; else r=no; fi
+          echo "ready=$r" >> "$GITHUB_OUTPUT"
+          echo "signing details present: $r"
+      # GitHub switches off a public repository's schedules after 60 days without a commit.
+      # Enabling the workflow again is meant to restart that count.
+      - if: github.event_name == 'schedule'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/luma-testflight.yml/enable"
+
+  testflight:
+    needs: check
+    if: needs.check.outputs.ready == 'yes' || github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ${{ inputs.runner || 'macos-26' }}
+    timeout-minutes: 110
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Use Xcode 26 where it is not the default
+        run: Tools/luma_xcode.sh
+      - run: brew install xcodegen
+      - run: xcodegen generate
+
+      # From 1001 up, so a TestFlight build is never mistaken for an AltStore one.
+      - name: Archive (unsigned)
+        run: >-
+          xcodebuild -scheme NOOPiOS -configuration Release -destination 'generic/platform=iOS'
+          -derivedDataPath build/dd -archivePath build/Luma.xcarchive
+          CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          CURRENT_PROJECT_VERSION=$((1000 + GITHUB_RUN_NUMBER))
+          archive
+
+      - name: Prepare the archive
+        run: Tools/luma_testflight/prepare.sh build/Luma.xcarchive
+
+      - name: Sign and send to TestFlight
+        if: needs.check.outputs.ready == 'yes'
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          KEY="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$KEY"' EXIT
+          (umask 077; printf '%s\n' "$PRIVATE_KEY" > "$KEY")
+          OPTIONS="$RUNNER_TEMP/ExportOptions.plist"
+          plutil -create xml1 "$OPTIONS"
+          plutil -insert method -string app-store-connect "$OPTIONS"
+          plutil -insert destination -string upload "$OPTIONS"
+          plutil -insert signingStyle -string automatic "$OPTIONS"
+          plutil -insert teamID -string "$TEAM_ID" "$OPTIONS"
+          plutil -insert manageAppVersionAndBuildNumber -bool NO "$OPTIONS"
+          plutil -insert testFlightInternalTestingOnly -bool YES "$OPTIONS"
+          xcodebuild -exportArchive -archivePath build/Luma.xcarchive -exportPath build/export \
+            -exportOptionsPlist "$OPTIONS" -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
