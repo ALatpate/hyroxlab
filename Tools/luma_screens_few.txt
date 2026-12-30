@@ -31,3 +31,7 @@ e1-go|sheet.go|0|demo|5|||
 e2-about|you.about|0|demo|5|||
 e3-lock|dev.lock|330|demo|5|||
 e4-hyrox|train.readiness|1040|demo|5|||
+f1-today-late|today|0|demo|14|||
+f2-sleep-late|today.sleep|0|demo|14|||
+f3-fuel-late|fuel|0|demo|16|||
+f4-train-late|train|0|demo|16|||

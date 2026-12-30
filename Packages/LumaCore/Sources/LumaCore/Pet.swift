@@ -1,13 +1,17 @@
 import Foundation
 
-/// Nami: a small furry creature that lives in the app. It has no words, wants nothing and knows none of
+/// Nami: a small fox that lives in the app's pictures. It has no words, wants nothing and knows none of
 /// the athlete's figures. This is its mind: what it does next, left to itself, and how it takes being
 /// touched. How any of it looks is the screen's business.
 public enum PetAct: String, Codable, CaseIterable, Sendable {
     /// Sitting about, blinking and looking round.
     case sit
-    /// Off somewhere else along the ledge.
+    /// Off somewhere else.
     case wander
+    /// Gone to look at something that has caught its eye.
+    case explore
+    /// In the water, where there is any.
+    case swim
     case wave, hop, stretch, lift, drink
     /// Asleep until it has had enough or is woken.
     case sleep
@@ -40,14 +44,14 @@ public struct PetMind: Equatable, Sendable {
     }
 
     /// The hours it sleeps through, as its own habit.
-    public static func isNight(_ hour: Double) -> Bool { hour >= 22 || hour < 6.5 }
+    public static func isNight(_ hour: Double) -> Bool { hour >= 23 || hour < 6.5 }
 
     /// Seconds an act lasts before it thinks again.
     private mutating func length(_ a: PetAct) -> Double {
         let r = chance()
         switch a {
         case .sit: return 3.5 + r * 7
-        case .wander: return 20
+        case .wander, .explore, .swim: return 20
         case .wave: return 1.9
         case .hop: return 1.3
         case .stretch: return 2.8
@@ -103,7 +107,7 @@ public struct PetMind: Equatable, Sendable {
             choices = [(.lift, 4), (.hop, 1.5), (.wander, 2), (.drink, 1), (.sit, 1)]
         } else {
             let morning = hour < 10 ? 1.0 : 0
-            choices = [(.sit, 5), (.wander, 2.6 * taste(nature.curious)), (.hop, 0.7 * taste(nature.playful)), (.wave, (0.4 + warmth * 0.6) * taste(1 - nature.shy)),
+            choices = [(.sit, 5), (.wander, 1.9 * taste(nature.playful)), (.explore, 2.4 * taste(nature.curious)), (.swim, 0.9 * taste(nature.playful)), (.hop, 0.7 * taste(nature.playful)), (.wave, (0.4 + warmth * 0.6) * taste(1 - nature.shy)),
                        (.stretch, 0.5 + morning), (.lift, 0.6 * taste(nature.playful)), (.drink, 0.5),
                        (.cuddle, max(0, warmth - 0.5) * taste(nature.cuddly)), (.sleep, idle > 0.6 ? 0.9 * taste(nature.sleepy) : 0)]
             choices = choices.map { $0.0 == nature.favourite && $0.0 != .sleep && $0.0 != .sit ? ($0.0, $0.1 * 1.8) : $0 }

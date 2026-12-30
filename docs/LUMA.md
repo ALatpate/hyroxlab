@@ -201,9 +201,13 @@ bridge implements them:
   from the same targets the finish is predicted from.
 - **Nami is a creature, not a guide.** It has no words, knows none of the athlete's figures, asks for
   nothing and loses nothing by being ignored (`PetMind`, tested). What it does is its own choice, by the
-  hour and at random; a session being recorded is the one thing it joins in with. It lives above the tab
-  bar on each tab's first page, takes only the touches that land on it, and can be sent away in Settings.
-  Its pictures are cut from the athlete's own picture. No third-party artwork.
+  hour and at random; a session being recorded is the one thing it joins in with. It lives in the
+  painted scenes and nowhere else, and can be sent away in Settings. `PetField` holds the ground, the water
+  and the sights of each scene, measured from its art: change a layer's outline and its lines there change
+  with it. `PetLife` is its legs and eyes: it goes to look at things, swims, comes to a tap, and watches,
+  stalks and chases the visitors (butterfly or moth, bird, hare, fish, falling fruit, shooting star), of
+  whom there are never more than two and none ever caught. Its pictures are cut from the athlete's own
+  picture, the visitors are drawn for Luma. No third-party artwork.
 - **Nami grows, and stays Nami.** Its nature (`PetNature`) shifts a little each day with how it was
   treated (`PetDay`: counts of taps, strokes and the like). With the athlete's key and the switch on,
   Claude imagines its day once a day (`PetDream`): small changes of nature and scenes made only of things
@@ -448,7 +452,7 @@ one as well: the gallery opens the form on a race made up for it (`sheet.race.fi
 known from a phone. The weekly review is a coach request too; the gallery shows one worded from the
 demo week's own figures.
 
-How Nami moves and how it answers a hand is only seen on a phone; the gallery shows its poses (`dev.plum`).
+How Nami moves is tested as numbers (`PetTests`); how it looks doing it, and how it answers a hand, is only seen on a phone; the gallery shows its poses (`dev.plum`).
 Notifications, Siri phrases and the widget's water button are likewise only exercised on a phone. A change is not verified on hardware until someone says
 what they tried.
 

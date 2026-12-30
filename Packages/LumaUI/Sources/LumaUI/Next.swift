@@ -36,7 +36,7 @@ struct LumaExtras: Codable, Equatable {
     var motionCounts = false
     /// The coach may search the web. Off until switched on.
     var webSearch = false
-    /// Nami lives above the tab bar.
+    /// Nami lives in the painted scenes.
     var plum = true
     /// Claude imagines Nami's day, once a day, on the athlete's key.
     var plumGrows = true

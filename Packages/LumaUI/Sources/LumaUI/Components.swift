@@ -90,6 +90,7 @@ struct LumaTabScreen<Trailing: View, Content: View>: View {
     var subtitle: String? = nil
     /// The scene at its head, which runs up behind the clock.
     var scene: PaintedScene.Kind? = nil
+    var onFirefly: (() -> Void)? = nil
     /// Whether the page has gone up past its scene.
     @State private var past = false
     @ViewBuilder var trailing: () -> Trailing
@@ -101,7 +102,7 @@ struct LumaTabScreen<Trailing: View, Content: View>: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     if let scene {
-                        PaintedScene(kind: scene)
+                        PaintedScene(kind: scene, onFirefly: onFirefly)
                             .overlay(alignment: .topTrailing) { trailing().padding(.top, LumaSafe.top + 4).padding(.trailing, 16) }
                             .padding(.horizontal, -Luma.gutter)
                             .padding(.top, -LumaSafe.top)

@@ -105,6 +105,10 @@ struct LabScreen: View {
     @State private var strain21 = 12.0
     @State private var goal: Double = 0
 
+    @Environment(\.scenePhase) private var phase
+    @State private var open = false
+    private static let ground = PetField.of(.lab)
+
     private var bench: LabBench { router.bench }
 
     var body: some View {
@@ -165,10 +169,11 @@ struct LabScreen: View {
         ZStack {
             // Dusk between two gold trees, for the solid to stand in.
             if let i = PaintedArt.image("lab-back") {
-                Image(uiImage: i).resizable().scaledToFill().frame(height: 330).clipped()
+                Image(uiImage: i).resizable().scaledToFill().frame(height: 330, alignment: .bottom).clipped()
                     // Dimmer in the middle, where the solid and its labels have to be read.
                     .overlay(RadialGradient(stops: [.init(color: Luma.deep.opacity(0.92), location: 0), .init(color: Luma.deep.opacity(0.80), location: 0.62),
-                                                    .init(color: Luma.deep.opacity(0.30), location: 1)], center: .center, startRadius: 0, endRadius: 250))
+                                                    .init(color: Luma.deep.opacity(0.30), location: 1)], center: UnitPoint(x: 0.5, y: 0.42), startRadius: 0, endRadius: 236))
+                    .allowsHitTesting(false)
             }
             switch bench {
             case .night: if let c = r.night { solid("night\(c.last.day)\(c.nights.count)", build: { LabSolid.night(c) }) } else { missing }
@@ -178,9 +183,16 @@ struct LabScreen: View {
             case .form: if !r.form.isEmpty { solid("form\(plan.rawValue)", build: { LabSolid.form(r.form, chosen: plan) }) } else { missing }
             case .race: if let o = r.race { solid("race\(o.middle)", build: { LabSolid.race(o) }, pose: { gate($0, o) }) } else { missing }
             }
+            // Nami keeps to the hills at the foot of it, and everything else still turns the solid.
+            if env.extras.plum {
+                NamiField(field: LabScreen.ground, foot: 320, running: open && phase == .active, wide: false, nature: env.pet.nature,
+                          busy: { [weak env = env] in env?.recorder?.isRunning ?? false }, felt: { [weak env = env] in env?.petFelt($0) })
+            }
         }
         .frame(height: 330)
         .clipped()
+        .onAppear { open = true }
+        .onDisappear { open = false }
         .overlay(alignment: .top) { Rectangle().fill(Luma.volt).frame(height: 2) }
         .overlay(alignment: .bottom) { Rectangle().fill(Luma.volt).frame(height: 2) }
         .padding(.horizontal, -Luma.gutter)

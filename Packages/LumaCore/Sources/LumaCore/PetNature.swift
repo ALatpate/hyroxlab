@@ -4,7 +4,7 @@ import Foundation
 // been treated. With the athlete's own key, Claude also imagines its next day: small changes of nature and
 // a handful of scenes to play out. All of it is things to do. Nothing in it is ever words on a screen.
 
-/// Where along the ledge it goes.
+/// Which way across the picture it goes.
 public enum PetPlace: String, Codable, CaseIterable, Sendable { case left, middle, right, far, near }
 
 /// One thing done, for how long, how briskly, and where.
@@ -39,10 +39,10 @@ public struct PetNature: Codable, Equatable, Sendable {
     /// The scenes it comes with.
     public static let born: [PetScene] = [
         PetScene(when: .morning, steps: [PetMove(.stretch, 3), PetMove(.sit, 2, pace: 0.2), PetMove(.wander, 10, pace: 0.3, to: .middle), PetMove(.stretch, 2.5)]),
-        PetScene(when: .day, steps: [PetMove(.wander, 10, pace: 0.9, to: .far), PetMove(.sit, 1), PetMove(.wander, 10, pace: 1, to: .far), PetMove(.drink, 4)]),
+        PetScene(when: .day, steps: [PetMove(.wander, 10, pace: 0.9, to: .far), PetMove(.sit, 1), PetMove(.wander, 10, pace: 1, to: .far), PetMove(.explore, 12)]),
         PetScene(when: .evening, steps: [PetMove(.wander, 12, pace: 0.2, to: .right), PetMove(.cuddle, 4), PetMove(.sit, 5, pace: 0.1)]),
         PetScene(when: .touched, steps: [PetMove(.hop, 1.3, pace: 0.8), PetMove(.wave, 2)]),
-        PetScene(when: .alone, steps: [PetMove(.sit, 3), PetMove(.wave, 2), PetMove(.sit, 3), PetMove(.wander, 10, to: .near)]),
+        PetScene(when: .alone, steps: [PetMove(.sit, 3), PetMove(.explore, 12, pace: 0.3), PetMove(.sit, 3), PetMove(.swim, 12, pace: 0.4)]),
         PetScene(when: .session, steps: [PetMove(.lift, 5, pace: 0.8), PetMove(.hop, 1.3), PetMove(.lift, 5, pace: 1), PetMove(.drink, 3)]),
     ]
 
@@ -121,13 +121,13 @@ public enum PetDream {
     static let places = PetPlace.allCases.map(\.rawValue)
 
     public static let system = """
-    You are the instinct of Nami, a small green fox with gold patterned ears, a red neckerchief and a tail like a breaking wave, that lives on a ledge at the bottom of a fitness app. Nami is an animal: it cannot speak, write or understand figures, and it never tries to tell the user anything. You decide only how it behaves today.
+    You are the instinct of Nami, a small green fox with gold patterned ears, a red neckerchief and a tail like a breaking wave, that lives in the painted landscapes of a fitness app: round ploughed hills, a printed sea it can swim in, trees, a jug, a doorway, a firefly's lantern. Butterflies, birds, hares and fish pass through, and it reacts to them by itself. Nami is an animal: it cannot speak, write or understand figures, and it never tries to tell the user anything. You decide only how it behaves today.
 
     You get its nature, how the user has treated it over the last days, and the date. Let it grow the way a real pet does: a stroked pet comes closer, a pestered one keeps its distance for a while, a played-with one invents games. A day the user was away is never held against them: it does not sulk, pine or waste away.
 
     Write between 6 and 10 scenes of 2 to 7 steps. Make them feel like an animal with its own small concerns, not a performance: hesitations, changes of mind, stopping halfway to look round, a burst of running about for no reason, settling twice before it is comfortable, repeating a trick that went down well, a private habit it is growing fond of. Vary the length and the pace a good deal. Quiet moments matter as much as lively ones. Cover each value of "when" at least once except "session", which is optional.
 
-    Steps: act is one of \(acts.joined(separator: ", ")). "glad" is eyes shut, leaning; "cuddle" is settling close with its eyes shut; "lift" is a tiny dumbbell; "wander" moves it along the ledge to "to"; "sleep" is a nap. seconds is 1 to 15. pace is 0 (dreamy) to 1 (all go). to is one of \(places.joined(separator: ", ")), or none: "far" is the end furthest from where it is, "near" is a few steps off.
+    Steps: act is one of \(acts.joined(separator: ", ")). "glad" is eyes shut, leaning; "cuddle" is settling close with its eyes shut; "lift" is a tiny dumbbell; "wander" moves it across the hills to "to"; "explore" goes to look at something nearby; "swim" is a dip in the sea; "sleep" is a nap. seconds is 1 to 15. pace is 0 (dreamy) to 1 (all go). to is one of \(places.joined(separator: ", ")), or none: "far" is the side furthest from where it is, "near" is a few steps off.
 
     Traits are 0 to 1. Change each by at most \(most) from what you are given, and only for a reason in how it was treated.
     """

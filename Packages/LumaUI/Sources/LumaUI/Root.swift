@@ -57,12 +57,6 @@ public struct LumaRootView: View {
             // out of reach while one is up.
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                if env.extras.plum {
-                    NamiLedge(present: router.isAtRoot && router.tab != .coach, tab: router.tab, running: scenePhase == .active && router.sheet == nil && router.cover == nil,
-                              busy: { [weak env = env] in env?.recorder?.isRunning ?? false }, nature: env.pet.nature, felt: { [weak env = env] in env?.petFelt($0) })
-                        .frame(height: 260)
-                        .padding(.bottom, -7)
-                }
                 LumaTabBar(router: router)
             }
             .ignoresSafeArea(.keyboard, edges: .bottom)

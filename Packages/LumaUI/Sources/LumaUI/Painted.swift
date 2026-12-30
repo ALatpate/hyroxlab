@@ -36,6 +36,7 @@ private struct PaintedLayer: View {
             Image(uiImage: i).resizable()
                 .frame(width: box.width * s, height: box.height * s)
                 .position(x: box.midX * s, y: box.midY * s)
+                .allowsHitTesting(false)
         }
     }
 }
@@ -153,7 +154,7 @@ struct NightSea: View, Equatable {
     let stages: [LStage]
 
     /// The night as heights from 0 (deep) to 1 (awake), evenly spaced and rounded off.
-    private var heights: [CGFloat] {
+    var heights: [CGFloat] {
         guard let from = stages.map(\.start).min(), let to = stages.map(\.end).max(), to > from else { return [] }
         let n = 96
         let raw: [CGFloat] = (0..<n).map { i in
@@ -250,23 +251,30 @@ struct PaintedScene: View {
     }
 
     let kind: Kind
+    /// What a tap on the firefly does.
+    var onFirefly: (() -> Void)? = nil
+    @EnvironmentObject private var env: LumaEnv
     @Environment(\.scenePhase) private var phase
     @State private var seen = true
+    /// Its page is the one being looked at.
+    @State private var open = false
+    /// Where Nami can go in this one.
+    @State private var field: PetField?
 
     /// Which part of the scene is shown: where it starts, and how tall it is.
     private var window: (top: CGFloat, height: CGFloat) {
         switch kind {
-        case .today: return (34, 440)
+        case .today: return (34, 468)
         case .sleep: return (40, 424)
-        case .train: return (74, 372)
-        case .fuel: return (92, 352)
+        case .train: return (74, 386)
+        case .fuel: return (92, 404)
         }
     }
 
     var body: some View {
         GeometryReader { geo in
             let s = geo.size.width / 390
-            TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !seen || phase != .active || LumaMotion.reduced)) { line in
+            TimelineView(.animation(minimumInterval: 1.0 / 24, paused: !seen || !open || phase != .active || LumaMotion.reduced)) { line in
                 let t = LumaMotion.reduced ? 0 : line.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 36_000)
                 let lean = LumaMotion.reduced ? (x: Float(0), y: Float(0)) : LumaTilt.shared.lean()
                 layers(t, s, CGFloat(lean.x))
@@ -279,8 +287,55 @@ struct PaintedScene: View {
             .onChange(of: geo.frame(in: .global).maxY > 0, initial: true) { _, on in seen = on }
         }
         .aspectRatio(390 / window.height, contentMode: .fit)
-        .onAppear { if !LumaMotion.reduced { LumaTilt.shared.begin() } }
-        .onDisappear { if !LumaMotion.reduced { LumaTilt.shared.end() } }
+        .onAppear {
+            open = true
+            if field == nil { field = ground }
+            if !LumaMotion.reduced { LumaTilt.shared.begin() }
+        }
+        .onDisappear {
+            open = false
+            if !LumaMotion.reduced { LumaTilt.shared.end() }
+        }
+        .onChange(of: kind) { _, _ in if case .sleep = kind { field = ground } }
+    }
+
+    private var ground: PetField {
+        switch kind {
+        case .today: return .of(.today)
+        case .sleep(let stages): return .of(.sleep, crests: NightSea(stages: stages).heights.map { Double($0) })
+        case .train: return .of(.train)
+        case .fuel: return .of(.fuel)
+        }
+    }
+
+    /// What Nami goes to look at when it changes, and how much of it there is.
+    private var news: (PetThing.Kind, Double)? {
+        switch kind {
+        case .today(let light, let wings): return (.firefly, (light ?? 0) / 100 + wings.reduce(0, +))
+        case .sleep: return nil
+        case .train(let done): return (.runner, done)
+        case .fuel(let water): return (.jug, water)
+        }
+    }
+
+    /// Nami, who lives in the picture: in front of the hills, behind the nearest water.
+    @ViewBuilder
+    private func nami(_ s: CGFloat, _ lean: CGFloat) -> some View {
+        if env.extras.plum, let field {
+            // Down to where the paper is cut.
+            let foot = window.top + window.height - 22
+            NamiField(field: field, foot: foot, running: seen && open && phase == .active, about: news?.0, amount: news?.1 ?? 0, nature: env.pet.nature,
+                      busy: { [weak env = env] in env?.recorder?.isRunning ?? false }, felt: { [weak env = env] in env?.petFelt($0) }, tapped: tapped)
+                .frame(width: 390 * s, height: (foot - window.top) * s)
+                .position(x: 195 * s, y: (foot + window.top) / 2 * s)
+                .offset(x: lean * 6 * s)
+        }
+    }
+
+    private func tapped(_ p: PetSpot) -> Bool {
+        guard let onFirefly, abs(p.x - 195) < 46, p.y > 130, p.y < 316 else { return false }
+        onFirefly()
+        return true
     }
 
     /// Layers nearer the eye move further, as the phone leans and as the water runs.
@@ -296,6 +351,8 @@ struct PaintedScene: View {
                     .position(x: 195 * s, y: (236 + CGFloat(sin(t * 1.1)) * 4) * s)
                     .rotationEffect(.degrees(sin(t * 0.7) * 0.8 + Double(lean) * 2))
                     .offset(x: lean * 12 * s)
+                    .allowsHitTesting(false)
+                nami(s, lean)
                 sea("today-sea-a", 440, 120, t, s, lean, 9, 0.42)
                 sea("today-sea-b", 490, 70, t, s, lean, 13, 0.55)
             case .sleep(let stages):
@@ -310,10 +367,12 @@ struct PaintedScene: View {
                 cloud(1.0, 226, 60, t, 3.4, s)
                 sea("sleep-sea-a", 336, 224, t, s, lean, 6, 0.36)
                 PaintedLayer("door", 254, 196, 136, 230, s).offset(x: lean * 9 * s, y: CGFloat(sin(t * 0.6)) * 2.5 * s)
+                nami(s, 0)
                 if stages.count > 2 {
                     NightSea(stages: stages).equatable()
                         .frame(width: 390 * s, height: 210 * s)
                         .position(x: 195 * s, y: (366 + 105 + CGFloat(sin(t * 0.5)) * 2) * s)
+                        .allowsHitTesting(false)
                 } else {
                     sea("today-sea-a", 420, 120, t, s, lean, 9, 0.42)
                 }
@@ -330,6 +389,7 @@ struct PaintedScene: View {
                     .frame(width: 140 * s, height: 170 * s)
                     .rotationEffect(.degrees(sin(t * 5.2) * 1.3), anchor: .bottom)
                     .position(x: 190 * s, y: (343 - CGFloat(abs(sin(t * 5.2))) * 6) * s).offset(x: lean * 10 * s)
+                nami(s, lean)
             case .fuel(let water):
                 let drunk = CGFloat(min(1, max(0, water)))
                 PaintedLayer("day-back", 0, 0, 390, 560, s)
@@ -343,6 +403,7 @@ struct PaintedScene: View {
                         .mask { PaintedLayer("jug-mask", 250, 216, 140, 200, s) }
                 }
                 .offset(x: lean * 9 * s)
+                nami(s, lean)
                 sea("fuel-sea", 430, 130, t, s, lean, 11, 0.45)
             }
         }

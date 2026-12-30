@@ -24,7 +24,7 @@ final class PetTests: XCTestCase {
 
     func testItSleepsAtNightAndWakesWithAStretch() {
         var mind = PetMind(seed: 3)
-        for _ in 0..<40 { _ = mind.next(hour: 23) }
+        for _ in 0..<40 { _ = mind.next(hour: 23.5) }
         XCTAssertEqual(mind.act, .sleep)
         XCTAssertEqual(mind.next(hour: 2).act, .sleep)
         XCTAssertEqual(mind.next(hour: 7).act, .stretch)
@@ -64,6 +64,82 @@ final class PetTests: XCTestCase {
         XCTAssertEqual(mind.act, .sleep)
         XCTAssertFalse(mind.notices())
         XCTAssertEqual(mind.poked(at: 5).act, .stretch)
+    }
+
+    // MARK: Out in the pictures
+
+    private func crests() -> [Double] { (0..<96).map { 0.5 + 0.5 * sin(Double($0) / 7) } }
+
+    func testItKeepsToThePictureAndNeverHasMoreThanTwoVisitors() {
+        for place in PetField.Place.allCases {
+            let field = PetField.of(place, crests: crests())
+            for seed in 1...6 as ClosedRange<UInt64> {
+                var pet = PetLife(field: field, nature: PetNature(), seed: seed &* 977)
+                for _ in 0..<(30 * 240) {
+                    pet.step(1.0 / 30, hour: 14)
+                    XCTAssertEqual(field.hold(pet.at), pet.at, "\(place.rawValue) \(seed): off the ground it can stand on")
+                    XCTAssertTrue(pet.high >= 0 && pet.high < 60, "\(place.rawValue): \(pet.high)")
+                    XCTAssertLessThanOrEqual(pet.guests.count, 2)
+                    for g in pet.guests { XCTAssertTrue(abs(g.at.x) < 460 && g.high > -20 && g.high < 260, "\(place.rawValue) \(g.kind.rawValue) \(g.at) \(g.high)") }
+                    if pet.at != field.hold(pet.at) || pet.guests.count > 2 { return }
+                }
+            }
+        }
+    }
+
+    func testItSeesTheSightsSwimsAndChases() {
+        for place in PetField.Place.allCases {
+            let field = PetField.of(place, crests: crests())
+            var swam = 0, chased = 0, far = Set<Int>(), kinds = Set<PetGuest.Kind>(), visited = 0
+            for seed in 1...5 as ClosedRange<UInt64> {
+                var pet = PetLife(field: field, nature: PetNature(), seed: seed &* 1231)
+                var sights = Set<Int>()
+                for _ in 0..<(30 * 600) {
+                    pet.step(1.0 / 30, hour: 14)
+                    if pet.isWet { swam += 1 }
+                    if pet.isChasing { chased += 1 }
+                    far.insert(LNum.int(pet.at.x / 78))
+                    kinds.formUnion(pet.guests.map(\.kind))
+                    for (i, t) in field.things.enumerated() where field.hold(t.from) == pet.at { sights.insert(i) }
+                }
+                visited += sights.count
+            }
+            XCTAssertEqual(far.count, 5, "\(place.rawValue): it goes everywhere")
+            XCTAssertGreaterThan(chased, 100, place.rawValue)
+            XCTAssertGreaterThan(visited, field.things.count * 2, place.rawValue)
+            XCTAssertEqual(kinds, Set(field.visitors), place.rawValue)
+            if place == .today || place == .sleep || place == .fuel { XCTAssertGreaterThan(swam, 200, place.rawValue) } else { XCTAssertEqual(swam, 0) }
+        }
+    }
+
+    func testItComesWhenThePictureIsTapped() {
+        let field = PetField.of(.train)
+        var pet = PetLife(field: field, nature: PetNature(), seed: 40)
+        for _ in 0..<60 { pet.step(1.0 / 30, hour: 14) }
+        let to = pet.at.x < 195 ? PetSpot(340, 400) : PetSpot(40, 400)
+        pet.call(to: to)
+        XCTAssertEqual(pet.gaze, to, "it looks before it goes")
+        var nearest = 999.0
+        for _ in 0..<(30 * 12) { pet.step(1.0 / 30, hour: 14); nearest = min(nearest, pet.at.far(to)) }
+        XCTAssertLessThan(nearest, 60)
+    }
+
+    func testCarriedAndDroppedItLandsOnItsFeet() {
+        var pet = PetLife(field: .of(.today), nature: PetNature(), seed: 12)
+        pet.carry(to: PetSpot(200, 200))
+        XCTAssertGreaterThan(pet.high, 100)
+        XCTAssertEqual(pet.drop(across: 300, up: 100), .thrown)
+        for _ in 0..<150 { pet.step(1.0 / 30, hour: 14) }
+        XCTAssertFalse(pet.isFalling)
+        XCTAssertEqual(pet.field.hold(pet.at), pet.at)
+    }
+
+    func testUnderReduceMotionItStaysPutAndNobodyComes() {
+        var pet = PetLife(field: .of(.today), nature: PetNature(), seed: 8)
+        let start = pet.at
+        for _ in 0..<(30 * 120) { pet.step(1.0 / 30, hour: 14, still: true) }
+        XCTAssertEqual(pet.at, start)
+        XCTAssertTrue(pet.guests.isEmpty)
     }
 
     // MARK: Its nature

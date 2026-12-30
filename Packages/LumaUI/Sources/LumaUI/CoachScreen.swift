@@ -237,9 +237,6 @@ private struct CoachBody: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            if let fox = NamiArt.image("wave") {
-                Image(uiImage: fox).resizable().scaledToFit().frame(width: 52, height: 52).accessibilityHidden(true)
-            }
             Text("Coach").font(LumaFont.title(30)).foregroundStyle(Luma.frost)
             Spacer()
             if !coach.messages.isEmpty {

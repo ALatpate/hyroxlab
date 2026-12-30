@@ -425,7 +425,7 @@ struct SettingsScreen: View {
             }
             LumaSection(title: "Nami")
             LumaGroup {
-                toggle("Nami lives here", "A small fox with a wave for a tail, on top of the tab bar. It wanders, naps and trains on its own. Tap it, stroke it, or hold it and pick it up.", $env.extras.plum)
+                toggle("Nami lives here", "A small fox with a wave for a tail, in the pictures at the top of Today, Sleep, Train, Fuel and the Lab. It roams, swims, looks into things and chases whoever passes by. Tap it, stroke it, or hold it and pick it up. Tap the picture and it comes to look.", $env.extras.plum)
                 toggle("Nami grows with Claude", "Once a day Claude imagines Nami's day from how you have played with it, so its habits and moods change. It uses your own key, and sends only Nami's own history and the date. Off: Nami still grows, more simply, on the phone.", $env.extras.plumGrows)
             }
             LumaSection(title: "Recording")

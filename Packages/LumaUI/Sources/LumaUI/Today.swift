@@ -28,7 +28,7 @@ struct TodayScreen: View {
 
     var body: some View {
         LumaTabScreen(title: light.map { "Your light is at \(LNum.int($0.rounded())) today" } ?? greeting,
-                      subtitle: light == nil ? dateLine : "\(greeting). \(dateLine)", scene: .today(light: light, wings: wings.map { min(1, ($0.done ?? 0) / 100) })) {
+                      subtitle: light == nil ? dateLine : "\(greeting). \(dateLine)", scene: .today(light: light, wings: wings.map { min(1, ($0.done ?? 0) / 100) }), onFirefly: { router.push(.recovery) }) {
             HStack(spacing: 8) {
                 StrapChip()
                 LumaIconButton(symbol: "person.fill") { router.sheet = .you }
