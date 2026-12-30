@@ -22,7 +22,7 @@ struct DevWidgetsScreen: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(hex: 0x1B2A4A), Color(hex: 0x0A0E1A)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            Luma.night.ignoresSafeArea()
             ScrollView {
                 VStack(spacing: 14) {
                     switch page {
@@ -128,11 +128,11 @@ struct DevWidgetsScreen: View {
 
     // MARK: Home Screen
 
-    private func widget<V: View>(_ w: CGFloat, _ h: CGFloat, tint: Color = Luma.volt, @ViewBuilder _ content: () -> V) -> some View {
+    private func widget<V: View>(_ w: CGFloat, _ h: CGFloat, @ViewBuilder _ content: () -> V) -> some View {
         content()
             .padding(16)
             .frame(width: w, height: h)
-            .background(GlanceBackdrop(tint: tint))
+            .background(LumaDayField())
             .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 
@@ -140,7 +140,7 @@ struct DevWidgetsScreen: View {
     private var homeA: some View {
         HStack(spacing: 22) {
             widget(158, 158) { LumaTodayWidgetView(glance: glance, family: .small) }
-            widget(158, 158, tint: Luma.mint) { LumaFuelWidgetView(glance: glance, family: .small, action: AnyView(GlanceWaterChip())) }
+            widget(158, 158) { LumaFuelWidgetView(glance: glance, family: .small, action: AnyView(GlanceWaterChip())) }
         }
         widget(338, 158) { LumaTodayWidgetView(glance: glance, family: .medium) }
         widget(338, 354) { LumaTodayWidgetView(glance: glance, family: .large) }
@@ -148,17 +148,17 @@ struct DevWidgetsScreen: View {
 
     @ViewBuilder
     private var homeB: some View {
-        widget(338, 158, tint: Luma.coral) {
+        widget(338, 158) {
             LumaHeartWidgetView(bpm: 62, at: Date().addingTimeInterval(-70), values: demoTrace, resting: 52)
         }
-        widget(338, 158, tint: Luma.aqua) { LumaBriefWidgetView(glance: glance, family: .medium) }
+        widget(338, 158) { LumaBriefWidgetView(glance: glance, family: .medium) }
         HStack(spacing: 22) {
             widget(158, 158) { LumaPlanWidgetView(glance: glance, family: .small) }
             widget(158, 158) { LumaTodayWidgetView(glance: nil, family: .small) }
         }
-        widget(338, 158, tint: Luma.amber) {
+        widget(338, 158) {
             LumaStressWidgetView(hours: demoStress)
         }
-        widget(338, 158, tint: Luma.mint) { LumaFuelWidgetView(glance: glance, family: .medium, action: AnyView(GlanceWaterChip())) }
+        widget(338, 158) { LumaFuelWidgetView(glance: glance, family: .medium, action: AnyView(GlanceWaterChip())) }
     }
 }

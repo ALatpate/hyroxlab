@@ -15,10 +15,10 @@ struct LiftHistoryScreen: View {
         let history = StrengthDepth.history(name, sessions: env.lifts, progress: env.progress, bodyKg: env.profile.weightKg, today: env.today)
         // The history comes newest first; a chart reads left to right from the oldest.
         let points = history.days.reversed().filter { $0.e1RM != nil }
-        LumaDetailScreen(title: "Lift", tone: .strain) {
+        LumaDetailScreen(title: "Lift") {
             Text(history.name).font(LumaFont.title(26)).foregroundStyle(Luma.frost).fixedSize(horizontal: false, vertical: true)
             if let p = history.progress {
-                LumaCard(tint: Luma.ember.opacity(0.4)) {
+                LumaCard(tint: Luma.sky.opacity(0.4)) {
                     VStack(alignment: .leading, spacing: 8) {
                         LumaLabel(p.current == nil ? "Best estimated max" : "Estimated max now")
                         HStack(alignment: .firstTextBaseline, spacing: 10) {

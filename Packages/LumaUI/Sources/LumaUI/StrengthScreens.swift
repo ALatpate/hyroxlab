@@ -12,7 +12,7 @@ struct StrengthScreen: View {
     var body: some View {
         let sessions = env.lifts.sorted { $0.start > $1.start }
         let records = LiftMath.records(env.lifts, bodyKg: env.profile.weightKg).sorted { $0.value.e1RM > $1.value.e1RM }
-        LumaDetailScreen(title: "Training log", tone: .strain) {
+        LumaDetailScreen(title: "Training log") {
             Button { router.sheet = .workoutPhotos(env.today) } label: {
                 Label("Add workouts from photos or by hand", systemImage: "photo.on.rectangle.angled").frame(maxWidth: .infinity)
             }
@@ -102,7 +102,7 @@ struct LiftDetailScreen: View {
     @State private var adding = false
 
     var body: some View {
-        LumaDetailScreen(title: env.lifts.first(where: { $0.id == id })?.resolvedKind.title ?? "Session", tone: .strain) {
+        LumaDetailScreen(title: env.lifts.first(where: { $0.id == id })?.resolvedKind.title ?? "Session") {
             if let s = env.lifts.first(where: { $0.id == id }) {
                 HStack(alignment: .top, spacing: 10) {
                     VStack(alignment: .leading, spacing: 4) {
@@ -261,7 +261,7 @@ struct LiftLiveScreen: View {
 
     var body: some View {
         ZStack {
-            LumaBackdrop(tone: .strain, strength: 1.1)
+            LumaBackdrop()
             VStack(spacing: 0) {
                 header
                 ScrollView {
@@ -338,7 +338,7 @@ struct LiftLiveScreen: View {
         let recent = Array(Set(env.lifts.flatMap { $0.exercises.map { $0.name } })).sorted()
         let all = (recent + LiftMath.catalog.filter { !recent.contains($0) })
             .filter { search.isEmpty || $0.localizedCaseInsensitiveContains(search) }
-        return LumaSheet(title: "Add exercise", tone: .strain) {
+        return LumaSheet(title: "Add exercise") {
             LumaField(title: "Search or type a new name", text: $search)
             if !search.isEmpty, !all.contains(where: { $0.caseInsensitiveCompare(search) == .orderedSame }) {
                 Button { add(search) } label: { Label("Add “\(search)”", systemImage: "plus").frame(maxWidth: .infinity) }.buttonStyle(LumaSecondaryButtonStyle())

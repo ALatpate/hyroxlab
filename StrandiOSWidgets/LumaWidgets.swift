@@ -52,7 +52,6 @@ extension WidgetFamily {
 /// Gives a LumaKit widget view its family, its background and where a tap leads.
 struct GlanceHost<Content: View>: View {
     @Environment(\.widgetFamily) private var family
-    var tint: Color = Luma.volt
     let route: String
     @ViewBuilder var content: (LumaWidgetFamily) -> Content
 
@@ -62,7 +61,7 @@ struct GlanceHost<Content: View>: View {
             content(family.luma)
         }
         .containerBackground(for: .widget) {
-            if !family.isAccessory { GlanceBackdrop(tint: tint) }
+            if !family.isAccessory { LumaDayField() }
         }
         .widgetURL(URL(string: "noop://luma/" + route))
     }
@@ -123,7 +122,7 @@ struct SnapshotProvider: TimelineProvider {
 struct LumaTodayWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "NOOPWidget", provider: GlanceProvider()) { entry in
-            GlanceHost(tint: Luma.recovery(entry.current ? entry.glance?.recovery.map { Double($0) } : nil), route: "today") { family in
+            GlanceHost(route: "today") { family in
                 LumaTodayWidgetView(glance: entry.glance, family: family, current: entry.current)
             }
         }
@@ -136,7 +135,7 @@ struct LumaTodayWidget: Widget {
 struct LumaFuelWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "LumaFuelWidget", provider: GlanceProvider()) { entry in
-            GlanceHost(tint: Luma.mint, route: "fuel") { family in
+            GlanceHost(route: "fuel") { family in
                 // The button logs a glass of water without opening Luma; the rest of the widget opens the Fuel tab.
                 LumaFuelWidgetView(glance: entry.glance, family: family, current: entry.current,
                                    action: AnyView(Button(intent: LogWaterIntent(millilitres: 250)) { GlanceWaterChip(ml: 250) }.buttonStyle(.plain)))
@@ -151,7 +150,7 @@ struct LumaFuelWidget: Widget {
 struct LumaPlanWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "HXReadinessWidget", provider: GlanceProvider()) { entry in
-            GlanceHost(tint: Luma.volt, route: "train") { family in
+            GlanceHost(route: "train") { family in
                 LumaPlanWidgetView(glance: entry.glance, family: family, current: entry.current)
             }
         }
@@ -164,7 +163,7 @@ struct LumaPlanWidget: Widget {
 struct LumaBriefWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "CoachBriefWidget", provider: GlanceProvider()) { entry in
-            GlanceHost(tint: Luma.aqua, route: "coach") { family in
+            GlanceHost(route: "coach") { family in
                 LumaBriefWidgetView(glance: entry.glance, family: family, current: entry.current)
             }
         }
@@ -177,7 +176,7 @@ struct LumaBriefWidget: Widget {
 struct LumaHeartWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "HeartRateWidget", provider: SnapshotProvider()) { entry in
-            GlanceHost(tint: Luma.coral, route: "heart") { _ in
+            GlanceHost(route: "heart") { _ in
                 let series = HrTrace.prune(entry.snapshot?.hrSeries ?? [], nowSec: Int64(entry.date.timeIntervalSince1970))
                 let newest = series.last
                 LumaHeartWidgetView(bpm: newest?.bpm ?? entry.snapshot?.bpm,
@@ -194,7 +193,7 @@ struct LumaHeartWidget: Widget {
 struct LumaStressWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "StressWidget", provider: SnapshotProvider()) { entry in
-            GlanceHost(tint: Luma.amber, route: "stress") { _ in
+            GlanceHost(route: "stress") { _ in
                 LumaStressWidgetView(hours: LumaStressWidget.hours(entry.snapshot, at: entry.date))
             }
         }

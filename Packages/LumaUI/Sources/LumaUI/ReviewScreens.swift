@@ -13,8 +13,8 @@ struct ReviewPrompt: View {
         if let week = env.reviewDue, !env.days.isEmpty {
             Button { router.push(.reviews, from: "reviews") } label: {
                 HStack(spacing: 14) {
-                    Image(systemName: "calendar.badge.checkmark").font(.system(size: 17, weight: .semibold)).foregroundStyle(Luma.aqua)
-                        .frame(width: 44, height: 44).background(Circle().fill(Luma.aqua.opacity(0.13)))
+                    Image(systemName: "calendar.badge.checkmark").font(.system(size: 17, weight: .semibold)).foregroundStyle(Luma.volt)
+                        .frame(width: 44, height: 44).background(Circle().fill(Luma.volt.opacity(0.13)))
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Your week is ready to review").font(LumaFont.heading(16)).foregroundStyle(Luma.frost)
                         Text(WeekDigest.title(week)).font(LumaFont.body(13)).foregroundStyle(Luma.mist)
@@ -24,7 +24,7 @@ struct ReviewPrompt: View {
                 }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(LumaPanel(tint: Luma.aqua.opacity(0.4), radius: 22))
+                .background(LumaPanel(tint: Luma.sky.opacity(0.4), radius: 22))
             }
             .buttonStyle(.plain)
             .lumaZoomSource("reviews")
@@ -38,7 +38,7 @@ struct ReviewsScreen: View {
     @EnvironmentObject private var router: LumaRouter
 
     var body: some View {
-        LumaDetailScreen(title: "Weekly review", tone: .hrv) {
+        LumaDetailScreen(title: "Weekly review") {
             if let week = env.reviewDue { ReviewDueCard(week: week) }
             if env.reviews.isEmpty && env.reviewDue == nil {
                 LumaCard {
@@ -61,7 +61,7 @@ private struct ReviewDueCard: View {
 
     var body: some View {
         let figures = env.reviewFigures(week)
-        LumaCard(tint: Luma.aqua.opacity(0.5)) {
+        LumaCard(tint: Luma.sky.opacity(0.4)) {
             VStack(alignment: .leading, spacing: 12) {
                 LumaLabel("Week of \(WeekDigest.title(week))")
                 FigureGrid(figures: figures)
@@ -73,7 +73,7 @@ private struct ReviewDueCard: View {
                     } label: {
                         Label("Write up this week", systemImage: "sparkles").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(LumaPrimaryButtonStyle(color: Luma.aqua))
+                    .buttonStyle(LumaPrimaryButtonStyle())
                     LumaNote("The coach gets the week's figures and nothing else, and writes from those alone.")
                 } else if !env.coach.hasKey {
                     LumaNote("These are the week's figures. Connect the coach to have the week written up in words.")
@@ -122,7 +122,7 @@ struct ReviewCard: View {
                 FigureGrid(figures: review.figures)
                 block("Went well", review.wentWell, "checkmark.circle.fill", Luma.mint)
                 block("Watch", review.watch, "eye.fill", Luma.amber)
-                block("Next week", review.next, "arrow.right.circle.fill", Luma.aqua)
+                block("Next week", review.next, "arrow.right.circle.fill", Luma.volt)
             }
         }
     }

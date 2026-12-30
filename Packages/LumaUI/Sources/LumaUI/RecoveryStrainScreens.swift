@@ -10,7 +10,7 @@ struct RecoveryScreen: View {
 
     var body: some View {
         let a = env.analysis
-        LumaDetailScreen(title: "Recovery", tone: .recovery) {
+        LumaDetailScreen(title: "Recovery") {
             if let read = a.recovery {
                 RecoveryHero(read: read, today: a.today, gap: a.gap)
                 if !read.factors.isEmpty {
@@ -254,7 +254,7 @@ struct StrainScreen: View {
         let todays = env.workouts.filter { $0.day == a.today }.sorted { $0.start < $1.start }
         // Laid on the clock from the start of the day, so time with no readings shows as a break.
         let grid = TimeGrid(hr, from: LDate.startOfDay(a.today)?.timeIntervalSince1970 ?? (hr.first?.t ?? 0), step: 300)
-        LumaDetailScreen(title: "Strain", tone: .strain) {
+        LumaDetailScreen(title: "Strain") {
             StrainHero(strain: strain, top: on21 ? 21 : 100, target: on21 ? a.call.strainTarget : nil)
             if hr.count > 6 {
                 LumaCard {
@@ -455,8 +455,8 @@ struct LoadScreen: View {
     var body: some View {
         let load = env.analysis.load
         let recent = Array(load.days.suffix(90))
-        LumaDetailScreen(title: "Training load", tone: .strain) {
-            LumaCard(tint: Luma.ember.opacity(0.6)) {
+        LumaDetailScreen(title: "Training load") {
+            LumaCard(tint: Luma.sky.opacity(0.4)) {
                 VStack(alignment: .leading, spacing: 12) {
                     LumaLabel("Status")
                     Text(load.headline).font(LumaFont.title(24)).foregroundStyle(Luma.frost)

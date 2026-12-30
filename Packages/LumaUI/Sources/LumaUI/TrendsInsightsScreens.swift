@@ -17,11 +17,11 @@ struct TrendsScreen: View {
 
     var body: some View {
         let a = env.analysis
-        LumaDetailScreen(title: "Trends", tone: metric.tone) {
+        LumaDetailScreen(title: "Trends") {
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     ForEach(metrics) { m in
-                        LumaChip(title: m.title, isOn: m == metric, tint: m.tone.color) { metric = m }
+                        LumaChip(title: m.title, isOn: m == metric, tint: Luma.volt) { metric = m }
                     }
                 }
                 .padding(.horizontal, Luma.gutter)
@@ -183,7 +183,7 @@ struct InsightsScreen: View {
     var body: some View {
         let all = env.analysis.insights
         let shown = topic.map { t in all.filter { $0.topic == t } } ?? all
-        LumaDetailScreen(title: "Insights", tone: .hrv) {
+        LumaDetailScreen(title: "Insights") {
             Text("What your data says").font(LumaFont.title(26)).foregroundStyle(Luma.frost)
             LumaNote("Patterns Luma has found in your own numbers. Each one is tested against chance and labelled when the evidence is still thin.")
             ScrollView(.horizontal) {

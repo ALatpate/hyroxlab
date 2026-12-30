@@ -50,9 +50,9 @@ struct DoctorCard: View {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: "stethoscope")
                         .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(Luma.aqua)
+                        .foregroundStyle(Luma.volt)
                         .frame(width: 38, height: 38)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Luma.aqua.opacity(0.13)))
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Luma.volt.opacity(0.13)))
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Luma Doctor").font(LumaFont.heading(16)).foregroundStyle(Luma.frost)
                         if let report = env.doctorLatest {
@@ -88,7 +88,7 @@ struct DoctorScreen: View {
     }
 
     var body: some View {
-        LumaDetailScreen(title: "Luma Doctor", tone: .hrv) {
+        LumaDetailScreen(title: "Luma Doctor") {
             LumaNote("Every Sunday Luma checks the week against your own usual range and keeps the result here. It is not a doctor and it cannot diagnose: it tells you what moved, and by how much. If something stays outside your range, or you feel unwell, see a doctor.")
             if let report {
                 summary(report)
@@ -168,7 +168,7 @@ struct DoctorScreen: View {
     }
 
     private func summary(_ report: DoctorReport) -> some View {
-        LumaCard(tint: report.level >= .watch ? report.level.color.opacity(0.7) : Luma.mint.opacity(0.4)) {
+        LumaCard(tint: report.level >= .watch ? report.level.color.opacity(0.7) : Luma.sky.opacity(0.4)) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     Image(systemName: report.level.symbol).font(.system(size: 15, weight: .bold)).foregroundStyle(report.level.color)
@@ -191,7 +191,7 @@ struct DoctorScreen: View {
                 if let text = report.read {
                     Text(text).font(LumaFont.body(15)).foregroundStyle(Luma.frost).fixedSize(horizontal: false, vertical: true)
                     HStack(spacing: 6) {
-                        Image(systemName: "sparkles").font(.system(size: 11, weight: .bold)).foregroundStyle(Luma.aqua)
+                        Image(systemName: "sparkles").font(.system(size: 11, weight: .bold)).foregroundStyle(Luma.volt)
                         Text("Written by \(report.readModel ?? "Claude") from the figures below. Not medical advice.")
                             .font(LumaFont.body(12)).foregroundStyle(Luma.smoke).fixedSize(horizontal: false, vertical: true)
                     }

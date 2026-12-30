@@ -18,7 +18,7 @@ struct SleepScreen: View {
     }
 
     var body: some View {
-        LumaDetailScreen(title: "Sleep", tone: .sleep) {
+        LumaDetailScreen(title: "Sleep") {
             if summary.nights.isEmpty {
                 LumaCard {
                     LumaEmpty(symbol: "moon.zzz.fill", title: "No nights recorded yet",
@@ -96,7 +96,7 @@ struct SleepScreen: View {
                 MetricHistoryCard(metric: .deepMin, style: .bars, title: "Deep sleep", color: LStageKind.deep.color)
                 MetricHistoryCard(metric: .remMin, style: .bars, title: "REM sleep", color: LStageKind.rem.color)
                 Button { router.push(.dose) } label: {
-                    LumaRow(symbol: "clock.badge.questionmark", symbolColor: Luma.dusk, title: "How much and how late",
+                    LumaRow(symbol: "clock.badge.questionmark", symbolColor: Luma.volt, title: "How much and how late",
                             subtitle: "Caffeine, alcohol, your last meal and bedtime against the morning after", chevron: true)
                         .background(LumaPanel(radius: 22))
                 }
@@ -195,7 +195,7 @@ struct TonightCard: View {
     let summary: SleepSummary
 
     var body: some View {
-        LumaCard(tint: Luma.dusk.opacity(0.6)) {
+        LumaCard(tint: Luma.sky.opacity(0.4)) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 4) {

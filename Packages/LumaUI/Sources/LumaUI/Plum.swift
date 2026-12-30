@@ -36,8 +36,12 @@ final class PlumScene: SKScene {
     private let skin = SKSpriteNode()
     private let shadow = SKSpriteNode()
     /// The side of the square its pictures are drawn in. The creature itself fills about four fifths.
-    private let side: CGFloat = 96
-    private let ground: CGFloat = 5
+    private let side: CGFloat = 96 * PlumScene.scale
+    private let ground: CGFloat = 3
+    /// Its size against the one its movements were first drawn for. How high it bounds and how fast it
+    /// goes shrink with it, so that it still moves like itself.
+    private static let scale: CGFloat = 0.4
+    private var k: CGFloat { PlumScene.scale }
 
     private var mind = PetMind(seed: UInt64(bitPattern: Int64(Date().timeIntervalSince1970 * 1000)))
     var hour: () -> Double = { LumaSky.hour() }
@@ -90,7 +94,7 @@ final class PlumScene: SKScene {
         skin.size = CGSize(width: side, height: side)
         skin.anchorPoint = CGPoint(x: 0.5, y: 24.0 / 448)
         shadow.texture = SKTexture(image: PlumScene.softSpot)
-        shadow.size = CGSize(width: side * 0.72, height: 12)
+        shadow.size = CGSize(width: side * 0.72, height: 12 * k)
         shadow.alpha = 0.5
         addChild(shadow)
         body.addChild(skin)
@@ -155,7 +159,7 @@ final class PlumScene: SKScene {
         case .wave: wear("wave")
         case .hop:
             wear("jump")
-            vy = 150 + 80 * pace
+            vy = (150 + 80 * pace) * k
         case .stretch: wear("stretch")
         case .lift: wear("lift")
         case .drink: wear("drink")
@@ -222,14 +226,14 @@ final class PlumScene: SKScene {
 
     private func walk(to g: CGFloat, _ dt: Double, _ still: Bool) {
         // It bounds along: a push, a moment in the air, a landing.
-        let speed: CGFloat = 40 + 92 * pace
+        let speed: CGFloat = (40 + 92 * pace) * 0.6
         let beatRate = 2.1 + 2.0 * Double(pace)
         stride += dt * beatRate
         let beat = abs(sin(stride * .pi / 1.0))
         let step = facing * speed * CGFloat(dt) * CGFloat(0.45 + beat * 0.9)
         if stride.truncatingRemainder(dividingBy: 1) < dt * beatRate { squashSpeed += 1.5 }
         x += step
-        y = CGFloat(beat) * (5 + 8 * pace)
+        y = CGFloat(beat) * (5 + 8 * pace) * k
         leanTo = 0.07 * facing
         if (facing > 0 && x >= g) || (facing < 0 && x <= g) {
             x = g; y = 0; goal = nil; leanTo = 0
@@ -241,13 +245,13 @@ final class PlumScene: SKScene {
     }
 
     private func hop(_ dt: Double) {
-        vy -= 620 * CGFloat(dt)
+        vy -= 620 * k * CGFloat(dt)
         y += vy * CGFloat(dt)
         if y <= 0 {
             y = 0
-            squashSpeed += min(5, abs(vy) / 48)
+            squashSpeed += min(5, abs(vy) / (48 * k))
             let again = pose == "jump" && left > 0.35
-            vy = again ? 150 : 0
+            vy = again ? 150 * k : 0
         }
     }
 
@@ -334,7 +338,7 @@ final class PlumScene: SKScene {
         }
         skin.warpGeometry = SKWarpGeometryGrid(columns: 3, rows: 4, sourcePositions: PlumScene.rest, destinationPositions: to)
         skin.zRotation = carried || falling ? -lean * 0.5 : 0
-        let high = min(1, y / 120)
+        let high = min(1, y / (120 * k))
         shadow.position = CGPoint(x: x, y: ground + 1)
         shadow.xScale = (1 - high * 0.5) * (1 + squash * 0.5)
         shadow.alpha = 0.5 * (1 - high * 0.75) * (1 - sunk)
@@ -346,12 +350,12 @@ final class PlumScene: SKScene {
     private func dust() {
         guard !LumaMotion.reduced else { return }
         for i in 0..<6 {
-            let p = SKShapeNode(circleOfRadius: CGFloat.random(in: 1.5...3.5))
+            let p = SKShapeNode(circleOfRadius: CGFloat.random(in: 1.5...3.5) * 0.6)
             p.fillColor = UIColor(white: 1, alpha: 0.5)
             p.strokeColor = .clear
-            p.position = CGPoint(x: x + CGFloat(i - 3) * 9, y: ground + 3)
+            p.position = CGPoint(x: x + CGFloat(i - 3) * 9 * k, y: ground + 3)
             addChild(p)
-            let away = SKAction.group([.moveBy(x: CGFloat(i * 2 - 5) * 7, y: CGFloat.random(in: 6...16), duration: 0.45), .fadeOut(withDuration: 0.45), .scale(to: 0.4, duration: 0.45)])
+            let away = SKAction.group([.moveBy(x: CGFloat(i * 2 - 5) * 7 * k, y: CGFloat.random(in: 6...16) * k, duration: 0.45), .fadeOut(withDuration: 0.45), .scale(to: 0.4, duration: 0.45)])
             away.timingMode = .easeOut
             p.run(.sequence([away, .removeFromParent()]))
         }
@@ -362,7 +366,8 @@ final class PlumScene: SKScene {
     /// Whether a point of the view is on the creature.
     func isOn(_ p: CGPoint) -> Bool {
         guard present else { return false }
-        return abs(p.x - x) < side * 0.42 && p.y > ground + y - 8 && p.y < ground + y + side * 0.9
+        // It is smaller than a fingertip, so the place that answers is a little larger than it is.
+        return abs(p.x - x) < 22 && p.y > ground + y - 8 && p.y < ground + y + 40
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -382,7 +387,7 @@ final class PlumScene: SKScene {
         hand = p
         if carried { return }
         // Held for a moment and then moved, or pulled well up: it is lifted. Rubbed: it is stroked.
-        if (clock - handAt > 0.28 && handMoved < 14 + far) || p.y > ground + y + side * 1.05 {
+        if (clock - handAt > 0.28 && handMoved < 14 + far) || p.y > ground + y + 54 {
             carried = true
             goal = nil; vy = 0
             throwSpeed = .zero
@@ -391,7 +396,7 @@ final class PlumScene: SKScene {
             return
         }
         guard handMoved > 10 else { return }
-        leanTo = min(0.22, max(-0.22, (p.x - x) / side * 0.5))
+        leanTo = min(0.22, max(-0.22, (p.x - x) / 44 * 0.5))
         let long = min(0.2, clock - lastStroke)
         lastStroke = clock
         strokedFor += long

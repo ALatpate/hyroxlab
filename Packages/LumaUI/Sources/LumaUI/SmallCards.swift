@@ -106,7 +106,7 @@ struct RemindersScreen: View {
     var body: some View {
         let on = env.extras.reminderKinds
         let planned = env.plannedReminders()
-        LumaDetailScreen(title: "Reminders", tone: .neutral) {
+        LumaDetailScreen(title: "Reminders") {
             LumaNote("Each reminder is worked out here, on your iPhone, from your own numbers, and only sent when it applies: a supplement reminder does not come once it is ticked. Nothing is sent to a server.")
             LumaGroup {
                 ForEach(ReminderKind.allCases) { kind in
@@ -131,7 +131,7 @@ struct RemindersScreen: View {
                 } else {
                     LumaGroup {
                         ForEach(planned) { r in
-                            LumaRow(symbol: "bell.fill", symbolColor: Luma.amber, title: r.title,
+                            LumaRow(symbol: "bell.fill", symbolColor: Luma.volt, title: r.title,
                                     subtitle: r.at.formatted(.dateTime.weekday(.abbreviated).hour().minute()) + " · " + r.body)
                         }
                     }
@@ -140,8 +140,8 @@ struct RemindersScreen: View {
             LumaSection(title: "Log without opening Luma")
             LumaCard {
                 VStack(alignment: .leading, spacing: 10) {
-                    step("drop.fill", Luma.sky, "The Fuel widget has a button that logs 250 ml of water.")
-                    step("waveform", Luma.aqua, "Say “Log water in Luma”, “Tick my supplements in Luma” or “Log my weight in Luma” to Siri.")
+                    step("drop.fill", Luma.volt, "The Fuel widget has a button that logs 250 ml of water.")
+                    step("waveform", Luma.volt, "Say “Log water in Luma”, “Tick my supplements in Luma” or “Log my weight in Luma” to Siri.")
                     step("square.grid.2x2.fill", Luma.volt, "The same three are in the Shortcuts app, so they can go on the Action button, a Back Tap or a Home Screen icon.")
                     LumaNote("What is logged this way is filed the next time Luma runs, which with the strap connected is within minutes.")
                 }

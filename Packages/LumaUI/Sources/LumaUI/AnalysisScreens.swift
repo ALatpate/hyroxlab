@@ -87,7 +87,7 @@ struct DoseScreen: View {
         let read = env.next.dose
         let shown = read.findings.filter { $0.strength != .none }
         let quiet = read.findings.filter { $0.strength == .none }
-        LumaDetailScreen(title: "How much and how late", tone: .sleep) {
+        LumaDetailScreen(title: "How much and how late") {
             LumaNote("What you logged on a day, set against the morning after it. These are patterns in your own days. They show what goes together, not what causes what.")
             if read.loggedDays < DoseModel.minimumDays {
                 LumaCard {
@@ -123,7 +123,7 @@ private struct CutoffCard: View {
     let cut: DoseCutoff
 
     var body: some View {
-        LumaCard(tint: Luma.dusk.opacity(0.6)) {
+        LumaCard(tint: Luma.sky.opacity(0.4)) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     LumaLabel("Your caffeine cut-off")
@@ -173,7 +173,7 @@ struct DriversScreen: View {
 
     var body: some View {
         let read = env.next.drivers
-        LumaDetailScreen(title: "What moves your recovery", tone: .recovery) {
+        LumaDetailScreen(title: "What moves your recovery") {
             LumaNote("Strain, sleep, bedtime and what you logged, fitted together against the next morning's recovery. Fitting them side by side keeps a late night from being blamed for the drink that came with it.")
             if !read.ready || read.effects.isEmpty {
                 LumaCard {
@@ -208,7 +208,7 @@ private struct ForecastCard: View {
     let forecast: RecoveryForecast
 
     var body: some View {
-        LumaCard(tint: Luma.recovery(forecast.value).opacity(0.6)) {
+        LumaCard(tint: Luma.sky.opacity(0.4)) {
             VStack(alignment: .leading, spacing: 8) {
                 LumaLabel("Tomorrow morning, as today stands")
                 HStack(alignment: .firstTextBaseline, spacing: 8) {

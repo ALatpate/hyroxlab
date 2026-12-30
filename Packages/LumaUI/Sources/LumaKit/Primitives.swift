@@ -57,7 +57,7 @@ public struct LumaOrb: View {
                 Circle()
                     .fill(RadialGradient(colors: [color.opacity(0.42), partner.opacity(0.14), Color.black.opacity(0.0)],
                                          center: UnitPoint(x: 0.36, y: 0.3), startRadius: 0, endRadius: d * 0.46))
-                    .background(Circle().fill(Luma.deep))
+                    .background(Circle().fill(LumaSky(hour: 12).middle.color))
                     .overlay(Circle().strokeBorder(LinearGradient(colors: [Color.white.opacity(0.28), Color.white.opacity(0.02)],
                                                                  startPoint: .top, endPoint: .bottom), lineWidth: 1))
                     .frame(width: d * 0.74, height: d * 0.74)

@@ -19,7 +19,7 @@ struct WorkoutScreen: View {
     private var workout: LWorkout? { env.workouts.first { $0.id == id } }
 
     var body: some View {
-        LumaDetailScreen(title: workout?.kind.title ?? "Session", tone: workout?.kind.tone ?? .run) {
+        LumaDetailScreen(title: workout?.kind.title ?? "Session") {
             if let w = workout {
                 header(w)
                 if route.count >= 2 {
@@ -161,7 +161,7 @@ struct SessionReportScreen: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        LumaDetailScreen(title: "Race report", tone: .run) {
+        LumaDetailScreen(title: "Race report") {
             if let s = env.sessions.first(where: { $0.id == id }) {
                 SessionReportView(session: s)
                 if !s.isOfficialRace, let end = s.endedAt { MotionCard(start: s.startedAt, end: end) }
@@ -298,7 +298,7 @@ struct RaceReadinessScreen: View {
         let ready = RaceReadiness.assess(benchmarks: env.benchmarks, sessions: env.sessions, sex: env.profile.sex, personalBests: env.runPBs)
         let races = env.sessions.filter { $0.isOfficialRace }
         let sims = env.sessions.filter { $0.kind.isHyrox && !$0.isOfficialRace }
-        LumaDetailScreen(title: "HYROX", tone: .run) {
+        LumaDetailScreen(title: "HYROX") {
             Text("Which race are you ready for?").font(LumaFont.title(26)).foregroundStyle(Luma.frost)
             LumaNote("An indicative read from your own station benchmarks, simulations and running. It sharpens with every session you record in race mode.")
             ForEach(ready) { r in ReadinessCard(readiness: r) }
@@ -385,7 +385,7 @@ struct ReadinessCard: View {
     }
 
     var body: some View {
-        LumaCard(tint: readiness.verdict == .notYet ? nil : color.opacity(0.5)) {
+        LumaCard(tint: readiness.verdict == .notYet ? nil : Luma.sky.opacity(0.4)) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Text(readiness.format.title).font(LumaFont.heading(17)).foregroundStyle(Luma.frost)

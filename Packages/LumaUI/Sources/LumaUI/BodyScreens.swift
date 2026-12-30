@@ -12,12 +12,12 @@ struct BodyScreen: View {
 
     var body: some View {
         let weight = env.next.weight
-        LumaDetailScreen(title: "Weight and energy", tone: .fuel) {
+        LumaDetailScreen(title: "Weight and energy") {
             WeightHero(read: weight)
             Button { router.sheet = .weighIn } label: {
                 Label("Add a weigh-in", systemImage: "plus").frame(maxWidth: .infinity)
             }
-            .buttonStyle(LumaPrimaryButtonStyle(color: Luma.mint))
+            .buttonStyle(LumaPrimaryButtonStyle())
             if weight.points.count >= 2 { WeightChart(read: weight) }
 
             LumaSection(title: "What you really burn")
@@ -49,7 +49,7 @@ private struct WeightHero: View {
     let read: WeightRead
 
     var body: some View {
-        LumaCard(tint: Luma.mint.opacity(0.5)) {
+        LumaCard(tint: Luma.sky.opacity(0.4)) {
             VStack(alignment: .leading, spacing: 8) {
                 LumaLabel("Weight trend")
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -220,21 +220,21 @@ struct WeighInSheet: View {
     @State private var at = Date()
 
     var body: some View {
-        LumaSheet(title: "Weigh-in", tone: .fuel) {
+        LumaSheet(title: "Weigh-in") {
             KgStepper(title: "Weight, kg", kg: $kg)
             LumaField(title: "Or type it, e.g. 76.4", text: $typed, keyboard: .decimalPad)
                 .onChange(of: typed) { _, new in
                     if let v = Double(new.replacingOccurrences(of: ",", with: ".")), v >= 30, v <= 250 { kg = (v * 10).rounded() / 10 }
                 }
             DatePicker("When", selection: $at, in: ...Date(), displayedComponents: [.date, .hourAndMinute])
-                .font(LumaFont.body(15)).foregroundStyle(Luma.frost).tint(Luma.mint)
+                .font(LumaFont.body(15)).foregroundStyle(Luma.frost).tint(Luma.volt)
             LumaNote("On waking, after the toilet and before eating or drinking, is the reading that compares best from day to day.")
             Button("Save weigh-in") {
                 env.addWeight(kg, at: at)
                 LumaHaptics.success()
                 dismiss()
             }
-            .buttonStyle(LumaPrimaryButtonStyle(color: Luma.mint))
+            .buttonStyle(LumaPrimaryButtonStyle())
         }
         .presentationDetents([.medium, .large])
         .onAppear { kg = ((env.next.weight.latest?.kg ?? env.profile.weightKg) * 10).rounded() / 10 }
@@ -254,7 +254,7 @@ struct SweatTestSheet: View {
     }
 
     var body: some View {
-        LumaSheet(title: "Sweat test", tone: .fuel) {
+        LumaSheet(title: "Sweat test") {
             LumaNote("Weigh in the same kit, towelled dry, just before and just after one session. Count everything you drank in between.")
             KgStepper(title: "Before, kg", kg: $before)
             KgStepper(title: "After, kg", kg: $after)
@@ -285,7 +285,7 @@ struct SweatTestSheet: View {
                 LumaHaptics.success()
                 dismiss()
             }
-            .buttonStyle(LumaPrimaryButtonStyle(color: Luma.mint))
+            .buttonStyle(LumaPrimaryButtonStyle())
             .disabled(test.mlPerHour == nil)
             .opacity(test.mlPerHour == nil ? 0.5 : 1)
         }
@@ -309,8 +309,8 @@ struct BodyTeaser: View {
         let energy = env.next.energy
         Button { router.push(.body, from: "body") } label: {
             HStack(spacing: 14) {
-                Image(systemName: "scalemass.fill").font(.system(size: 16, weight: .semibold)).foregroundStyle(Luma.mint)
-                    .frame(width: 44, height: 44).background(Circle().fill(Luma.mint.opacity(0.13)))
+                Image(systemName: "scalemass.fill").font(.system(size: 16, weight: .semibold)).foregroundStyle(Luma.volt)
+                    .frame(width: 44, height: 44).background(Circle().fill(Luma.volt.opacity(0.13)))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(weight.current.map { String(format: "%.1f kg trend", $0) } ?? "Weight and real burn")
                         .font(LumaFont.heading(16)).foregroundStyle(Luma.frost)

@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// The sky behind every screen. It follows the clock: deep blue at night, violet and rose at dawn, a
-/// dark clear blue by day, plum and copper at dusk. It says what time it is and nothing about the
-/// athlete's figures. Every stop is dark enough for white text to stand on.
+/// The sky behind every screen. It follows the clock: indigo at night, violet at dawn and dusk, a dark
+/// clear blue by day. It never leaves blue and violet, so that every hour is the same app. It says what
+/// time it is and nothing about the athlete's figures. Every stop is dark enough for white text to
+/// stand on.
 public struct LumaSky: Equatable, Sendable {
     public struct RGB: Equatable, Sendable {
         public var r: Double, g: Double, b: Double
@@ -30,11 +31,11 @@ public struct LumaSky: Equatable, Sendable {
     private static let keys: [Key] = [
         Key(hour: 0, top: RGB(0x0A0E2C), middle: RGB(0x171A4C), low: RGB(0x2A2160), glow: RGB(0x8F9BFF), dark: 1),
         Key(hour: 4.5, top: RGB(0x0B1030), middle: RGB(0x1D1C50), low: RGB(0x3A2464), glow: RGB(0xA08FFF), dark: 1),
-        Key(hour: 6.5, top: RGB(0x191B4E), middle: RGB(0x4A2C68), low: RGB(0x824060), glow: RGB(0xFFA27A), dark: 0.35),
-        Key(hour: 9, top: RGB(0x0C2850), middle: RGB(0x17466F), low: RGB(0x2A5C78), glow: RGB(0xFFE2A8), dark: 0),
-        Key(hour: 14.5, top: RGB(0x0A2648), middle: RGB(0x114268), low: RGB(0x1D5C76), glow: RGB(0xE8F6FF), dark: 0),
-        Key(hour: 17, top: RGB(0x1C2250), middle: RGB(0x50305F), low: RGB(0x8A4640), glow: RGB(0xFFB066), dark: 0.1),
-        Key(hour: 19, top: RGB(0x1E1A4A), middle: RGB(0x4C2A5E), low: RGB(0x7A3A50), glow: RGB(0xFF8A6A), dark: 0.5),
+        Key(hour: 6.5, top: RGB(0x181D52), middle: RGB(0x33326F), low: RGB(0x5A4282), glow: RGB(0xFFC09A), dark: 0.35),
+        Key(hour: 9, top: RGB(0x0C2850), middle: RGB(0x17466F), low: RGB(0x215C80), glow: RGB(0x8FD0FF), dark: 0),
+        Key(hour: 14.5, top: RGB(0x0A2648), middle: RGB(0x114268), low: RGB(0x1D5C80), glow: RGB(0x8FD0FF), dark: 0),
+        Key(hour: 17, top: RGB(0x1A2454), middle: RGB(0x34366F), low: RGB(0x58407C), glow: RGB(0xFFC09A), dark: 0.1),
+        Key(hour: 19, top: RGB(0x171C4C), middle: RGB(0x2E2B66), low: RGB(0x4E3474), glow: RGB(0xC9A0FF), dark: 0.5),
         Key(hour: 21, top: RGB(0x0E1236), middle: RGB(0x211E56), low: RGB(0x3A2766), glow: RGB(0xA08FFF), dark: 1),
         Key(hour: 24, top: RGB(0x0A0E2C), middle: RGB(0x171A4C), low: RGB(0x2A2160), glow: RGB(0x8F9BFF), dark: 1),
     ]
@@ -65,13 +66,8 @@ public struct LumaSky: Equatable, Sendable {
 /// The sky drawn: three stops, the sun or the moon's light where it would stand, and stars at night.
 public struct LumaSkyView: View {
     var sky: LumaSky
-    /// A screen's own light, spilling in from the top.
-    var tint: Color?
-    var strength: Double
 
-    public init(sky: LumaSky, tint: Color? = nil, strength: Double = 1) {
-        self.sky = sky; self.tint = tint; self.strength = strength
-    }
+    public init(sky: LumaSky) { self.sky = sky }
 
     public var body: some View {
         GeometryReader { geo in
@@ -85,10 +81,6 @@ public struct LumaSkyView: View {
                                        .init(color: sky.low.color, location: 1)], startPoint: .top, endPoint: .bottom)
                 RadialGradient(colors: [sky.glow.color.opacity(sky.sun == nil ? 0.16 : 0.30), sky.glow.color.opacity(0.06), sky.glow.color.opacity(0)],
                                center: UnitPoint(x: x, y: y), startRadius: 0, endRadius: w * 0.95)
-                if let tint {
-                    RadialGradient(colors: [tint.opacity(0.24 * strength), tint.opacity(0)],
-                                   center: UnitPoint(x: 0.75, y: 0.02), startRadius: 0, endRadius: w * 1.05)
-                }
                 if sky.dark > 0.3 { stars(w, h).opacity((sky.dark - 0.3) / 0.7) }
             }
         }
@@ -107,6 +99,20 @@ public struct LumaSkyView: View {
                 ctx.fill(Path(ellipseIn: CGRect(x: p.x - r, y: p.y - r, width: r * 2, height: r * 2)),
                          with: .color(.white.opacity((0.18 + s * 0.5) * (1 - b * 0.7))))
             }
+        }
+    }
+}
+
+/// The day's blue, held still: what stands behind a widget, the Lock Screen card and a shared picture,
+/// so that they are the same app as the screens.
+public struct LumaDayField: View {
+    public init() {}
+
+    public var body: some View {
+        let sky = LumaSky(hour: 12)
+        ZStack {
+            LinearGradient(colors: [sky.top.color, sky.middle.color, sky.low.color], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [Color.white.opacity(0.06), Color.white.opacity(0)], startPoint: .top, endPoint: .center)
         }
     }
 }

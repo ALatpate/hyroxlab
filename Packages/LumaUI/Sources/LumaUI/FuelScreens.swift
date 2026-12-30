@@ -48,15 +48,15 @@ struct FuelScreen: View {
         let target = env.fuelTargets(on: active)
         let entries = env.fuelEntries(on: active)
         let food = entries.filter { $0.kind != .water && $0.kind != .supplement }
-        LumaTabScreen(title: "Fuel", subtitle: target.dayClass.title, tone: .fuel) {
+        LumaTabScreen(title: "Fuel", subtitle: target.dayClass.title) {
             LumaIconButton(symbol: "chart.bar.fill") { router.push(.fuelHistory) }
         } content: {
             DayStepper(day: Binding(get: { active }, set: { day = $0 }), earliest: LDate.adding(-365, to: env.today), today: env.today)
             EnergyHero(totals: totals, target: target)
             HStack(spacing: 8) {
-                LumaQuickAction(symbol: "camera.fill", title: "Photo", tint: Luma.mint) { router.sheet = .fuelAdd(.photo) }
-                LumaQuickAction(symbol: "square.and.pencil", title: "Type", tint: Luma.mint) { router.sheet = .fuelAdd(.meal) }
-                LumaQuickAction(symbol: "pills.fill", title: "Tablets", tint: Luma.mint) { router.sheet = .fuelAdd(.supplement) }
+                LumaQuickAction(symbol: "camera.fill", title: "Photo", tint: Luma.volt) { router.sheet = .fuelAdd(.photo) }
+                LumaQuickAction(symbol: "square.and.pencil", title: "Type", tint: Luma.volt) { router.sheet = .fuelAdd(.meal) }
+                LumaQuickAction(symbol: "pills.fill", title: "Tablets", tint: Luma.volt) { router.sheet = .fuelAdd(.supplement) }
             }
             WaterCard(totals: totals, target: target, day: active)
             SupplementChecklist(day: active)
@@ -89,7 +89,7 @@ struct FuelScreen: View {
             FuelMatchCard(day: active)
             FuelCuesCard(day: active)
             Button { router.push(.dose) } label: {
-                LumaRow(symbol: "clock.badge.questionmark", symbolColor: Luma.dusk, title: "How much and how late",
+                LumaRow(symbol: "clock.badge.questionmark", symbolColor: Luma.volt, title: "How much and how late",
                         subtitle: "Caffeine, alcohol, your last meal and bedtime against the morning after", chevron: true)
                     .background(LumaPanel(radius: 22))
             }
@@ -163,7 +163,7 @@ struct WaterCard: View {
                 LumaBar(value: totals.waterMl, total: target.waterMl, color: Luma.sky)
                 HStack(spacing: 8) {
                     ForEach([250.0, 330, 500, 750], id: \.self) { ml in
-                        LumaQuickAction(symbol: "plus", title: "\(LNum.int(ml))", tint: Luma.sky) {
+                        LumaQuickAction(symbol: "plus", title: "\(LNum.int(ml))", tint: Luma.volt) {
                             env.logWater(ml, at: stamp())
                             LumaHaptics.success()
                         }
@@ -225,12 +225,12 @@ struct SupplementChecklist: View {
                         .buttonStyle(.plain)
                     }
                     ForEach(extras) { e in
-                        LumaRow(symbol: "pills.fill", symbolColor: Luma.mint, title: e.title, subtitle: e.supplement?.text) {
+                        LumaRow(symbol: "pills.fill", symbolColor: Luma.volt, title: e.title, subtitle: e.supplement?.text) {
                             Button { env.delete(e) } label: { Image(systemName: "trash").font(.system(size: 13)).foregroundStyle(Luma.smoke) }.buttonStyle(.plain)
                         }
                     }
                     Button { router.push(.trials) } label: {
-                        LumaRow(symbol: "testtube.2", symbolColor: Luma.mint, title: "Supplement trials",
+                        LumaRow(symbol: "testtube.2", symbolColor: Luma.volt, title: "Supplement trials",
                                 subtitle: env.openTrial.map { "\($0.supplement) is on trial" } ?? "Find out whether one does anything for you", chevron: true)
                     }
                     .buttonStyle(.plain)
@@ -294,7 +294,7 @@ struct FuelEntryCard: View {
                         env.log(copy)
                         LumaHaptics.success()
                     } label: { Label("Log again now", systemImage: "arrow.clockwise").font(LumaFont.body(13.5, .semibold)) }
-                        .foregroundStyle(Luma.mint).buttonStyle(.plain)
+                        .foregroundStyle(Luma.volt).buttonStyle(.plain)
                 }
             }
         }
@@ -309,9 +309,9 @@ struct FuelEntryCard: View {
                 .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
         } else {
             Image(systemName: entry.kind == .drink ? "cup.and.saucer.fill" : (entry.kind == .snack ? "carrot.fill" : "fork.knife"))
-                .font(.system(size: 17, weight: .semibold)).foregroundStyle(Luma.mint)
+                .font(.system(size: 17, weight: .semibold)).foregroundStyle(Luma.volt)
                 .frame(width: 52, height: 52)
-                .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Luma.mint.opacity(0.13)))
+                .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Luma.volt.opacity(0.13)))
         }
     }
 
@@ -368,8 +368,8 @@ struct FuelAddSheet: View {
     @State private var addToStack = false
 
     var body: some View {
-        LumaSheet(title: tab == 0 ? "Log food" : (tab == 1 ? "Log supplements" : "Log water"), tone: .fuel) {
-            LumaSegmented(selection: $tab, options: [(0, "Food"), (1, "Tablets"), (2, "Water")], tint: Luma.mint)
+        LumaSheet(title: tab == 0 ? "Log food" : (tab == 1 ? "Log supplements" : "Log water")) {
+            LumaSegmented(selection: $tab, options: [(0, "Food"), (1, "Tablets"), (2, "Water")], tint: Luma.volt)
             if tab == 0 { foodTab } else if tab == 1 { supplementTab } else { waterTab }
         }
         .onAppear {
@@ -405,7 +405,7 @@ struct FuelAddSheet: View {
             } label: {
                 if busy { HStack(spacing: 10) { ProgressView().tint(Luma.ink); Text("Working it out") } } else { Label("Work out the numbers", systemImage: "sparkles") }
             }
-            .buttonStyle(LumaPrimaryButtonStyle(color: Luma.mint))
+            .buttonStyle(LumaPrimaryButtonStyle())
             .disabled(busy || (photos.isEmpty && text.trimmingCharacters(in: .whitespaces).isEmpty))
             if busy { ReadingRows(caption: photos.isEmpty ? "Working out the numbers" : "Reading your photo", rows: 3) }
             Button("Enter the numbers myself") {
@@ -434,7 +434,7 @@ struct FuelAddSheet: View {
                         LumaHaptics.success()
                         dismiss()
                     } label: {
-                        LumaRow(symbol: "arrow.clockwise", symbolColor: Luma.mint, title: e.title,
+                        LumaRow(symbol: "arrow.clockwise", symbolColor: Luma.volt, title: e.title,
                                 subtitle: "\(LNum.int(e.kcal.rounded())) kcal · \(LNum.int(e.proteinG.rounded())) g protein")
                     }
                     .buttonStyle(.plain)
@@ -466,7 +466,7 @@ struct FuelAddSheet: View {
             FlowLayout(spacing: 8) {
                 ForEach(stack) { s in
                     let taken = env.supplementTaken(s, on: env.today) != nil
-                    LumaChip(title: "\(s.dose.name) · \(s.dose.text)", symbol: taken ? "checkmark" : nil, isOn: taken, tint: Luma.mint) {
+                    LumaChip(title: "\(s.dose.name) · \(s.dose.text)", symbol: taken ? "checkmark" : nil, isOn: taken, tint: Luma.volt) {
                         if let t = env.supplementTaken(s, on: env.today) { env.delete(t) } else { env.logSupplement(s.dose) }
                     }
                 }
@@ -483,7 +483,7 @@ struct FuelAddSheet: View {
             } label: {
                 if busy { HStack(spacing: 10) { ProgressView().tint(Luma.ink); Text("Reading") } } else { Label("Read it", systemImage: "sparkles") }
             }
-            .buttonStyle(LumaPrimaryButtonStyle(color: Luma.mint))
+            .buttonStyle(LumaPrimaryButtonStyle())
             .disabled(busy || (photos.isEmpty && text.trimmingCharacters(in: .whitespaces).isEmpty))
             if busy { ReadingRows(caption: "Reading the label", rows: 2) }
             if !env.coach.hasKey {
@@ -492,7 +492,7 @@ struct FuelAddSheet: View {
         } else {
             LumaGroup {
                 ForEach(Array(doses.enumerated()), id: \.offset) { i, d in
-                    LumaRow(symbol: "pills.fill", symbolColor: Luma.mint, title: d.name, subtitle: d.text) {
+                    LumaRow(symbol: "pills.fill", symbolColor: Luma.volt, title: d.name, subtitle: d.text) {
                         Button { if doses.indices.contains(i) { doses.remove(at: i) } } label: {
                             Image(systemName: "xmark").font(.system(size: 12, weight: .bold)).foregroundStyle(Luma.smoke)
                                 .frame(width: 34, height: 34).contentShape(Rectangle())
@@ -510,7 +510,7 @@ struct FuelAddSheet: View {
                 LumaHaptics.success()
                 dismiss()
             }
-            .buttonStyle(LumaPrimaryButtonStyle(color: Luma.mint))
+            .buttonStyle(LumaPrimaryButtonStyle())
         }
     }
 
@@ -602,10 +602,10 @@ struct FuelReview: View {
             }
             Button {
                 entry.items.append(FuelItem(name: "Item"))
-            } label: { Label("Add an item", systemImage: "plus").font(LumaFont.body(14, .semibold)).foregroundStyle(Luma.mint) }
+            } label: { Label("Add an item", systemImage: "plus").font(LumaFont.body(14, .semibold)).foregroundStyle(Luma.volt) }
             .buttonStyle(.plain)
             if !entry.note.isEmpty { LumaNote(entry.note) }
-            Button("Save to log", action: onSave).buttonStyle(LumaPrimaryButtonStyle(color: Luma.mint)).disabled(entry.items.isEmpty)
+            Button("Save to log", action: onSave).buttonStyle(LumaPrimaryButtonStyle()).disabled(entry.items.isEmpty)
             Button("Back", action: onBack).buttonStyle(LumaSecondaryButtonStyle())
         }
     }
@@ -651,7 +651,7 @@ struct SupplementsScreen: View {
     private let units = ["mg", "g", "mcg", "IU", "ml", "capsule", "tablet", "softgel", "scoop"]
 
     var body: some View {
-        LumaDetailScreen(title: "Supplements", tone: .fuel) {
+        LumaDetailScreen(title: "Supplements") {
             Text("Your stack").font(LumaFont.title(26)).foregroundStyle(Luma.frost)
             if env.supplements.isEmpty {
                 LumaNote("Nothing here yet. Add what you take regularly below, or log from a photo and choose “add to my stack”.")
@@ -692,7 +692,7 @@ struct SupplementsScreen: View {
                 name = ""
                 LumaHaptics.success()
             }
-            .buttonStyle(LumaPrimaryButtonStyle(color: Luma.mint))
+            .buttonStyle(LumaPrimaryButtonStyle())
             .disabled(name.trimmingCharacters(in: .whitespaces).count < 2 || amount <= 0)
             Button { router.sheet = .fuelAdd(.supplement) } label: { Label("Add from a photo of the label", systemImage: "camera.fill").frame(maxWidth: .infinity) }
                 .buttonStyle(LumaSecondaryButtonStyle())
@@ -718,8 +718,8 @@ struct FuelHistoryScreen: View {
         let totals = keys.map { env.fuelTotals(on: $0) }
         let logged = totals.filter { $0.entries > 0 }
         let target = env.fuelTargets(on: env.today)
-        LumaDetailScreen(title: "Fuel history", tone: .fuel) {
-            LumaSegmented(selection: $range, options: [(7, "1W"), (14, "2W"), (30, "1M")], tint: Luma.mint)
+        LumaDetailScreen(title: "Fuel history") {
+            LumaSegmented(selection: $range, options: [(7, "1W"), (14, "2W"), (30, "1M")], tint: Luma.volt)
             StatGrid {
                 StatCell(label: "Average energy", value: LStat.mean(logged.map { $0.kcal }).map { LFormat.grouped($0) } ?? "–", unit: "kcal", note: "On days with a log")
                 StatCell(label: "Average protein", value: LStat.mean(logged.map { $0.proteinG }).map { String(format: "%.0f", $0) } ?? "–", unit: "g",
@@ -758,11 +758,11 @@ struct CheckInSheet: View {
     @State private var note = ""
 
     var body: some View {
-        LumaSheet(title: "How was \(LumaText.dayTitle(day, today: env.today).lowercased())?", tone: .hrv) {
+        LumaSheet(title: "How was \(LumaText.dayTitle(day, today: env.today).lowercased())?") {
             LumaNote("Tick what applied. After a couple of weeks Luma can show what each one does to your next morning.")
             FlowLayout(spacing: 8) {
                 ForEach(CheckInTag.allCases) { tag in
-                    LumaChip(title: tag.title, symbol: tag.symbol, isOn: tags.contains(tag), tint: Luma.aqua) {
+                    LumaChip(title: tag.title, symbol: tag.symbol, isOn: tags.contains(tag), tint: Luma.volt) {
                         if tags.contains(tag) { tags.remove(tag) } else { tags.insert(tag) }
                     }
                 }
@@ -796,7 +796,7 @@ struct CheckInSheet: View {
                             Text(labels[i - 1]).font(LumaFont.label(8.5)).foregroundStyle(value.wrappedValue == i ? Luma.ink : Luma.smoke).lineLimit(1).minimumScaleFactor(0.7)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 9)
-                        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(value.wrappedValue == i ? Luma.aqua : Color.white.opacity(0.06)))
+                        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(value.wrappedValue == i ? Luma.volt : Color.white.opacity(0.06)))
                     }
                     .buttonStyle(.plain)
                 }

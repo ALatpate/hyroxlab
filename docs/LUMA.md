@@ -179,8 +179,13 @@ bridge implements them:
   Reduce Motion, so the change simply happens. A heart only beats at a rate that is being read
   (`BeatingHeart`); with no live reading it is still.
 - **The sky is the clock's.** Every screen stands on `LumaSky`, which is drawn from the time of day and
-  from nothing else: it never says how the athlete is. Panes over it are dark glass (`LumaPanel`). Volt
-  is the ball of light: starting a session, and a high recovery.
+  from nothing else: it never says how the athlete is. It stays within blue and violet at every hour,
+  and no screen adds a colour of its own to it. Widgets, the Lock Screen card and shared pictures stand
+  on the midday sky, held still (`LumaDayField`).
+- **One colour to press.** Volt is what can be pressed or is switched on, a session, and a high recovery.
+  The other accents belong to figures (sleep is violet, heart is coral, water is blue) and never to a
+  button, a chosen tab or a menu's icon. Panes over the sky are dark glass (`LumaPanel`), lit in sky blue
+  where one stands out; only amber and coral tint a pane otherwise, and they mean something needs a look.
 - **A solid is made of recorded figures.** The ring on Today (`DayRing`) and the Lab's six solids
   (`LabSolids`) are built from the figures the words beside them give, and a gap in the record is a gap
   or a hole in the solid. The shapes are plain numbers (`LMesh`, tested on Linux); `LumaStage` shows

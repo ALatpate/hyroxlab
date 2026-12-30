@@ -70,7 +70,7 @@ struct RaceEntrySheet: View {
     @State private var ready = false
 
     var body: some View {
-        LumaSheet(title: editing == nil ? "Add a race" : "Correct the race", tone: .run) {
+        LumaSheet(title: editing == nil ? "Add a race" : "Correct the race") {
             if editing == nil { reading }
 
             LumaField(title: "Race name, e.g. HYROX Dublin", text: $entry.event)
@@ -164,7 +164,7 @@ struct RaceEntrySheet: View {
     private var checks: some View {
         let problems = entry.problems
         if problems.isEmpty, let total = entry.total, let roxzone = entry.roxzone, let splits = entry.splitsS {
-            LumaCard(tint: Luma.volt.opacity(0.5)) {
+            LumaCard(tint: Luma.sky.opacity(0.4)) {
                 VStack(alignment: .leading, spacing: 6) {
                     LumaLabel("It adds up")
                     Text(LumaText.duration(total)).font(LumaFont.numeral(44, .heavy)).foregroundStyle(Luma.frost)
@@ -241,7 +241,7 @@ struct RaceCompareCard: View {
 
     var body: some View {
         let c = comparison
-        LumaCard(tint: (c.deltaS <= 0 ? Luma.volt : Luma.amber).opacity(0.45)) {
+        LumaCard(tint: Luma.sky.opacity(0.4)) {
             VStack(alignment: .leading, spacing: 12) {
                 LumaLabel("Against \(c.thenEvent ?? "last time") · \(c.thenAt.formatted(date: .abbreviated, time: .omitted))")
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -331,7 +331,7 @@ struct RaceShareCard: View {
         }
         .padding(24)
         .frame(width: 360, height: 520, alignment: .topLeading)
-        .background(Luma.night)
+        .background(LumaDayField())
         .environment(\.colorScheme, .dark)
     }
 

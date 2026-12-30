@@ -11,21 +11,6 @@ public enum LumaWidgetFamily: Sendable {
 
 // MARK: - Shared pieces
 
-/// The night field behind Home Screen widgets, with one light spilling in from a corner.
-public struct GlanceBackdrop: View {
-    var tint: Color
-
-    public init(tint: Color = Luma.volt) { self.tint = tint }
-
-    public var body: some View {
-        ZStack {
-            Luma.night
-            RadialGradient(colors: [tint.opacity(0.22), tint.opacity(0)], center: UnitPoint(x: 0.1, y: 0.0), startRadius: 0, endRadius: 230)
-            LinearGradient(colors: [Color.white.opacity(0.05), Color.white.opacity(0)], startPoint: .top, endPoint: .center)
-        }
-    }
-}
-
 /// The recovery ring with its number: the Lumen, drawn still for a widget.
 struct GlanceLumen: View {
     let score: Int?

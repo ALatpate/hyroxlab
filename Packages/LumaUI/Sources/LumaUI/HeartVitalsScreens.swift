@@ -15,7 +15,7 @@ struct HeartScreen: View {
         let zones = env.profile.zones()
         // Laid on the clock from the start of the day, so time with no readings shows as a break.
         let grid = TimeGrid(day, from: LDate.startOfDay(a.today)?.timeIntervalSince1970 ?? (day.first?.t ?? 0), step: 300)
-        LumaDetailScreen(title: "Heart", tone: .heart) {
+        LumaDetailScreen(title: "Heart") {
             LiveHeartHero(strap: live.strap, zones: zones, maxHR: env.profile.resolvedMaxHR())
             if day.count > 6 {
                 LumaCard {
@@ -172,7 +172,7 @@ struct VitalsScreen: View {
     var body: some View {
         let a = env.analysis
         let night = a.lastNight
-        LumaDetailScreen(title: "Vitals", tone: .stress) {
+        LumaDetailScreen(title: "Vitals") {
             if let n = night, n.day != a.today {
                 LumaPill(text: "Latest night: \(LumaText.dayTitle(n.day, today: a.today).lowercased())", color: Luma.amber, symbol: "clock")
             }
@@ -250,7 +250,7 @@ struct StressScreen: View {
     var body: some View {
         let a = env.analysis
         let history = dailyHistory()
-        LumaDetailScreen(title: "Stress", tone: .stress) {
+        LumaDetailScreen(title: "Stress") {
             if let s = stress, let mean = s.mean {
                 HStack(alignment: .center, spacing: 16) {
                     VStack(alignment: .leading, spacing: 4) {

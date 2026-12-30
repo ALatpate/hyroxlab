@@ -141,7 +141,7 @@ struct LumaHoldingScreen: View {
 
     var body: some View {
         ZStack {
-            LumaBackdrop(tone: .neutral, strength: 0.7)
+            LumaBackdrop()
             VStack(spacing: 14) {
                 Image(systemName: stuck ? "exclamationmark.triangle" : "lock.open")
                     .font(.system(size: 26, weight: .medium))

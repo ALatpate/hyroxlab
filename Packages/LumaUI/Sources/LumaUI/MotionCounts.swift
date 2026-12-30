@@ -180,7 +180,7 @@ struct MotionReadScreen: View {
 
     var body: some View {
         let read = env.motionRead(id)
-        LumaDetailScreen(title: "Counted from motion", tone: .run) {
+        LumaDetailScreen(title: "Counted from motion") {
             LumaCard(tint: Luma.amber.opacity(0.5)) {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {

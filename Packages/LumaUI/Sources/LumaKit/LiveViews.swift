@@ -125,7 +125,7 @@ public struct LumaLiveCard: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 14)
-        .background(LumaLiveBackdrop(color: state.isLive ? state.zoneColor : Luma.smoke))
+        .background(LumaDayField())
     }
 
     private var sessionDetail: String {
@@ -167,21 +167,6 @@ struct LiveStat: View {
             }
         }
         .fixedSize()
-    }
-}
-
-/// The card's own night field: the zone's colour glowing in from the heart-rate side.
-public struct LumaLiveBackdrop: View {
-    var color: Color
-
-    public init(color: Color) { self.color = color }
-
-    public var body: some View {
-        ZStack {
-            Luma.night
-            RadialGradient(colors: [color.opacity(0.30), color.opacity(0)], center: UnitPoint(x: 0.0, y: 0.1), startRadius: 0, endRadius: 210)
-            LinearGradient(colors: [Color.white.opacity(0.06), Color.white.opacity(0)], startPoint: .top, endPoint: .center)
-        }
     }
 }
 
@@ -292,6 +277,6 @@ public struct LumaSyncCard: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 14)
-        .background(LumaLiveBackdrop(color: failed ? Luma.coral : Luma.volt))
+        .background(LumaDayField())
     }
 }

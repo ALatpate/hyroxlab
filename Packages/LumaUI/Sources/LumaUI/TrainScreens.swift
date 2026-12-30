@@ -20,7 +20,7 @@ struct TrainScreen: View {
         let days = env.scheduleDays(keys)
         let current = days.first { $0.day == day } ?? env.scheduleDays([day])[0]
         let onCalendar = router.trainView == .calendar
-        LumaTabScreen(title: "Train", subtitle: onCalendar ? weekTitle(keys) : "Progress", tone: .run) {
+        LumaTabScreen(title: "Train", subtitle: onCalendar ? weekTitle(keys) : "Progress") {
             HStack(spacing: 8) {
                 LumaIconButton(symbol: "photo.on.rectangle.angled") { router.sheet = .workoutPhotos(min(day, env.today)) }
                     .accessibilityLabel("Add workouts from photos")
@@ -47,7 +47,7 @@ struct TrainScreen: View {
         DayAgenda(day: current)
         WeekSummary(days: days)
         if env.routine.isEmpty && env.planned.filter({ $0.status != .removed }).isEmpty {
-            LumaCard(tint: Luma.volt.opacity(0.5)) {
+            LumaCard(tint: Luma.sky.opacity(0.4)) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Set up your week").font(LumaFont.title(22)).foregroundStyle(Luma.frost)
                     LumaNote("Tell Luma which classes and sessions repeat every week. They appear on the calendar automatically, and everything you record is matched against them.")
@@ -108,7 +108,7 @@ private struct SuggestedSessionCard: View {
     var body: some View {
         let plan = env.likelyPlan(for: stretch)
         let sport = picked ?? plan.map { SessionSuggestions.sport(for: $0.kind) } ?? "Conditioning"
-        LumaCard(tint: Luma.volt.opacity(0.5)) {
+        LumaCard(tint: Luma.sky.opacity(0.4)) {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     LumaLabel(more > 0 ? "Looks like a session · \(more) more after this" : "Looks like a session", color: Luma.volt)
@@ -252,7 +252,7 @@ struct PlannedCard: View {
 
     var body: some View {
         let skipped = session.status == .skipped
-        LumaCard(tint: done ? Luma.volt.opacity(0.35) : nil) {
+        LumaCard(tint: done ? Luma.sky.opacity(0.4) : nil) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: done ? "checkmark" : session.kind.sport.symbol)
@@ -335,7 +335,7 @@ struct PlanEditSheet: View {
     @State private var time = Date()
 
     var body: some View {
-        LumaSheet(title: session == nil ? "Add a session" : "Edit session", tone: .run) {
+        LumaSheet(title: session == nil ? "Add a session" : "Edit session") {
             FlowLayout(spacing: 8) {
                 ForEach(SessionKind.allCases) { k in
                     LumaChip(title: k.title, symbol: k.sport.symbol, isOn: draft.kind == k) {
@@ -437,7 +437,7 @@ struct RoutineSheet: View {
     }
 
     var body: some View {
-        LumaSheet(title: "Weekly routine", tone: .run) {
+        LumaSheet(title: "Weekly routine") {
             LumaNote("Sessions that happen every week, such as your coached classes. Luma keeps four weeks of them on the calendar and ticks them off as you record sessions.")
             if slots.isEmpty {
                 LumaCard { Text("No standing sessions yet.").font(LumaFont.body(14)).foregroundStyle(Luma.mist) }
@@ -508,7 +508,7 @@ struct HistoryScreen: View {
         let kinds = Array(Set(env.workouts.map { $0.kind })).sorted { $0.title < $1.title }
         let list = env.workouts.filter { filter == nil || $0.kind == filter }
         let months = Dictionary(grouping: list, by: { String($0.day.prefix(7)) }).sorted { $0.key > $1.key }
-        LumaDetailScreen(title: "Sessions", tone: .run) {
+        LumaDetailScreen(title: "Sessions") {
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     LumaChip(title: "All", isOn: filter == nil) { filter = nil }
@@ -601,7 +601,7 @@ struct ManualWorkoutSheet: View {
     private let sports = ["Conditioning", "Strength", "HYROX", "Running", "Cycling", "Rowing", "Swimming", "Walking", "Mobility"]
 
     var body: some View {
-        LumaSheet(title: "Log a session", tone: .run) {
+        LumaSheet(title: "Log a session") {
             LumaNote("Set when it started and how long it ran. If you were wearing the strap, Luma reads the heart rate, zones and strain for that time from what it recorded; type an average only for a session without it.")
             FlowLayout(spacing: 8) {
                 ForEach(sports, id: \.self) { s in

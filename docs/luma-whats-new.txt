@@ -1,3 +1,9 @@
+One look throughout, and a smaller Plum.
+Every screen now stands on the same blue sky, violet at the ends of the day. Buttons, chosen tabs and
+menu icons are all lime. Cards are the same blue glass, and only a warning is amber or red. Widgets and
+the Lock Screen card match the app. Plum is 60% smaller and covers less of the page.
+
+The build before this one:
 A new Luma: a new look, a Lab, 3D you can turn, and Plum.
 The app now has a sky behind it that follows the time of day, a new typeface, and dark glass panes in
 place of the black cards.

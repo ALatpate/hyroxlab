@@ -181,7 +181,7 @@ private struct CoachBody: View {
 
     var body: some View {
         ZStack {
-            LumaBackdrop(tone: .hrv)
+            LumaBackdrop()
             VStack(spacing: 0) {
                 header
                 ScrollViewReader { proxy in
@@ -250,9 +250,9 @@ private struct CoachBody: View {
     }
 
     private var setupCard: some View {
-        LumaCard(tint: Luma.aqua.opacity(0.6)) {
+        LumaCard(tint: Luma.sky.opacity(0.4)) {
             VStack(alignment: .leading, spacing: 12) {
-                Image(systemName: "sparkles").font(.system(size: 22, weight: .semibold)).foregroundStyle(Luma.aqua)
+                Image(systemName: "sparkles").font(.system(size: 22, weight: .semibold)).foregroundStyle(Luma.volt)
                 Text("A coach that knows your numbers").font(LumaFont.title(22)).foregroundStyle(Luma.frost)
                 LumaNote("Connect your own Anthropic API key and the coach can read your recovery, sleep, training and food log, plan your week, and log meals and supplements from a photo or a sentence. Your key stays in this phone's keychain; requests go straight from the phone to Anthropic.")
                 Button("Connect your key") { router.sheet = .coachSetup }.buttonStyle(LumaPrimaryButtonStyle())
@@ -271,7 +271,7 @@ private struct CoachBody: View {
                     HStack {
                         Text(s).font(LumaFont.body(15, .medium)).foregroundStyle(Luma.frost).multilineTextAlignment(.leading)
                         Spacer(minLength: 8)
-                        Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .bold)).foregroundStyle(Luma.aqua)
+                        Image(systemName: "arrow.up.right").font(.system(size: 12, weight: .bold)).foregroundStyle(Luma.volt)
                     }
                     .padding(.vertical, 14)
                     .padding(.horizontal, 16)
@@ -383,7 +383,7 @@ struct CoachMessageView: View {
                 }
                 if let activity {
                     HStack(spacing: 8) {
-                        ProgressView().controlSize(.small).tint(Luma.aqua)
+                        ProgressView().controlSize(.small).tint(Luma.volt)
                         Text(activity).font(LumaFont.body(13.5, .medium)).foregroundStyle(Luma.mist)
                     }
                 }
@@ -577,12 +577,12 @@ struct MarkdownText: View {
                     Text(inline(s)).font(LumaFont.heading(16)).foregroundStyle(color).padding(.top, 4).fixedSize(horizontal: false, vertical: true)
                 case .bullet(_, let s):
                     HStack(alignment: .firstTextBaseline, spacing: 9) {
-                        Circle().fill(Luma.aqua).frame(width: 5, height: 5).offset(y: -2)
+                        Circle().fill(Luma.volt).frame(width: 5, height: 5).offset(y: -2)
                         Text(inline(s)).font(LumaFont.body(15.5)).foregroundStyle(color).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
                     }
                 case .numbered(_, let n, let s):
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(n).font(LumaFont.numeral(16, .bold)).foregroundStyle(Luma.aqua).frame(minWidth: 16, alignment: .trailing)
+                        Text(n).font(LumaFont.numeral(16, .bold)).foregroundStyle(Luma.volt).frame(minWidth: 16, alignment: .trailing)
                         Text(inline(s)).font(LumaFont.body(15.5)).foregroundStyle(color).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -608,7 +608,7 @@ private struct CoachSetupBody: View {
     @State private var error: String?
 
     var body: some View {
-        LumaSheet(title: "Coach settings", tone: .hrv) {
+        LumaSheet(title: "Coach settings") {
             if coach.hasKey {
                 LumaGroup {
                     LumaRow(symbol: "checkmark.seal.fill", symbolColor: Luma.mint, title: "Connected to Anthropic",
@@ -677,7 +677,7 @@ private struct CoachSetupBody: View {
                 LumaSection(title: "What the coach remembers")
                 LumaGroup {
                     ForEach(coach.notes, id: \.self) { note in
-                        LumaRow(symbol: "bookmark.fill", symbolColor: Luma.aqua, title: note) {
+                        LumaRow(symbol: "bookmark.fill", symbolColor: Luma.volt, title: note) {
                             Button { coach.forget(note) } label: { Image(systemName: "trash").foregroundStyle(Luma.smoke) }.buttonStyle(.plain)
                         }
                     }

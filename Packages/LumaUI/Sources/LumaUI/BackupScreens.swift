@@ -17,7 +17,7 @@ struct BackupsScreen: View {
     private var others: [VaultBackup] { sets.filter { $0.kind != .day } }
 
     var body: some View {
-        LumaDetailScreen(title: "Copies of your records", tone: .neutral) {
+        LumaDetailScreen(title: "Copies of your records") {
             LumaNote("Whenever something you log is saved, Luma keeps a copy for that day, for two weeks. Going back to a day puts everything you have logged back as it stood at the end of that day. What you have now is kept first, so you can undo it.")
             if let outcome {
                 HStack(alignment: .top, spacing: 10) {
@@ -26,7 +26,7 @@ struct BackupsScreen: View {
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(LumaPanel(tint: Luma.volt, radius: 18))
+                .background(LumaPanel(tint: Luma.sky.opacity(0.4), radius: 18))
             }
             if days.isEmpty && others.isEmpty {
                 LumaEmpty(symbol: "clock.arrow.circlepath", title: "No earlier day yet",

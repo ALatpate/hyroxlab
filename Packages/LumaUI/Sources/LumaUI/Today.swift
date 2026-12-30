@@ -224,7 +224,7 @@ struct SuggestedSessionPrompt: View {
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(LumaPanel(tint: Luma.volt.opacity(0.4), radius: 20))
+                .background(LumaPanel(tint: Luma.sky.opacity(0.4), radius: 20))
             }
             .buttonStyle(.plain)
         }
@@ -525,9 +525,9 @@ struct FuelGlance: View {
                         macro("Water", totals.waterMl / 1000, target.waterMl / 1000, Luma.sky, decimals: 1, unit: "L")
                     }
                     HStack(spacing: 8) {
-                        LumaQuickAction(symbol: "camera.fill", title: "Photo", tint: Luma.mint) { router.sheet = .fuelAdd(.photo) }
-                        LumaQuickAction(symbol: "square.and.pencil", title: "Type", tint: Luma.mint) { router.sheet = .fuelAdd(.meal) }
-                        LumaQuickAction(symbol: "drop.fill", title: "250 ml", tint: Luma.sky) { env.logWater(250); LumaHaptics.success() }
+                        LumaQuickAction(symbol: "camera.fill", title: "Photo", tint: Luma.volt) { router.sheet = .fuelAdd(.photo) }
+                        LumaQuickAction(symbol: "square.and.pencil", title: "Type", tint: Luma.volt) { router.sheet = .fuelAdd(.meal) }
+                        LumaQuickAction(symbol: "drop.fill", title: "250 ml", tint: Luma.volt) { env.logWater(250); LumaHaptics.success() }
                     }
                 }
             }
@@ -597,10 +597,10 @@ private struct CoachBriefBody: View {
     var body: some View {
         Group {
             if enabled, let brief = coach.brief, coach.briefDay == env.today {
-                LumaCard(tint: Luma.aqua.opacity(0.5)) {
+                LumaCard(tint: Luma.sky.opacity(0.4)) {
                     VStack(alignment: .leading, spacing: 10) {
                         HStack(spacing: 6) {
-                            Image(systemName: "sparkles").font(.system(size: 12, weight: .bold)).foregroundStyle(Luma.aqua)
+                            Image(systemName: "sparkles").font(.system(size: 12, weight: .bold)).foregroundStyle(Luma.volt)
                             LumaLabel("Coach's read of today")
                             Spacer()
                             Button {
@@ -613,13 +613,13 @@ private struct CoachBriefBody: View {
                         }
                         Text(brief).font(LumaFont.body(15)).foregroundStyle(Luma.frost).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
                         Button("Talk it through") { router.tab = .coach }
-                            .font(LumaFont.body(14, .semibold)).foregroundStyle(Luma.aqua).buttonStyle(.plain)
+                            .font(LumaFont.body(14, .semibold)).foregroundStyle(Luma.volt).buttonStyle(.plain)
                     }
                 }
             } else if enabled, coach.briefLoading {
                 LumaCard {
                     HStack(spacing: 10) {
-                        ProgressView().controlSize(.small).tint(Luma.aqua)
+                        ProgressView().controlSize(.small).tint(Luma.volt)
                         Text("Writing this morning's read").font(LumaFont.body(14)).foregroundStyle(Luma.mist)
                     }
                 }

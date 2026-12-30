@@ -241,7 +241,7 @@ struct DataCheckScreen: View {
         let hours = RecordCheck.hourly(env.record, endingAt: asOf, hours: 24)
         let holes = RecordCheck.gaps(env.record, from: asOf - 24 * 3600, to: asOf, minimum: RecordCheck.listedHoleSeconds)
         let recorded: Double = hours.reduce(0.0) { $0 + $1.seconds }
-        LumaDetailScreen(title: "Data check", tone: .neutral) {
+        LumaDetailScreen(title: "Data check") {
             DataNoticeCard(linksToRecord: false)
 
             LumaSection(title: "Heart rate reaching the phone")
@@ -292,7 +292,7 @@ struct DataCheckScreen: View {
                     ForEach(shown.filter { $0.section == section }) { f in fact(f.label, f.value) }
                     if section == "Your records" {
                         Button { router.push(.backups) } label: {
-                            LumaRow(symbol: "clock.arrow.circlepath", symbolColor: Luma.sky, title: "Copies of your records", chevron: true)
+                            LumaRow(symbol: "clock.arrow.circlepath", symbolColor: Luma.volt, title: "Copies of your records", chevron: true)
                         }
                         .buttonStyle(.plain)
                     }

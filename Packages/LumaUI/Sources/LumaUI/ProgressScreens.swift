@@ -43,7 +43,7 @@ private struct ProgressEmpty: View {
     @EnvironmentObject private var router: LumaRouter
 
     var body: some View {
-        LumaCard(tint: Luma.volt.opacity(0.5)) {
+        LumaCard(tint: Luma.sky.opacity(0.4)) {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Nothing logged yet").font(LumaFont.title(22)).foregroundStyle(Luma.frost)
                 LumaNote("Progress is built from what you did in each session: the movements, the sets and the loads. Add your sessions from photos of the board or your tracking app, or log a strength session set by set.")

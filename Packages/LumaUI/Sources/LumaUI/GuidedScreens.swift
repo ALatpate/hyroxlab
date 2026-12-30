@@ -42,7 +42,7 @@ struct GuidedSetupSheet: View {
     ], note: "Scale the wall ball to 4 kg if needed")
 
     var body: some View {
-        LumaSheet(title: workout == nil ? "Lead me through a workout" : "Check and start", tone: .run) {
+        LumaSheet(title: workout == nil ? "Lead me through a workout" : "Check and start") {
             if workout != nil { review } else { pick }
         }
         .onAppear {
@@ -82,7 +82,7 @@ struct GuidedSetupSheet: View {
             LumaGroup {
                 ForEach(env.guided) { saved in
                     Button { workout = saved } label: {
-                        LumaRow(symbol: "list.bullet.rectangle.portrait.fill", symbolColor: Luma.aqua, title: saved.title, subtitle: saved.summary, chevron: true)
+                        LumaRow(symbol: "list.bullet.rectangle.portrait.fill", symbolColor: Luma.volt, title: saved.title, subtitle: saved.summary, chevron: true)
                     }
                     .buttonStyle(.plain)
                 }
@@ -407,7 +407,7 @@ private struct GuidedLiveBody: View {
 
     var body: some View {
         ZStack {
-            LumaBackdrop(tone: c.current?.isRest == true ? .sleep : .run, strength: 1.2)
+            LumaBackdrop()
             if c.ended {
                 summary
             } else if !c.started {

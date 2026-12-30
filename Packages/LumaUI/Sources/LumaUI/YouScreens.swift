@@ -12,7 +12,7 @@ struct YouSheet: View {
 
     var body: some View {
         let p = env.profile
-        LumaSheet(title: p.name.isEmpty ? "You" : p.name, tone: .recovery) {
+        LumaSheet(title: p.name.isEmpty ? "You" : p.name) {
             HStack(spacing: 0) {
                 fact("\(p.age())", "years")
                 fact(String(format: "%.0f", p.weightKg), "kg")
@@ -21,12 +21,12 @@ struct YouSheet: View {
             }
             .padding(.vertical, 14).background(LumaPanel(radius: 20))
             LumaGroup {
-                row("person.fill", Luma.frost, "Profile", "Body, heart-rate zones, race goal", .profile)
+                row("person.fill", Luma.volt, "Profile", "Body, heart-rate zones, race goal", .profile)
                 row("dot.radiowaves.left.and.right", live.strap.connected ? Luma.volt : Luma.amber, "Strap", live.strap.name.map { "\($0) · \(live.strap.statusText)" } ?? live.strap.statusText, .devices)
-                row("calendar.badge.checkmark", Luma.aqua, "Weekly review", "The week written up, and the ones before", .reviews)
-                row("bell.fill", Luma.amber, "Reminders", "Worked out from your own numbers", .reminders)
-                row("gearshape.fill", Luma.frost, "Settings", "Cues, Lock Screen, data", .settings)
-                row("info.circle.fill", Luma.frost, "About Luma", "Privacy, licences, what the numbers mean", .about)
+                row("calendar.badge.checkmark", Luma.volt, "Weekly review", "The week written up, and the ones before", .reviews)
+                row("bell.fill", Luma.volt, "Reminders", "Worked out from your own numbers", .reminders)
+                row("gearshape.fill", Luma.volt, "Settings", "Cues, Lock Screen, data", .settings)
+                row("info.circle.fill", Luma.volt, "About Luma", "Privacy, licences, what the numbers mean", .about)
             }
             Button {
                 dismiss()
@@ -63,7 +63,7 @@ struct ProfileScreen: View {
     @State private var raceDate = Date().addingTimeInterval(60 * 86_400)
 
     var body: some View {
-        LumaDetailScreen(title: "Profile", tone: .recovery) {
+        LumaDetailScreen(title: "Profile") {
             ProfileFields()
             LumaSection(title: "Heart rate")
             optionalNumber("Maximum heart rate", "Leave off to use the age estimate (\(LNum.int((208 - 0.7 * Double(env.profile.age())).rounded())) bpm). Set it if you have seen higher in an all-out effort.",
@@ -249,8 +249,8 @@ struct DevicesScreen: View {
 
     var body: some View {
         let s = live.strap
-        LumaDetailScreen(title: "Strap", tone: .recovery) {
-            LumaCard(tint: s.connected ? Luma.volt.opacity(0.4) : nil) {
+        LumaDetailScreen(title: "Strap") {
+            LumaCard(tint: s.connected ? Luma.sky.opacity(0.4) : nil) {
                 VStack(alignment: .leading, spacing: 14) {
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 4) {
@@ -404,7 +404,7 @@ struct SettingsScreen: View {
     @State private var exportURL: URL?
 
     var body: some View {
-        LumaDetailScreen(title: "Settings", tone: .neutral) {
+        LumaDetailScreen(title: "Settings") {
             LumaSection(title: "During sessions")
             LumaGroup {
                 toggle("Spoken cues", "Splits, heart rate and interval changes read out over your music.", $env.profile.voiceCues)
@@ -418,7 +418,7 @@ struct SettingsScreen: View {
                 toggle("Strap battery alerts", "A notification when the strap needs charging.",
                        Binding(get: { live.batteryAlerts }, set: { env.device?.setBatteryAlerts($0) }))
                 Button { router.push(.reminders) } label: {
-                    LumaRow(symbol: "bell.fill", symbolColor: Luma.amber, title: "Reminders",
+                    LumaRow(symbol: "bell.fill", symbolColor: Luma.volt, title: "Reminders",
                             subtitle: "Caffeine cut-off, supplements, protein, bedtime and more", chevron: true)
                 }
                 .buttonStyle(.plain)
@@ -432,7 +432,7 @@ struct SettingsScreen: View {
             LumaGroup {
                 toggle("Record all the time", "The strap sends heart rate to the phone day and night, so whole nights are recorded and the Lock Screen card stays live. It uses more strap battery, and Luma has to stay open in the background: swiping it away stops the recording. Off: the strap streams only while Luma is on screen or a session is running.", $env.profile.continuousRecording)
                 Button { router.push(.dataCheck) } label: {
-                    LumaRow(symbol: "waveform.path.ecg.rectangle.fill", symbolColor: Luma.sky, title: "Data check",
+                    LumaRow(symbol: "waveform.path.ecg.rectangle.fill", symbolColor: Luma.volt, title: "Data check",
                             subtitle: "Where heart rate reached the phone, hour by hour", chevron: true)
                 }
                 .buttonStyle(.plain)
@@ -448,13 +448,13 @@ struct SettingsScreen: View {
                            e.webSearch = on
                            env.extras = e
                        }))
-                Button { router.sheet = .coachSetup } label: { LumaRow(symbol: "key.fill", symbolColor: Luma.aqua, title: "API key and model", chevron: true) }.buttonStyle(.plain)
+                Button { router.sheet = .coachSetup } label: { LumaRow(symbol: "key.fill", symbolColor: Luma.volt, title: "API key and model", chevron: true) }.buttonStyle(.plain)
             }
             LumaSection(title: "Your data")
             LumaNote("Strap data, sessions, food log and everything else Luma keeps are stored on this phone only.")
             LumaGroup {
                 Button { router.push(.backups) } label: {
-                    LumaRow(symbol: "clock.arrow.circlepath", symbolColor: Luma.sky, title: "Copies of your records",
+                    LumaRow(symbol: "clock.arrow.circlepath", symbolColor: Luma.volt, title: "Copies of your records",
                             subtitle: "A copy of everything you log, kept for each of the last 14 days. Go back to one if something goes missing.", chevron: true)
                 }
                 .buttonStyle(.plain)
@@ -487,9 +487,9 @@ struct AboutScreen: View {
     @EnvironmentObject private var env: LumaEnv
 
     var body: some View {
-        LumaDetailScreen(title: "About", tone: .recovery) {
+        LumaDetailScreen(title: "About") {
             HStack(spacing: 16) {
-                LumaOrb(progress: 0.82, color: Luma.volt, partner: Luma.mint).frame(width: 92, height: 92)
+                LumaOrb(progress: 0.82, color: Luma.volt, partner: Luma.sky).frame(width: 92, height: 92)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Luma").font(LumaFont.title(34)).foregroundStyle(Luma.frost)
                     Text(env.versionLine).font(LumaFont.body(13)).foregroundStyle(Luma.mist)
@@ -530,7 +530,7 @@ struct OnboardingScreen: View {
 
     var body: some View {
         ZStack {
-            LumaBackdrop(tone: .recovery, strength: 1.3)
+            LumaBackdrop()
             VStack(spacing: 0) {
                 HStack(spacing: 5) {
                     ForEach(0..<5, id: \.self) { i in
@@ -580,7 +580,7 @@ struct OnboardingScreen: View {
 
     @ViewBuilder
     private var welcome: some View {
-        LumaOrb(progress: 0.86, color: Luma.volt, partner: Luma.mint).frame(height: 240).frame(maxWidth: .infinity)
+        LumaOrb(progress: 0.86, color: Luma.volt, partner: Luma.sky).frame(height: 240).frame(maxWidth: .infinity)
         Text("Luma").font(LumaFont.title(52)).foregroundStyle(Luma.frost)
         Text("Your strap, read properly. Recovery, sleep and strain each morning; runs and HYROX sessions timed to the second; food and supplements logged from a photo; and a coach that has read all of it.")
             .font(LumaFont.body(17)).foregroundStyle(Luma.mist).fixedSize(horizontal: false, vertical: true)
@@ -597,7 +597,7 @@ struct OnboardingScreen: View {
     private var strap: some View {
         let s = live.strap
         Text("Your strap").font(LumaFont.title(30)).foregroundStyle(Luma.frost)
-        LumaCard(tint: s.connected ? Luma.volt.opacity(0.4) : nil) {
+        LumaCard(tint: s.connected ? Luma.sky.opacity(0.4) : nil) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     Circle().fill(s.connected ? Luma.volt : Luma.amber).frame(width: 8, height: 8)

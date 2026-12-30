@@ -81,16 +81,6 @@ enum LabBench: String, CaseIterable, Identifiable {
         case .race: return "flag.checkered"
         }
     }
-    var tone: LumaTone {
-        switch self {
-        case .night: return .sleep
-        case .land: return .recovery
-        case .month: return .heart
-        case .clock: return .stress
-        case .form: return .fuel
-        case .race: return .run
-        }
-    }
     var view: LumaView3D {
         switch self {
         case .night: return LumaView3D(turn: -0.6, height: 0.26, distance: 7.6, lookAt: SIMD3(0, 0.05, 0), spin: 0.12)
@@ -118,7 +108,7 @@ struct LabScreen: View {
     private var bench: LabBench { router.bench }
 
     var body: some View {
-        LumaTabScreen(title: "Lab", subtitle: "Your own numbers, looked at together", tone: bench.tone) {
+        LumaTabScreen(title: "Lab", subtitle: "Your own numbers, looked at together") {
             EmptyView()
         } content: {
             picker
@@ -152,7 +142,7 @@ struct LabScreen: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
                     ForEach(LabBench.allCases) { b in
-                        LumaChip(title: b.title, symbol: b.symbol, isOn: b == bench, tint: b.tone.color) {
+                        LumaChip(title: b.title, symbol: b.symbol, isOn: b == bench, tint: Luma.volt) {
                             withAnimation(LumaMotion.quick) { router.bench = b }
                         }
                         .id(b)
@@ -174,7 +164,7 @@ struct LabScreen: View {
         let r = model.read
         ZStack {
             // A pool of light for the solid to stand in.
-            Ellipse().fill(RadialGradient(colors: [bench.tone.color.opacity(0.30), bench.tone.color.opacity(0)], center: .center, startRadius: 0, endRadius: 190))
+            Ellipse().fill(RadialGradient(colors: [Luma.sky.opacity(0.30), Luma.sky.opacity(0)], center: .center, startRadius: 0, endRadius: 190))
                 .frame(width: 380, height: 210).offset(y: 40)
             switch bench {
             case .night: if let c = r.night { solid("night\(c.last.day)\(c.nights.count)", build: { LabSolid.night(c) }) } else { missing }
@@ -262,11 +252,11 @@ struct LabScreen: View {
             LumaSection(title: "More to look into")
             LumaGroup {
                 link("function", Luma.volt, "What moves your recovery", "Strain, sleep, bedtime and food, fitted together", .drivers)
-                link("chart.xyaxis.line", Luma.sky, "Trends", "Every figure over weeks and months", .trends)
-                link("lightbulb.fill", Luma.amber, "Insights", "Patterns found in your days", .insights)
-                link("cup.and.saucer.fill", Luma.ember, "How much and how late", "Caffeine, alcohol, meals and bedtime", .dose)
-                link("scalemass.fill", Luma.coral, "Training load", "Fitness, fatigue and form", .load)
-                link("stethoscope", Luma.mint, "Luma Doctor", "The weekly check of your numbers", .doctor)
+                link("chart.xyaxis.line", Luma.volt, "Trends", "Every figure over weeks and months", .trends)
+                link("lightbulb.fill", Luma.volt, "Insights", "Patterns found in your days", .insights)
+                link("cup.and.saucer.fill", Luma.volt, "How much and how late", "Caffeine, alcohol, meals and bedtime", .dose)
+                link("scalemass.fill", Luma.volt, "Training load", "Fitness, fatigue and form", .load)
+                link("stethoscope", Luma.volt, "Luma Doctor", "The weekly check of your numbers", .doctor)
             }
         }
     }

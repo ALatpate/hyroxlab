@@ -16,7 +16,7 @@ struct GoSheet: View {
     var body: some View {
         let today = env.scheduleDays([env.today]).first
         let open = today?.planned.filter { $0.status == .planned && $0.kind != .rest && !(today?.isDone($0) ?? false) } ?? []
-        LumaSheet(title: "Start", tone: .run) {
+        LumaSheet(title: "Start") {
             strapLine
             if !open.isEmpty {
                 LumaLabel("Planned today")
@@ -32,7 +32,7 @@ struct GoSheet: View {
                             Spacer()
                             Image(systemName: "play.fill").font(.system(size: 14, weight: .bold)).foregroundStyle(Luma.volt)
                         }
-                        .padding(14).background(LumaPanel(tint: Luma.volt.opacity(0.4), radius: 20))
+                        .padding(14).background(LumaPanel(tint: Luma.sky.opacity(0.4), radius: 20))
                     }
                     .buttonStyle(.plain)
                 }
@@ -81,7 +81,7 @@ struct GoSheet: View {
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "list.bullet.rectangle.portrait.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(Luma.ink)
-                        .frame(width: 44, height: 44).background(Circle().fill(Luma.aqua))
+                        .frame(width: 44, height: 44).background(Circle().fill(Luma.volt))
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Lead me through a workout").font(LumaFont.heading(16)).foregroundStyle(Luma.frost)
                         Text("Type it, or take a picture of the board").font(LumaFont.body(13)).foregroundStyle(Luma.mist)
@@ -89,7 +89,7 @@ struct GoSheet: View {
                     Spacer()
                     Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Luma.smoke)
                 }
-                .padding(14).background(LumaPanel(tint: Luma.aqua.opacity(0.4), radius: 20))
+                .padding(14).background(LumaPanel(tint: Luma.sky.opacity(0.4), radius: 20))
             }
             .buttonStyle(.plain)
             Button {
@@ -169,7 +169,7 @@ private struct RunLiveBody: View {
 
     var body: some View {
         ZStack {
-            LumaBackdrop(tone: .run, strength: 1.2)
+            LumaBackdrop()
             if let result = c.result {
                 RunSummaryView(result: result, zones: c.zones) { dismiss() }
             } else if !c.started {
@@ -295,7 +295,7 @@ private struct RunLiveBody: View {
                     if let hr = lap.avgHR { Text("\(LNum.int(hr)) bpm").font(LumaFont.body(13)).foregroundStyle(Luma.mist) }
                 }
                 .padding(.horizontal, 16).padding(.vertical, 12)
-                .background(LumaPanel(tint: c.lapFlash != nil ? Luma.volt : nil, radius: 18))
+                .background(LumaPanel(tint: c.lapFlash != nil ? Luma.sky : nil, radius: 18))
                 .padding(.horizontal, Luma.gutter).padding(.top, 12)
             }
             if c.plan.mode == .treadmill {
@@ -381,7 +381,7 @@ struct RunSummaryView: View {
                     if let k = result.workout?.kcal { StatCell(label: "Energy", value: LFormat.grouped(k), unit: "kcal") }
                 }
                 if !result.newBests.isEmpty {
-                    LumaCard(tint: Luma.volt) {
+                    LumaCard(tint: Luma.sky.opacity(0.4)) {
                         VStack(alignment: .leading, spacing: 8) {
                             Label("New personal best", systemImage: "trophy.fill").font(LumaFont.heading(16)).foregroundStyle(Luma.volt)
                             ForEach(result.newBests) { pb in
@@ -491,7 +491,7 @@ private struct RaceLiveBody: View {
 
     var body: some View {
         ZStack {
-            LumaBackdrop(tone: .run, strength: 1.3)
+            LumaBackdrop()
             if let s = c.finished {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
@@ -615,7 +615,7 @@ private struct RaceLiveBody: View {
                         }
                     }
                 }
-                .padding(16).background(LumaPanel(tint: Luma.volt.opacity(0.4))).padding(.horizontal, Luma.gutter)
+                .padding(16).background(LumaPanel(tint: Luma.sky.opacity(0.4))).padding(.horizontal, Luma.gutter)
             }
             if let next = c.next {
                 HStack {

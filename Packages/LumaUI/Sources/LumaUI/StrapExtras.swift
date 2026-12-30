@@ -92,7 +92,7 @@ struct NewBuildNote: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LumaPanel(tint: Luma.volt, radius: 22))
+        .background(LumaPanel(tint: Luma.sky.opacity(0.4), radius: 22))
     }
 }
 
@@ -142,8 +142,8 @@ struct AlarmScreen: View {
 
     var body: some View {
         let a = live.alarm
-        LumaDetailScreen(title: "Wake alarm", tone: .sleep) {
-            LumaCard(tint: a.willGoOff ? Luma.dusk.opacity(0.6) : nil) {
+        LumaDetailScreen(title: "Wake alarm") {
+            LumaCard(tint: a.willGoOff ? Luma.sky.opacity(0.4) : nil) {
                 VStack(alignment: .leading, spacing: 14) {
                     Toggle(isOn: Binding(get: { a.on }, set: { turn($0) })) {
                         Text("Wake me").font(LumaFont.heading(17)).foregroundStyle(Luma.frost)
@@ -385,10 +385,10 @@ private struct BreathBody: View {
     private var pace: BreathPace { BreathPace.all.first { $0.id == paceID } ?? .calm }
 
     var body: some View {
-        LumaDetailScreen(title: "Breathing", tone: .hrv) {
+        LumaDetailScreen(title: "Breathing") {
             if c.running { sitting } else { setup }
             if let line = c.outcome?.line, !c.running {
-                LumaCard(tint: Luma.aqua.opacity(0.5)) {
+                LumaCard(tint: Luma.sky.opacity(0.4)) {
                     VStack(alignment: .leading, spacing: 8) {
                         LumaLabel("This sitting")
                         Text(line).font(LumaFont.body(15, .medium)).foregroundStyle(Luma.frost).fixedSize(horizontal: false, vertical: true)
@@ -408,10 +408,10 @@ private struct BreathBody: View {
         LumaCard {
             VStack(alignment: .leading, spacing: 14) {
                 LumaLabel("Pace")
-                LumaSegmented(selection: $paceID, options: BreathPace.all.map { ($0.id, $0.title) }, tint: Luma.aqua)
+                LumaSegmented(selection: $paceID, options: BreathPace.all.map { ($0.id, $0.title) }, tint: Luma.volt)
                 Text(pace.note).font(LumaFont.body(14.5)).foregroundStyle(Luma.frost).fixedSize(horizontal: false, vertical: true)
                 LumaLabel("For")
-                LumaSegmented(selection: $minutes, options: [(2.0, "2 min"), (5.0, "5 min"), (10.0, "10 min")], tint: Luma.aqua)
+                LumaSegmented(selection: $minutes, options: [(2.0, "2 min"), (5.0, "5 min"), (10.0, "10 min")], tint: Luma.volt)
                 if live.strap.secure {
                     Toggle(isOn: $buzz) {
                         VStack(alignment: .leading, spacing: 2) {
@@ -437,10 +437,10 @@ private struct BreathBody: View {
     private var sitting: some View {
         let m = c.moment
         ZStack {
-            Circle().fill(Luma.aqua.opacity(0.08))
-            Circle().strokeBorder(Luma.aqua.opacity(0.25), lineWidth: 1)
+            Circle().fill(Luma.sky.opacity(0.08))
+            Circle().strokeBorder(Luma.sky.opacity(0.25), lineWidth: 1)
             Circle()
-                .fill(RadialGradient(colors: [Luma.aqua.opacity(0.55), Luma.aqua.opacity(0.12)], center: .center, startRadius: 0, endRadius: 150))
+                .fill(RadialGradient(colors: [Luma.sky.opacity(0.55), Luma.sky.opacity(0.12)], center: .center, startRadius: 0, endRadius: 150))
                 .scaleEffect(0.4 + 0.6 * m.fill)
                 .animation(LumaMotion.reduced ? nil : .linear(duration: 0.12), value: m.fill)
             VStack(spacing: 0) {
@@ -467,7 +467,7 @@ private struct BreathBody: View {
         LumaGroup {
             ForEach(env.breaths.prefix(6)) { b in
                 let name = BreathPace.all.first { $0.id == b.paceID }?.title ?? "Breathing"
-                LumaRow(symbol: "wind", symbolColor: Luma.aqua,
+                LumaRow(symbol: "wind", symbolColor: Luma.volt,
                         title: "\(name) · \(LNum.int((b.seconds / 60).rounded())) min",
                         subtitle: Date(timeIntervalSince1970: b.endedAt).formatted(date: .abbreviated, time: .shortened) + (b.line.map { ". " + $0 } ?? ""))
             }
@@ -492,11 +492,11 @@ struct StrapExtras: View {
         LumaSection(title: "On the wrist")
         LumaGroup {
             Button { router.push(.alarm) } label: {
-                LumaRow(symbol: "alarm.fill", symbolColor: Luma.dusk, title: "Wake alarm", subtitle: alarmLine, chevron: true)
+                LumaRow(symbol: "alarm.fill", symbolColor: Luma.volt, title: "Wake alarm", subtitle: alarmLine, chevron: true)
             }
             .buttonStyle(.plain)
             Button { router.push(.breathing) } label: {
-                LumaRow(symbol: "wind", symbolColor: Luma.aqua, title: "Breathing", subtitle: "Paced breathing, with a buzz in and out", chevron: true)
+                LumaRow(symbol: "wind", symbolColor: Luma.volt, title: "Breathing", subtitle: "Paced breathing, with a buzz in and out", chevron: true)
             }
             .buttonStyle(.plain)
             toggle("Buzz above a heart-rate zone",
@@ -570,7 +570,7 @@ struct StrapExtras: View {
             LumaSection(title: "From the clasp")
             LumaGroup {
                 Button { router.push(.trace) } label: {
-                    LumaRow(symbol: "waveform.path.ecg", symbolColor: Luma.coral, title: "Trace from the clasp", subtitle: traceLine, chevron: true)
+                    LumaRow(symbol: "waveform.path.ecg", symbolColor: Luma.volt, title: "Trace from the clasp", subtitle: traceLine, chevron: true)
                 }
                 .buttonStyle(.plain)
             }

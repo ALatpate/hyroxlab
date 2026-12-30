@@ -23,7 +23,7 @@ struct TrialsScreen: View {
     var body: some View {
         let open = env.openTrial
         let stack = env.supplements.filter { $0.active }
-        LumaDetailScreen(title: "Supplement trials", tone: .fuel) {
+        LumaDetailScreen(title: "Supplement trials") {
             LumaNote("Taking something every day leaves nothing to compare it with. A trial has you take it for a block of days, then leave it for a block, in an order Luma draws at random, and compares the nights. It is the fair way to find out whether it does anything for you.")
             if env.trials.isEmpty {
                 LumaCard {
@@ -43,7 +43,7 @@ struct TrialsScreen: View {
                 LumaGroup {
                     ForEach(stack) { s in
                         Button { router.sheet = .trialSetup(s.dose.name) } label: {
-                            LumaRow(symbol: "pills.fill", symbolColor: Luma.mint, title: s.dose.name, subtitle: "\(s.dose.text) · \(s.timing.title)",
+                            LumaRow(symbol: "pills.fill", symbolColor: Luma.volt, title: s.dose.name, subtitle: "\(s.dose.text) · \(s.timing.title)",
                                     chevron: true)
                         }
                         .buttonStyle(.plain)
@@ -62,7 +62,7 @@ private struct TrialSummary: View {
     var body: some View {
         let running = trial.isRunning(on: env.today)
         let waiting = trial.startDay > env.today && trial.stoppedDay == nil
-        LumaCard(tint: running ? Luma.mint.opacity(0.4) : nil) {
+        LumaCard(tint: running ? Luma.sky.opacity(0.4) : nil) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(trial.supplement).font(LumaFont.heading(17)).foregroundStyle(Luma.frost)
@@ -90,13 +90,13 @@ struct TrialScreen: View {
     @State private var confirming = false
 
     var body: some View {
-        LumaDetailScreen(title: "Trial", tone: .fuel) {
+        LumaDetailScreen(title: "Trial") {
             if let trial = env.trials.first(where: { $0.id == id }) {
                 let read = env.next.trialReads[trial.id]
                 let running = trial.isRunning(on: env.today)
                 Text(trial.supplement).font(LumaFont.title(26)).foregroundStyle(Luma.frost)
                 if let text = trial.instruction(on: env.today) {
-                    LumaCard(tint: Luma.mint.opacity(0.5)) {
+                    LumaCard(tint: Luma.sky.opacity(0.4)) {
                         VStack(alignment: .leading, spacing: 6) {
                             LumaLabel("Today")
                             Text(text).font(LumaFont.heading(17)).foregroundStyle(Luma.frost).fixedSize(horizontal: false, vertical: true)
@@ -209,18 +209,18 @@ struct TrialSetupSheet: View {
     @State private var rounds = 3
 
     var body: some View {
-        LumaSheet(title: "Trial of \(supplement)", tone: .fuel) {
+        LumaSheet(title: "Trial of \(supplement)") {
             LumaLabel("What it should change")
             FlowLayout(spacing: 8) {
                 ForEach(SupplementTrial.outcomes) { m in
-                    LumaChip(title: m.title, isOn: outcome == m, tint: Luma.mint) { outcome = m }
+                    LumaChip(title: m.title, isOn: outcome == m, tint: Luma.volt) { outcome = m }
                 }
             }
             LumaLabel("Days in each block")
             LumaSegmented(selection: $blockDays, options: [(value: 5, title: "5"), (value: 7, title: "7"), (value: 10, title: "10"), (value: 14, title: "14")],
-                          tint: Luma.mint)
+                          tint: Luma.volt)
             LumaLabel("Rounds, each one block on and one off")
-            LumaSegmented(selection: $rounds, options: [(value: 2, title: "2"), (value: 3, title: "3"), (value: 4, title: "4")], tint: Luma.mint)
+            LumaSegmented(selection: $rounds, options: [(value: 2, title: "2"), (value: 3, title: "3"), (value: 4, title: "4")], tint: Luma.volt)
             LumaCard {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("\(blockDays * rounds * 2) days, starting tomorrow").font(LumaFont.heading(17)).foregroundStyle(Luma.frost)
@@ -232,7 +232,7 @@ struct TrialSetupSheet: View {
                 LumaHaptics.success()
                 dismiss()
             }
-            .buttonStyle(LumaPrimaryButtonStyle(color: Luma.mint))
+            .buttonStyle(LumaPrimaryButtonStyle())
         }
     }
 }

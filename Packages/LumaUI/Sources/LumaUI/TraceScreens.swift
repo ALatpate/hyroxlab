@@ -71,7 +71,7 @@ struct TraceScreen: View {
 
     var body: some View {
         let t = live.trace
-        LumaDetailScreen(title: "Trace from the clasp", tone: .heart) {
+        LumaDetailScreen(title: "Trace from the clasp") {
             LumaCard(tint: Luma.amber.opacity(0.5)) {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {

@@ -31,7 +31,7 @@ struct WorkoutPhotoSheet: View {
     @State private var error: String?
 
     var body: some View {
-        LumaSheet(title: drafts.isEmpty ? "Add workouts" : "Check and save", tone: .run) {
+        LumaSheet(title: drafts.isEmpty ? "Add workouts" : "Check and save") {
             if drafts.isEmpty { pick } else { review }
         }
         .onAppear {

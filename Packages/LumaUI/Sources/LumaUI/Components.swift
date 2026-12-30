@@ -38,14 +38,11 @@ public enum LumaHaptics {
 
 // MARK: - Backdrop and screen scaffolds
 
-/// The sky for the time of day, with the screen's own light spilling in from the top.
+/// The sky for the time of day: the same one behind every screen.
 struct LumaBackdrop: View {
-    var tone: LumaTone = .neutral
-    var strength: Double = 1
-
     var body: some View {
         TimelineView(.periodic(from: .now, by: 120)) { time in
-            LumaSkyView(sky: .now(time.date), tint: tone == .neutral || tone == .recovery ? nil : tone.color, strength: strength)
+            LumaSkyView(sky: .now(time.date))
         }
         .ignoresSafeArea()
     }
@@ -90,13 +87,12 @@ struct LumaSinkStyle: ButtonStyle {
 struct LumaTabScreen<Trailing: View, Content: View>: View {
     let title: String
     var subtitle: String? = nil
-    var tone: LumaTone = .neutral
     @ViewBuilder var trailing: () -> Trailing
     @ViewBuilder var content: () -> Content
 
     var body: some View {
         ZStack {
-            LumaBackdrop(tone: tone)
+            LumaBackdrop()
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 10) {
@@ -139,12 +135,11 @@ struct LumaTabScreen<Trailing: View, Content: View>: View {
 /// A pushed detail screen: the system back gesture and a compact title, over the same backdrop.
 struct LumaDetailScreen<Content: View>: View {
     let title: String
-    var tone: LumaTone = .neutral
     @ViewBuilder var content: () -> Content
 
     var body: some View {
         ZStack {
-            LumaBackdrop(tone: tone)
+            LumaBackdrop()
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) { content() }
                     .padding(.horizontal, Luma.gutter)
@@ -634,13 +629,12 @@ struct LumaField: View {
 /// Sheet chrome: a title row with a close button over the night field.
 struct LumaSheet<Content: View>: View {
     let title: String
-    var tone: LumaTone = .neutral
     @Environment(\.dismiss) private var dismiss
     @ViewBuilder var content: () -> Content
 
     var body: some View {
         ZStack {
-            LumaBackdrop(tone: tone, strength: 0.8)
+            LumaBackdrop()
             VStack(spacing: 0) {
                 HStack {
                     Text(title).font(LumaFont.heading(18)).foregroundStyle(Luma.frost)
@@ -662,7 +656,7 @@ struct LumaSheet<Content: View>: View {
             .lumaKeyboardRoom()
         }
         .presentationDragIndicator(.visible)
-        .presentationBackground { LumaBackdrop(tone: tone, strength: 0.8) }
+        .presentationBackground { LumaBackdrop() }
     }
 }
 
