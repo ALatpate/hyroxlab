@@ -342,9 +342,9 @@ final class PaintedScenery {
             blowing(["petal", "leaf"], 7)
         case .lab:
             layer("lab-back", 0, -100, 390, 420, z: 0)
-            starlight(26, to: 210)
+            starlight(18, to: 190)
             // Faint, and at the sides: the solid and its labels have to be read in front of it.
-            layer("lab-swirls", 0, -100, 390, 420, z: 6, shader: PaintedShader.branches(clock)).alpha = 0.20
+            layer("lab-swirls", 0, -100, 390, 420, z: 6, shader: PaintedShader.branches(clock)).alpha = 0.09
             layer("lab-hills", 0, 240, 390, 80, z: 10, shader: PaintedShader.land(clock))
             for p in [(14, 314, 20), (372, 314, 21)] as [(CGFloat, CGFloat, CGFloat)] { plant("grass", p.0, p.1, height: p.2) }
             for p in [(52, 316, 17), (338, 316, 18)] as [(CGFloat, CGFloat, CGFloat)] { plant("flowers", p.0, p.1, height: p.2) }
@@ -440,7 +440,8 @@ final class PaintedScenery {
         }
         figures(still ? 0 : t, dt, lean, still)
         guard !still else { return }
-        gust(w, dt)
+        // No lines are drawn across the Lab's solid.
+        if kind != .lab { gust(w, dt) }
         if !stars.isEmpty { wish(dt) }
     }
 

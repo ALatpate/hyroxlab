@@ -121,7 +121,7 @@ public struct PetField: Equatable, Sendable {
             }
             return PetField(place: place, skyline: sky, floor: each { _ in 316 }, shore: nil, solids: [],
                             things: [PetThing(kind: .sky, at: PetSpot(195, 150), from: PetSpot(150, 312)), PetThing(kind: .sky, at: PetSpot(195, 150), from: PetSpot(250, 312))],
-                            visitors: [.yume, .astra, .star], fruit: [], sizes: (0.62, 0.78))
+                            visitors: [.yume], fruit: [], sizes: (0.62, 0.78))
         }
     }
 }
