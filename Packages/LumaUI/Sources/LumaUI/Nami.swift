@@ -33,7 +33,7 @@ enum NamiArt {
     static func guest(_ name: String) -> SKTexture? { texture(file: "guest-" + name) }
 
     static let poses = ["sit", "wave", "run", "lift", "stretch", "sleep"]
-    static let guests = ["wing-day", "wing-night", "body", "bird-up", "bird-down", "bird-sit", "hare-sit", "hare-run", "fish", "fruit", "foam"]
+    static let guests = PetVisitor.allCases.filter { $0 != .star }.map(\.rawValue) + ["foam"]
     static let blinks: Set<String> = ["sit", "wave", "run", "lift"]
     /// Acts that have no picture of their own, and the one that stands for each.
     static let stands = ["jump": "wave", "drink": "sit-glad", "heart": "sit-glad"]
@@ -51,82 +51,73 @@ enum NamiArt {
     }()
 }
 
-/// One visitor, drawn.
+/// One visitor, drawn: a single picture of it, always facing right, made to move the way it would.
 private final class GuestNode: SKNode {
-    let kind: PetGuest.Kind
-    private let turn = SKNode()
     private let main = SKSpriteNode()
-    private let left = SKSpriteNode(), right = SKSpriteNode()
     let shadow = SKSpriteNode(texture: NamiArt.softSpot)
-    private var pose = ""
+    /// How wide each is, close up.
+    private static let widths: [PetVisitor: CGFloat] = [.momo: 34, .yume: 34, .zephy: 34, .sakura: 34, .oro: 36, .nova: 44, .hana: 40, .kiko: 42, .taro: 38, .pippa: 24,
+                                                        .mochi: 42, .kai: 52, .pyra: 62, .astra: 66, .aeri: 64, .fruit: 12]
+    let wide: CGFloat
 
-    init(_ kind: PetGuest.Kind) {
-        self.kind = kind
+    init(_ g: PetGuest) {
+        wide = GuestNode.widths[g.who] ?? 34
         super.init()
-        addChild(turn)
-        switch kind {
-        case .butterfly, .moth:
-            for (wing, side) in [(left, CGFloat(-1)), (right, CGFloat(1))] {
-                wing.texture = NamiArt.guest(kind == .moth ? "wing-night" : "wing-day")
-                wing.size = CGSize(width: 13, height: 20)
-                wing.anchorPoint = CGPoint(x: 0, y: 0.45)
-                wing.xScale = side
-                turn.addChild(wing)
-            }
-            main.texture = NamiArt.guest("body")
-            main.size = CGSize(width: 5, height: 14)
-        case .bird: main.size = CGSize(width: 32, height: 32)
-        case .hare: main.size = CGSize(width: 40, height: 40); main.anchorPoint = CGPoint(x: 0.5, y: 0.06)
-        case .fish: main.size = CGSize(width: 38, height: 26); main.texture = NamiArt.guest("fish")
-        case .fruit: main.size = CGSize(width: 12, height: 12); main.texture = NamiArt.guest("fruit")
-        case .star:
+        addChild(main)
+        if g.kind == .star {
             main.texture = NamiArt.softSpot
             main.color = UIColor(red: 1, green: 0.91, blue: 0.62, alpha: 1); main.colorBlendFactor = 1
             main.size = CGSize(width: 74, height: 3.5)
+        } else if let t = NamiArt.guest(g.who.rawValue) {
+            main.texture = t
+            main.size = CGSize(width: wide, height: wide * t.size().height / max(1, t.size().width))
         }
-        turn.addChild(main)
-        shadow.isHidden = kind == .fish || kind == .star
+        if [.runner, .stroller, .bird].contains(g.kind) { main.anchorPoint = CGPoint(x: 0.5, y: 0.03) }
+        shadow.isHidden = [.leaper, .star, .soarer].contains(g.kind)
     }
 
     required init?(coder: NSCoder) { nil }
 
-    private func wear(_ name: String) {
-        guard pose != name, let t = NamiArt.guest(name) else { return }
-        pose = name
-        main.texture = t
-    }
-
     func draw(_ g: PetGuest, size: CGFloat, dt: Double) {
-        let way = CGFloat(g.facing)
-        turn.setScale(size)
+        let way = CGFloat(g.facing), t = g.age
+        var x: CGFloat = 1, y: CGFloat = 1, turn: CGFloat = 0
         switch g.kind {
-        case .butterfly, .moth:
-            let calm = g.mood == .resting || g.mood == .perched
+        case .flutterer:
             // Shut and opened slowly at rest; a quick uneven beat in the air.
-            let open = calm ? 0.55 + 0.45 * sin(g.age * 2.2) : 0.42 + 0.58 * abs(sin(g.age * 11 + sin(g.age * 3)))
-            left.xScale = -CGFloat(max(0.1, open)); right.xScale = CGFloat(max(0.1, open))
-            turn.zRotation = CGFloat(max(-0.5, min(0.5, -g.vx / 90)))
+            let calm = g.mood == .resting || g.mood == .perched
+            x = calm ? 0.86 + 0.14 * CGFloat(sin(t * 2.2)) : 0.74 + 0.26 * CGFloat(sin(t * (g.who == .zephy ? 34 : 19) + sin(t * 3)))
+            y = 2 - x > 1.12 ? 1.06 : 1
+            turn = max(-0.35, min(0.35, CGFloat(g.vy) / 80)) * -way + CGFloat(sin(t * 2.6)) * 0.07
         case .bird:
-            let flying = g.mood != .resting
-            wear(flying ? (sin(g.age * 15) > 0 ? "bird-up" : "bird-down") : "bird-sit")
-            turn.xScale = size * way
-            // Pecks at the ground between hops.
-            turn.zRotation = flying ? 0 : sin(g.age * 3.1) > 0.72 ? -0.5 * way : 0
-        case .hare:
-            let sits = g.mood == .resting
-            wear(sits ? "hare-sit" : "hare-run")
-            turn.xScale = size * way
-            turn.zRotation = sits ? 0 : CGFloat(cos(g.age * (g.mood == .fleeing ? 9.5 : 6.5) * 2)) * 0.13 * way
-        case .fish:
-            turn.xScale = size * way
-            turn.zRotation = CGFloat(atan2(g.vh, abs(g.vx) * 2.2)) * way
-        case .fruit:
-            turn.zRotation -= CGFloat(g.vx * dt / 6)
+            if g.mood == .resting {
+                let peck = sin(t * 3.1) > 0.8
+                y = peck ? 0.92 : 1 + 0.02 * CGFloat(sin(t * 4)); turn = peck ? -0.22 * way : 0
+            } else { y = 0.93 + 0.12 * CGFloat(sin(t * 17)); turn = CGFloat(sin(t * 3)) * 0.05 }
+        case .runner:
+            if g.mood == .resting { y = 1 + 0.02 * CGFloat(sin(t * 3)) } else {
+                let beat = t * (g.mood == .fleeing ? 9.5 : 6.5)
+                y = 0.94 + 0.12 * CGFloat(abs(sin(beat))); x = 2 - y
+                turn = CGFloat(cos(beat * 2)) * 0.10 * way
+            }
+        case .stroller:
+            y = 1 + 0.016 * CGFloat(sin(t * 2.4))
+            if g.mood != .resting { turn = CGFloat(sin(t * 6)) * 0.05 }
+        case .leaper: turn = CGFloat(atan2(g.vh, abs(g.vx) * 3.4)) * 0.62 * way
+        case .soarer:
+            y = 0.94 + 0.09 * CGFloat(sin(t * 5.2)); turn = CGFloat(g.vh / 13) * 0.12 * way
+        case .fruit: main.zRotation -= CGFloat(g.vx * dt / 6)
         case .star:
-            turn.zRotation = CGFloat(atan2(-g.vy, g.vx))
-            alpha = CGFloat(min(1, max(0, sin(min(1, g.age / 0.9) * .pi))))
+            turn = CGFloat(atan2(-g.vy, g.vx))
         }
-        if g.kind != .star { alpha = CGFloat(min(1, g.age * 3)) * (g.kind == .fruit ? CGFloat(min(1, max(0, (26 - g.age) / 1.2))) : 1) }
+        main.xScale = size * x * (g.kind == .star || g.kind == .fruit ? 1 : way)
+        main.yScale = size * y
+        if g.kind != .fruit { main.zRotation = turn }
+        switch g.kind {
+        case .star: alpha = CGFloat(max(0, sin(min(1, t / 0.9) * .pi)))
+        case .fruit: alpha = CGFloat(min(1, max(0, (26 - t) / 1.2)))
+        case .leaper: alpha = 1
+        default: alpha = CGFloat(min(1, t * 3))
+        }
     }
 }
 
@@ -392,18 +383,19 @@ final class NamiScene: SKScene {
             here.insert(g.id)
             let n: GuestNode
             if let old = guests[g.id] { n = old } else {
-                n = GuestNode(g.kind)
+                n = GuestNode(g)
                 guests[g.id] = n
                 addChild(n); addChild(n.shadow)
             }
-            let big = CGFloat(g.kind == .star ? 1 : life.field.size(g.at.y)) * unit
+            let big = CGFloat(g.kind == .star ? 1 : g.kind == .soarer ? 0.8 : life.field.size(g.at.y)) * unit
             n.position = place(g.at, up: g.high)
-            n.zPosition = CGFloat(g.at.y) + (g.mood == .perched ? 1 : 0)
+            // The great ones pass behind everything on the ground.
+            n.zPosition = g.kind == .soarer || g.kind == .star ? 1 : CGFloat(g.at.y) + (g.mood == .perched ? 1 : 0)
             n.draw(g, size: big, dt: dt)
             let up = min(1, CGFloat(g.high) / 120)
             n.shadow.position = place(g.at)
             n.shadow.zPosition = n.zPosition - 0.6
-            n.shadow.size = CGSize(width: (g.kind == .hare ? 26 : g.kind == .fruit ? 11 : 15) * big * (1 - up * 0.4), height: 5 * big)
+            n.shadow.size = CGSize(width: n.wide * 0.7 * big * (1 - up * 0.4), height: 5 * big)
             n.shadow.alpha = g.mood == .perched || life.field.isWet(g.at) ? 0 : 0.42 * (1 - up * 0.8) * n.alpha
         }
         for (id, n) in guests where !here.contains(id) {

@@ -205,9 +205,9 @@ bridge implements them:
   painted scenes and nowhere else, and can be sent away in Settings. `PetField` holds the ground, the water
   and the sights of each scene, measured from its art: change a layer's outline and its lines there change
   with it. `PetLife` is its legs and eyes: it goes to look at things, swims, comes to a tap, and watches,
-  stalks and chases the visitors (butterfly or moth, bird, hare, fish, falling fruit, shooting star), of
+  stalks and chases the visitors (`PetVisitor`: fifteen friends, falling fruit, shooting stars), of
   whom there are never more than two and none ever caught. Its pictures are cut from the athlete's own
-  picture, the visitors are drawn for Luma. No third-party artwork.
+  picture, and the friends from the athlete's pictures of them. No third-party artwork.
 - **Nami grows, and stays Nami.** Its nature (`PetNature`) shifts a little each day with how it was
   treated (`PetDay`: counts of taps, strokes and the like). With the athlete's key and the switch on,
   Claude imagines its day once a day (`PetDream`): small changes of nature and scenes made only of things

@@ -28,8 +28,8 @@ public struct PetField: Equatable, Sendable {
     let skyline: [Double], floor: [Double], shore: [Double]?
     let solids: [Solid]
     public let things: [PetThing]
-    /// Who may turn up here.
-    public let visitors: [PetGuest.Kind]
+    /// Who may turn up here; the more often they are named, the likelier.
+    public let visitors: [PetVisitor]
     /// Where fruit hangs.
     let fruit: [PetSpot]
     /// The smallest and the largest anything is drawn.
@@ -78,7 +78,7 @@ public struct PetField: Equatable, Sendable {
                             things: [PetThing(kind: .firefly, at: PetSpot(195, 290), from: PetSpot(192, 392)), PetThing(kind: .tiles, at: PetSpot(196, 440), from: PetSpot(210, 426)),
                                      PetThing(kind: .tree, at: PetSpot(34, 424), from: PetSpot(56, 446)), PetThing(kind: .fruitTree, at: PetSpot(352, 420), from: PetSpot(328, 446)),
                                      PetThing(kind: .tree, at: PetSpot(332, 330), from: PetSpot(318, 350)), PetThing(kind: .tree, at: PetSpot(64, 336), from: PetSpot(76, 352))],
-                            visitors: [.butterfly, .butterfly, .bird, .hare, .fish], fruit: [PetSpot(352, 412)], sizes: (0.56, 1))
+                            visitors: [.momo, .momo, .sakura, .oro, .hana, .pippa, .taro, .pyra], fruit: [PetSpot(352, 412)], sizes: (0.56, 1))
         case .sleep:
             let sea: [Double] = [360, 355, 355, 355, 355, 358, 364, 367, 369, 369, 364, 364, 363, 363, 361, 361, 361, 363, 365, 372,
                                  374, 373, 371, 368, 366, 363, 362, 360, 360, 360, 364, 369, 371, 372, 373, 373, 371, 369, 369, 368]
@@ -92,7 +92,7 @@ public struct PetField: Equatable, Sendable {
             return PetField(place: place, skyline: sky, floor: floor, shore: sea.map { $0 + 1 }, solids: [Solid(from: 240, to: 390, base: 418)],
                             things: [PetThing(kind: .door, at: PetSpot(306, 330), from: PetSpot(236, 408)), PetThing(kind: .sky, at: PetSpot(140, 150), from: PetSpot(112, 330)),
                                      PetThing(kind: .tree, at: PetSpot(66, 306), from: PetSpot(74, 330))],
-                            visitors: [.moth, .fish, .fish, .star], fruit: [], sizes: (0.62, 1))
+                            visitors: [.yume, .yume, .nova, .kai, .kai, .mochi, .astra, .star, .star], fruit: [], sizes: (0.62, 1))
         case .train:
             let sky: [Double] = [258, 246, 246, 244, 239, 239, 238, 238, 238, 238, 238, 244, 244, 253, 259, 266, 274, 284, 296, 311,
                                  310, 305, 293, 282, 274, 267, 257, 256, 248, 248, 247, 244, 244, 244, 244, 245, 247, 247, 253, 256]
@@ -100,7 +100,7 @@ public struct PetField: Equatable, Sendable {
                             things: [PetThing(kind: .runner, at: PetSpot(196, 340), from: PetSpot(138, 420)), PetThing(kind: .runner, at: PetSpot(196, 340), from: PetSpot(250, 424)),
                                      PetThing(kind: .sky, at: PetSpot(300, 180), from: PetSpot(306, 262)), PetThing(kind: .tree, at: PetSpot(54, 376), from: PetSpot(82, 410)),
                                      PetThing(kind: .fruitTree, at: PetSpot(300, 404), from: PetSpot(322, 424)), PetThing(kind: .tiles, at: PetSpot(140, 370), from: PetSpot(136, 372))],
-                            visitors: [.butterfly, .bird, .hare, .hare], fruit: [PetSpot(300, 402)], sizes: (0.46, 1))
+                            visitors: [.momo, .sakura, .hana, .kiko, .kiko, .aeri, .pippa], fruit: [PetSpot(300, 402)], sizes: (0.46, 1))
         case .fuel:
             let sky: [Double] = [346, 343, 341, 339, 337, 335, 333, 332, 331, 330, 330, 330, 330, 331, 332, 333, 335, 337, 339, 341,
                                  344, 346, 349, 353, 357, 361, 366, 372, 377, 376, 374, 372, 371, 370, 370, 371, 372, 374, 376, 379]
@@ -111,7 +111,7 @@ public struct PetField: Equatable, Sendable {
                             solids: [Solid(from: 84, to: 136, base: 394), Solid(from: 244, to: 390, base: 410)],
                             things: [PetThing(kind: .jug, at: PetSpot(318, 340), from: PetSpot(262, 420)), PetThing(kind: .fruitTree, at: PetSpot(110, 260), from: PetSpot(146, 402)),
                                      PetThing(kind: .fruitTree, at: PetSpot(110, 260), from: PetSpot(66, 398)), PetThing(kind: .tree, at: PetSpot(208, 336), from: PetSpot(198, 366))],
-                            visitors: [.butterfly, .bird, .hare, .fruit, .fruit], fruit: [PetSpot(58, 176), PetSpot(140, 160), PetSpot(170, 206), PetSpot(74, 276), PetSpot(146, 262)],
+                            visitors: [.zephy, .zephy, .taro, .kiko, .mochi, .sakura, .fruit, .fruit], fruit: [PetSpot(58, 176), PetSpot(140, 160), PetSpot(170, 206), PetSpot(74, 276), PetSpot(146, 262)],
                             sizes: (0.6, 1))
         case .lab:
             // Two low hills at the foot of the frame, and the frame itself between them.
@@ -121,17 +121,50 @@ public struct PetField: Equatable, Sendable {
             }
             return PetField(place: place, skyline: sky, floor: each { _ in 316 }, shore: nil, solids: [],
                             things: [PetThing(kind: .sky, at: PetSpot(195, 150), from: PetSpot(150, 312)), PetThing(kind: .sky, at: PetSpot(195, 150), from: PetSpot(250, 312))],
-                            visitors: [.moth, .star], fruit: [], sizes: (0.62, 0.78))
+                            visitors: [.yume, .astra, .star], fruit: [], sizes: (0.62, 0.78))
         }
     }
 }
 
+/// Everyone and everything that may turn up. The friends are the athlete's own drawings.
+public enum PetVisitor: String, CaseIterable, Sendable {
+    /// Butterflies, and a hummingbird that behaves like one.
+    case momo, yume, zephy
+    /// A songbird and two owls: they fly in, hop about and fly off.
+    case sakura, oro, nova
+    /// A rabbit and a red panda, who like to be chased.
+    case hana, kiko
+    /// A turtle, a ladybird and an otter, in no hurry at all.
+    case taro, pippa, mochi
+    /// A sea horse, who leaps.
+    case kai
+    /// A phoenix, a dragon and a winged horse, who cross the sky once in a while.
+    case pyra, astra, aeri
+    case fruit, star
+
+    public var kind: PetGuest.Kind {
+        switch self {
+        case .momo, .yume, .zephy: return .flutterer
+        case .sakura, .oro, .nova: return .bird
+        case .hana, .kiko: return .runner
+        case .taro, .pippa, .mochi: return .stroller
+        case .kai: return .leaper
+        case .pyra, .astra, .aeri: return .soarer
+        case .fruit: return .fruit
+        case .star: return .star
+        }
+    }
+    /// Who is about after dark, where there is a night to be about in.
+    var isUpAtNight: Bool { ![.momo, .zephy, .sakura, .pippa].contains(self) }
+}
+
 /// Someone passing through.
 public struct PetGuest: Equatable, Identifiable, Sendable {
-    public enum Kind: String, CaseIterable, Sendable { case butterfly, moth, bird, hare, fish, fruit, star }
+    public enum Kind: String, CaseIterable, Sendable { case flutterer, bird, runner, stroller, leaper, soarer, fruit, star }
     public enum Mood: Equatable, Sendable { case about, resting, fleeing, perched, leaving, gone }
     public let id: Int
-    public let kind: Kind
+    public let who: PetVisitor
+    public var kind: Kind { who.kind }
     public internal(set) var at: PetSpot
     /// How far off the ground.
     public internal(set) var high: Double
@@ -146,5 +179,5 @@ public struct PetGuest: Equatable, Identifiable, Sendable {
     var left = 0.0
     var stay = 30.0
 
-    public var flies: Bool { kind == .butterfly || kind == .moth }
+    public var flies: Bool { kind == .flutterer }
 }

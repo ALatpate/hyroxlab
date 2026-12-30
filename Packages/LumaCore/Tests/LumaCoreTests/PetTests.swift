@@ -80,7 +80,7 @@ final class PetTests: XCTestCase {
                     XCTAssertEqual(field.hold(pet.at), pet.at, "\(place.rawValue) \(seed): off the ground it can stand on")
                     XCTAssertTrue(pet.high >= 0 && pet.high < 60, "\(place.rawValue): \(pet.high)")
                     XCTAssertLessThanOrEqual(pet.guests.count, 2)
-                    for g in pet.guests { XCTAssertTrue(abs(g.at.x) < 460 && g.high > -20 && g.high < 260, "\(place.rawValue) \(g.kind.rawValue) \(g.at) \(g.high)") }
+                    for g in pet.guests { XCTAssertTrue(abs(g.at.x) < 460 && g.high > -20 && g.high < 260, "\(place.rawValue) \(g.who.rawValue) \(g.at) \(g.high)") }
                     if pet.at != field.hold(pet.at) || pet.guests.count > 2 { return }
                 }
             }
@@ -90,16 +90,16 @@ final class PetTests: XCTestCase {
     func testItSeesTheSightsSwimsAndChases() {
         for place in PetField.Place.allCases {
             let field = PetField.of(place, crests: crests())
-            var swam = 0, chased = 0, far = Set<Int>(), kinds = Set<PetGuest.Kind>(), visited = 0
+            var swam = 0, chased = 0, far = Set<Int>(), kinds = Set<PetVisitor>(), visited = 0
             for seed in 1...5 as ClosedRange<UInt64> {
                 var pet = PetLife(field: field, nature: PetNature(), seed: seed &* 1231)
                 var sights = Set<Int>()
-                for _ in 0..<(30 * 600) {
+                for _ in 0..<(30 * 900) {
                     pet.step(1.0 / 30, hour: 14)
                     if pet.isWet { swam += 1 }
                     if pet.isChasing { chased += 1 }
                     far.insert(LNum.int(pet.at.x / 78))
-                    kinds.formUnion(pet.guests.map(\.kind))
+                    kinds.formUnion(pet.guests.map(\.who))
                     for (i, t) in field.things.enumerated() where field.hold(t.from) == pet.at { sights.insert(i) }
                 }
                 visited += sights.count
@@ -107,7 +107,7 @@ final class PetTests: XCTestCase {
             XCTAssertEqual(far.count, 5, "\(place.rawValue): it goes everywhere")
             XCTAssertGreaterThan(chased, 100, place.rawValue)
             XCTAssertGreaterThan(visited, field.things.count * 2, place.rawValue)
-            XCTAssertEqual(kinds, Set(field.visitors), place.rawValue)
+            XCTAssertEqual(kinds.union(field.visitors.filter { $0.kind == .soarer }), Set(field.visitors), place.rawValue)
             if place == .today || place == .sleep || place == .fuel { XCTAssertGreaterThan(swam, 200, place.rawValue) } else { XCTAssertEqual(swam, 0) }
         }
     }

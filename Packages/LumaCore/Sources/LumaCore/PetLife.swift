@@ -46,7 +46,7 @@ public struct PetLife: Equatable, Sendable {
     private var wetFor = 0.0
     private var guestIn = 4.0
     private var made = 0
-    private var lastGuest: PetGuest.Kind?
+    private var lastGuest: PetVisitor?
     private var events: [Event] = []
     private var seed: UInt64
 
@@ -291,7 +291,7 @@ public struct PetLife: Equatable, Sendable {
         let near = guests.filter { $0.mood != .leaving && $0.mood != .perched && $0.at.x > 6 && $0.at.x < 384 }.min { $0.at.far(at) < $1.at.far(at) }
         guard let g = near else { return }
         // A shooting star is gone before it can be thought about.
-        guard g.kind == .star || g.kind == .fish || chance() < (tired > 0 ? 0.12 : 0.35 + 0.5 * nature.curious) else { return }
+        guard g.kind == .star || g.kind == .leaper || g.kind == .soarer || chance() < (tired > 0 ? 0.12 : 0.35 + 0.5 * nature.curious) else { return }
         queue = []
         act = .sit
         doing = .watching(g.id)
@@ -302,7 +302,20 @@ public struct PetLife: Equatable, Sendable {
     }
 
     private mutating func decide(_ g: PetGuest) {
-        if g.kind == .fish {
+        if g.kind == .stroller {
+            // Someone slow is someone to go and sit with.
+            if chance() < 0.8 {
+                act = .wander; pace = 0.55; queue = [PetMove(.glad, 2.4), PetMove(.wave, 1.9), PetMove(.sit, 3)]
+                go(field.hold(PetSpot(g.at.x + (at.x < g.at.x ? -34 : 34) * field.size(g.at.y), g.at.y + 3)), look: nil)
+                return
+            }
+        } else if g.kind == .soarer {
+            // It runs along underneath for as long as it can.
+            act = .wander; pace = 0.9; queue = [PetMove(.hop, 1.2, pace: 1), PetMove(.wave, 2)]
+            go(field.hold(PetSpot(at.x + g.facing * 130, at.y)), look: nil)
+            gazeFor = 3
+            return
+        } else if g.kind == .leaper {
             // To the water's edge, to see where it went.
             if chance() < 0.7, let y = field.shoreline(g.at.x) { act = .wander; pace = 0.7; queue = [PetMove(.sit, 2.4), PetMove(.wave, 1.8)]; go(field.hold(PetSpot(g.at.x, y - 4)), look: nil); return }
         } else if tired <= 0, chance() < 0.40 + 0.55 * nature.playful {
@@ -375,23 +388,27 @@ public struct PetLife: Equatable, Sendable {
         guestIn = 9 + chance() * 17
         guard guests.count < 2 else { return }
         var kinds = field.visitors
-        if PetMind.isNight(hour) { kinds = kinds.filter { $0 != .bird }.map { $0 == .butterfly ? .moth : $0 } }
-        kinds = kinds.filter { k in !guests.contains { $0.kind == k } }
+        if PetMind.isNight(hour) { kinds = kinds.map { $0 == .momo ? .yume : $0 }.filter(\.isUpAtNight) }
+        kinds = kinds.filter { k in !guests.contains { $0.kind == k.kind } }
+        // The great ones are a rare sight.
+        if chance() > 0.3 { kinds.removeAll { $0.kind == .soarer } }
         if let lastGuest, Set(kinds).count > 1 { kinds.removeAll { $0 == lastGuest } }
         guard !kinds.isEmpty else { return }
-        let kind = kinds[min(kinds.count - 1, LNum.int(chance() * Double(kinds.count)))]
-        lastGuest = kind
+        let who = kinds[min(kinds.count - 1, LNum.int(chance() * Double(kinds.count)))]
+        lastGuest = who
         made += 1
         let side = chance() < 0.5
         let edge = side ? -18.0 : 408.0
         let to = somewhere()
-        var g = PetGuest(id: made, kind: kind, at: PetSpot(edge, to.y), high: 0, goal: to)
+        var g = PetGuest(id: made, who: who, at: PetSpot(edge, to.y), high: 0, goal: to)
         g.facing = side ? 1 : -1
-        switch kind {
-        case .butterfly, .moth: g.high = 50 + chance() * 50; g.goalHigh = 24 + chance() * 30; g.stay = 26 + chance() * 22; g.left = 5
+        switch who.kind {
+        case .flutterer: g.high = 50 + chance() * 50; g.goalHigh = 24 + chance() * 30; g.stay = 26 + chance() * 22; g.left = 5
         case .bird: g.high = 120 + chance() * 40; g.stay = 14 + chance() * 12; g.left = 12
-        case .hare: g.at.y = field.hold(PetSpot(edge, to.y)).y; g.stay = 20 + chance() * 16; g.left = 9
-        case .fish:
+        case .runner: g.at.y = field.hold(PetSpot(edge, to.y)).y; g.stay = 20 + chance() * 16; g.left = 9
+        case .stroller: g.at.y = field.hold(PetSpot(edge, to.y)).y; g.stay = 34 + chance() * 20; g.left = 16
+        case .soarer: g.at.y = field.hold(PetSpot(195, 0)).y; g.at.x = side ? -40 : 430; g.high = field.place == .lab ? 150 : 120 + chance() * 40; g.stay = 30
+        case .leaper:
             guard let s = water() else { return }
             let y = field.bottom(s.x)
             g.at = PetSpot(s.x, y + 6); g.goal = g.at; g.stay = 6; g.vh = 128 + chance() * 34
@@ -412,7 +429,7 @@ public struct PetLife: Equatable, Sendable {
     private mutating func fall(from f: PetSpot) {
         made += 1
         let ground = field.hold(PetSpot(f.x, max(f.y + 20, field.place == .fuel ? 396 : f.y + 24)))
-        var g = PetGuest(id: made, kind: .fruit, at: ground, high: max(0, ground.y - f.y), goal: ground)
+        var g = PetGuest(id: made, who: .fruit, at: ground, high: max(0, ground.y - f.y), goal: ground)
         g.stay = 26; g.vx = (chance() - 0.3) * 26; g.left = 9
         guests.append(g)
     }
@@ -421,10 +438,17 @@ public struct PetLife: Equatable, Sendable {
         g.age += dt
         g.left -= dt
         switch g.kind {
-        case .butterfly, .moth: flutter(&g, dt)
+        case .flutterer: flutter(&g, dt)
         case .bird: fly(&g, dt)
-        case .hare: lope(&g, dt)
-        case .fish:
+        case .runner: lope(&g, dt)
+        case .stroller: stroll(&g, dt)
+        case .soarer:
+            g.vx = g.facing * 46
+            g.at.x += g.vx * dt
+            g.vh = cos(g.age * 0.9) * 13
+            g.high += g.vh * dt
+            if g.at.x < -44 || g.at.x > 434 { g.mood = .gone }
+        case .leaper:
             g.vh -= 210 * dt; g.high += g.vh * dt; g.at.x += g.vx * dt
             g.facing = g.vx < 0 ? -1 : 1
             if g.high < 0, g.vh < 0 {
@@ -533,6 +557,24 @@ public struct PetLife: Equatable, Sendable {
         if d < 5 || g.left <= 0 { g.mood = .resting; g.high = 0; g.vx = 0; g.left = 1.4 + chance() * 3 }
     }
 
+    /// A slow walk with a good many stops, untroubled by anyone.
+    private mutating func stroll(_ g: inout PetGuest, _ dt: Double) {
+        if g.mood == .resting {
+            g.vx = 0
+            if abs(at.x - g.at.x) > 4, at.far(g.at) < 60 { g.facing = at.x > g.at.x ? 1 : -1 }
+            guard g.left <= 0 else { return }
+            if g.age > g.stay { g.mood = .leaving; g.goal = PetSpot(g.at.x < 195 ? -34 : 424, g.at.y) } else { g.mood = .about; g.goal = somewhere(from: max(20, g.at.x - 110), to: min(370, g.at.x + 110)); g.left = 14 }
+        }
+        let dx = g.goal.x - g.at.x, dy = g.goal.y - g.at.y, d = max(0.5, (dx * dx + dy * dy).squareRoot())
+        let speed = (g.mood == .leaving ? 24.0 : 15) * field.size(g.at.y)
+        g.vx = dx / d * speed
+        g.at.x += g.vx * dt
+        g.at.y = field.hold(PetSpot(g.at.x, g.at.y + dy / d * speed * 0.8 * dt)).y
+        if abs(dx) > 2 { g.facing = dx > 0 ? 1 : -1 }
+        if g.mood == .leaving { if g.at.x < -28 || g.at.x > 418 { g.mood = .gone }; return }
+        if d < 3 || g.left <= 0 { g.mood = .resting; g.left = 4 + chance() * 6 }
+    }
+
     // MARK: A hand
 
     /// Tapped, at `t` seconds.
@@ -558,7 +600,7 @@ public struct PetLife: Equatable, Sendable {
         guard !isHeld, !isFalling else { return }
         for i in guests.indices where guests[i].at.far(p) < 60 || PetSpot(guests[i].at.x, guests[i].at.y - guests[i].high).far(p) < 44 {
             var g = guests[i]
-            guard g.flies || g.kind == .bird || g.kind == .hare, g.mood != .leaving else { continue }
+            guard g.flies || g.kind == .bird || g.kind == .runner, g.mood != .leaving else { continue }
             flee(&g)
             guests[i] = g
         }
