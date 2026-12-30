@@ -1,6 +1,8 @@
 # Luma to TestFlight, for an Apple Developer Program membership. No Mac is needed: GitHub's Mac
 # builds, Apple's cloud signing signs, and the TestFlight app on the phone updates itself.
 #
+# Builds can go to the owner's own team at once, and to invited testers once Apple has reviewed one.
+#
 # Runs after each successful release build, and on the 1st of each month: a TestFlight build stops
 # opening 90 days after upload, so a monthly one keeps the phone well inside that.
 #
@@ -111,7 +113,6 @@ jobs:
           plutil -insert signingStyle -string automatic "$OPTIONS"
           plutil -insert teamID -string "$TEAM_ID" "$OPTIONS"
           plutil -insert manageAppVersionAndBuildNumber -bool NO "$OPTIONS"
-          plutil -insert testFlightInternalTestingOnly -bool YES "$OPTIONS"
           xcodebuild -exportArchive -archivePath build/Luma.xcarchive -exportPath build/export \
             -exportOptionsPlist "$OPTIONS" -allowProvisioningUpdates \
             -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
