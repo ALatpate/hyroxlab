@@ -457,7 +457,7 @@ private struct GuidedLiveBody: View {
                         Image(systemName: "heart.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(Luma.coral)
                         Text("\(hr)").font(LumaFont.numeral(26)).foregroundStyle(Luma.frost).contentTransition(.numericText())
                     }
-                    .padding(.horizontal, 12).padding(.vertical, 6).background(Capsule().fill(Color.white.opacity(0.08)))
+                    .padding(.horizontal, 12).padding(.vertical, 6).background(Capsule().fill(Luma.night.opacity(0.7)))
                 }
             }
             .padding(.horizontal, Luma.gutter).padding(.top, 10)
@@ -490,7 +490,7 @@ private struct GuidedLiveBody: View {
                         .font(LumaFont.body(15, .medium)).foregroundStyle(Luma.frost).lineLimit(1)
                 }
                 .padding(.horizontal, 16).padding(.vertical, 12)
-                .background(LumaPanel(radius: 18))
+                .background(LumaPanel())
                 .padding(.horizontal, Luma.gutter)
             }
             HStack(spacing: 18) {

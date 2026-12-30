@@ -203,7 +203,7 @@ private struct MuscleWorkRow: View {
                 let width: CGFloat = geo.size.width
                 let filled: CGFloat = width * CGFloat(min(1, state.weekSets / top))
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.07))
+                    Capsule().fill(Luma.night.opacity(0.7))
                     if state.weekSets > 0 {
                         Capsule().fill(BodyColors.band(state.band) ?? Luma.ember).frame(width: max(8, filled))
                     }

@@ -163,9 +163,10 @@ struct LabScreen: View {
     private var stage: some View {
         let r = model.read
         ZStack {
-            // A pool of light for the solid to stand in.
-            Ellipse().fill(RadialGradient(colors: [Luma.sky.opacity(0.30), Luma.sky.opacity(0)], center: .center, startRadius: 0, endRadius: 190))
-                .frame(width: 380, height: 210).offset(y: 40)
+            // Dusk between two gold trees, for the solid to stand in.
+            if let i = PaintedArt.image("lab-back") {
+                Image(uiImage: i).resizable().scaledToFill().frame(height: 330).clipped()
+            }
             switch bench {
             case .night: if let c = r.night { solid("night\(c.last.day)\(c.nights.count)", build: { LabSolid.night(c) }) } else { missing }
             case .land: if let l = r.land { solid("land\(l.nights.count)", build: { LabSolid.landscape(l) }, pose: { place($0, l) }) } else { missing }
@@ -176,7 +177,8 @@ struct LabScreen: View {
             }
         }
         .frame(height: 330)
-        .padding(.horizontal, -Luma.gutter)
+        .clipShape(RoundedRectangle(cornerRadius: Luma.radiusCard, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Luma.radiusCard, style: .continuous).strokeBorder(Luma.volt, lineWidth: 2).allowsHitTesting(false))
     }
 
     private func solid(_ id: String, build: @escaping () -> SCNNode, pose: ((SCNNode) -> Void)? = nil) -> some View {
@@ -316,8 +318,8 @@ private struct SpreadRow: View {
             GeometryReader { geo in
                 let w = geo.size.width
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.10)).frame(height: 6)
-                    Capsule().fill(Color.white.opacity(0.18)).frame(width: w * 2 / 8, height: 6).offset(x: w * 3 / 8)
+                    Capsule().fill(Luma.night).frame(height: 6)
+                    Capsule().fill(Luma.raised).frame(width: w * 2 / 8, height: 6).offset(x: w * 3 / 8)
                     Circle().fill(metric.tone.color).frame(width: 14, height: 14)
                         .offset(x: w * CGFloat((min(4, max(-4, shown)) + 4) / 8) - 7)
                 }

@@ -52,7 +52,7 @@ struct DoctorCard: View {
                         .font(.system(size: 17, weight: .semibold))
                         .foregroundStyle(Luma.volt)
                         .frame(width: 38, height: 38)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Luma.volt.opacity(0.13)))
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Luma.volt.opacity(0.13)))
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Luma Doctor").font(LumaFont.heading(16)).foregroundStyle(Luma.frost)
                         if let report = env.doctorLatest {

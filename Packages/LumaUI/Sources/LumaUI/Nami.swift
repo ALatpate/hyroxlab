@@ -3,21 +3,22 @@ import LumaCore
 import LumaKit
 import SpriteKit
 
-// Plum, the creature that lives along the top of the tab bar. It says nothing and shows no figure. It
+// Nami, the creature that lives along the top of the tab bar. It says nothing and shows no figure. It
 // breathes, blinks, wanders, naps, plays and answers a hand; what it does next is `PetMind`'s to choose.
 
 /// Its pictures, read once from the package's own bundle.
 @MainActor
-enum PlumArt {
+enum NamiArt {
     private static var kept: [String: SKTexture] = [:]
-    private static let folder: URL? = LumaFiles.folder("Plum")
+    private static let folder: URL? = LumaFiles.folder("Fox")
 
     static func image(_ name: String) -> UIImage? {
-        guard let url = folder?.appendingPathComponent("plum-\(name).webp"), let data = try? Data(contentsOf: url), let raw = UIImage(data: data) else { return nil }
+        guard let url = folder?.appendingPathComponent("fox-\(name).webp"), let data = try? Data(contentsOf: url), let raw = UIImage(data: data) else { return nil }
         return raw.preparingForDisplay() ?? raw
     }
 
     static func texture(_ name: String) -> SKTexture? {
+        let name = stands[name] ?? name
         if let t = kept[name] { return t }
         guard let image = image(name) else { return nil }
         let t = SKTexture(image: image)
@@ -27,21 +28,25 @@ enum PlumArt {
         return t
     }
 
-    static let poses = ["sit", "wave", "run", "lift", "jump", "stretch", "drink", "heart", "sleep"]
-    static let blinks: Set<String> = ["sit", "wave", "run", "lift", "drink", "heart"]
+    static let poses = ["sit", "wave", "run", "lift", "stretch", "sleep"]
+    static let blinks: Set<String> = ["sit", "wave", "run", "lift"]
+    /// Acts that have no picture of their own, and the one that stands for each.
+    static let stands = ["jump": "wave", "drink": "sit-glad", "heart": "sit-glad"]
+    /// Drawn facing left, where the rest face the reader.
+    static let leftward: Set<String> = ["run", "run-glad"]
 }
 
-final class PlumScene: SKScene {
+final class NamiScene: SKScene {
     private let body = SKNode()
     private let skin = SKSpriteNode()
     private let shadow = SKSpriteNode()
     /// The side of the square its pictures are drawn in. The creature itself fills about four fifths.
-    private let side: CGFloat = 96 * PlumScene.scale
+    private let side: CGFloat = 96 * NamiScene.scale
     private let ground: CGFloat = 3
     /// Its size against the one its movements were first drawn for. How high it bounds and how fast it
     /// goes shrink with it, so that it still moves like itself.
-    private static let scale: CGFloat = 0.4
-    private var k: CGFloat { PlumScene.scale }
+    private static let scale: CGFloat = 0.54
+    private var k: CGFloat { NamiScene.scale }
 
     private var mind = PetMind(seed: UInt64(bitPattern: Int64(Date().timeIntervalSince1970 * 1000)))
     var hour: () -> Double = { LumaSky.hour() }
@@ -92,8 +97,8 @@ final class PlumScene: SKScene {
         scaleMode = .resizeFill
         anchorPoint = .zero
         skin.size = CGSize(width: side, height: side)
-        skin.anchorPoint = CGPoint(x: 0.5, y: 24.0 / 448)
-        shadow.texture = SKTexture(image: PlumScene.softSpot)
+        skin.anchorPoint = CGPoint(x: 0.5, y: 20.7 / 448)
+        shadow.texture = SKTexture(image: NamiScene.softSpot)
         shadow.size = CGSize(width: side * 0.72, height: 12 * k)
         shadow.alpha = 0.5
         addChild(shadow)
@@ -124,7 +129,7 @@ final class PlumScene: SKScene {
     // MARK: Doing things
 
     private func wear(_ name: String) {
-        guard name != pose, let t = PlumArt.texture(name) else { return }
+        guard name != pose, let t = NamiArt.texture(name) else { return }
         let first = pose.isEmpty
         pose = name
         skin.texture = t
@@ -295,10 +300,10 @@ final class PlumScene: SKScene {
     }
 
     private func blinks(_ dt: Double) {
-        guard PlumArt.blinks.contains(pose) else { return }
+        guard NamiArt.blinks.contains(pose) else { return }
         if blinkFor > 0 {
             blinkFor -= dt
-            if blinkFor <= 0, let t = PlumArt.texture(pose) { skin.texture = t }
+            if blinkFor <= 0, let t = NamiArt.texture(pose) { skin.texture = t }
             return
         }
         blinkIn -= dt
@@ -306,7 +311,7 @@ final class PlumScene: SKScene {
         // Sometimes twice in a row.
         blinkIn = Double.random(in: 0...1) < 0.22 ? 0.16 : Double.random(in: 1.8...5.5)
         blinkFor = 0.13
-        if let t = PlumArt.texture(pose + "-blink") { skin.texture = t }
+        if let t = NamiArt.texture(pose + "-blink") { skin.texture = t }
     }
 
     /// Puts it where it is and bends it: a breath that fills the middle, a lean that grows with height,
@@ -317,12 +322,13 @@ final class PlumScene: SKScene {
         let rate = asleep ? 0.21 : pose == "lift" ? 0.8 : 0.36
         let breath = still ? 0 : CGFloat(sin(clock * rate * 2 * .pi)) * (asleep ? 0.030 : 0.017)
         body.position = CGPoint(x: x, y: ground + y - sunk * side)
-        skin.xScale = facing
+        let way = NamiArt.leftward.contains(pose) ? -facing : facing
+        skin.xScale = way
         // Working at the dumbbell and drinking have a rhythm of their own.
         let rhythm: CGFloat = still ? 0 : pose == "lift" ? CGFloat(sin(clock * 5.2)) * 0.035 : pose == "drink" ? CGFloat(sin(clock * 7)) * 0.010 : pose == "wave" ? CGFloat(sin(clock * 11)) * 0.02 : 0
         let sway: CGFloat = still ? 0 : pose == "wave" || pose == "heart" || pose == "sit-glad" ? CGFloat(sin(clock * 3.6)) * 0.05 : 0
         let tall = 1 + breath - squash + rhythm, wide = 1 - breath * 0.4 + squash * 0.75 - rhythm * 0.5
-        let bend = (lean + sway) * facing
+        let bend = (lean + sway) * way
         var to: [SIMD2<Float>] = []
         for r in 0...4 {
             let v = CGFloat(r) / 4
@@ -331,12 +337,12 @@ final class PlumScene: SKScene {
                 // The belly takes most of the breath; the feet stay where they are.
                 let belly = sin(min(1, v * 1.35) * .pi) * breath * 0.9
                 let nx = 0.5 + (u - 0.5) * (wide + belly) + bend * v * v
-                let foot: CGFloat = 0.0536
+                let foot: CGFloat = 0.0462
                 let ny = foot + (v - foot) * tall - abs(bend) * v * v * 0.25
                 to.append(SIMD2(Float(nx), Float(ny)))
             }
         }
-        skin.warpGeometry = SKWarpGeometryGrid(columns: 3, rows: 4, sourcePositions: PlumScene.rest, destinationPositions: to)
+        skin.warpGeometry = SKWarpGeometryGrid(columns: 3, rows: 4, sourcePositions: NamiScene.rest, destinationPositions: to)
         skin.zRotation = carried || falling ? -lean * 0.5 : 0
         let high = min(1, y / (120 * k))
         shadow.position = CGPoint(x: x, y: ground + 1)
@@ -435,10 +441,10 @@ final class PlumScene: SKScene {
 
 // MARK: - On the screen
 
-private final class PlumSKView: SKView {
+private final class NamiSKView: SKView {
     /// Only the creature itself takes a touch; everything round it goes to what is behind.
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        guard let scene = scene as? PlumScene else { return false }
+        guard let scene = scene as? NamiScene else { return false }
         return scene.isOn(convert(point, to: scene))
     }
 
@@ -448,8 +454,8 @@ private final class PlumSKView: SKView {
     }
 }
 
-/// Plum on its ledge: the strip above the tab bar, whose bottom edge it stands on.
-struct PlumLedge: UIViewRepresentable {
+/// Nami on its ledge: the strip above the tab bar, whose bottom edge it stands on.
+struct NamiLedge: UIViewRepresentable {
     /// False sends it down behind the bar.
     let present: Bool
     let tab: LumaTab
@@ -462,7 +468,7 @@ struct PlumLedge: UIViewRepresentable {
     func makeCoordinator() -> Memory { Memory() }
 
     func makeUIView(context: Context) -> SKView {
-        let v = PlumSKView(frame: .zero)
+        let v = NamiSKView(frame: .zero)
         v.allowsTransparency = true
         v.backgroundColor = .clear
         v.isOpaque = false
@@ -470,7 +476,7 @@ struct PlumLedge: UIViewRepresentable {
         v.ignoresSiblingOrder = true
         v.isMultipleTouchEnabled = false
         v.clipsToBounds = true
-        let scene = PlumScene(size: CGSize(width: 390, height: 260))
+        let scene = NamiScene(size: CGSize(width: 390, height: 260))
         scene.scaleMode = .resizeFill
         scene.backgroundColor = .clear
         scene.busy = busy
@@ -478,13 +484,13 @@ struct PlumLedge: UIViewRepresentable {
         scene.nature = nature
         v.presentScene(scene)
         v.isAccessibilityElement = true
-        v.accessibilityLabel = "Plum, the small furry creature that lives here"
+        v.accessibilityLabel = "Nami, the small fox that lives here"
         v.accessibilityTraits = .image
         return v
     }
 
     func updateUIView(_ v: SKView, context: Context) {
-        guard let scene = v.scene as? PlumScene else { return }
+        guard let scene = v.scene as? NamiScene else { return }
         scene.present = present
         scene.nature = nature
         v.isPaused = !running
@@ -503,13 +509,13 @@ struct PlumLedge: UIViewRepresentable {
 }
 
 /// Development only: every pose on the sky, to check the cutting-out.
-struct DevPlumSheet: View {
-    private let names = PlumArt.poses + ["sit-blink", "sit-glad", "run-glad"]
+struct DevNamiSheet: View {
+    private let names = NamiArt.poses + ["sit-blink", "sit-glad", "run-glad"]
     var body: some View {
         LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())], spacing: 14) {
             ForEach(names, id: \.self) { n in
                 VStack(spacing: 2) {
-                    if let i = PlumArt.image(n) { Image(uiImage: i).resizable().scaledToFit() } else { Text("missing") }
+                    if let i = NamiArt.image(n) { Image(uiImage: i).resizable().scaledToFit() } else { Text("missing") }
                     Text(n).font(LumaFont.label(10)).foregroundStyle(Luma.mist)
                 }
             }

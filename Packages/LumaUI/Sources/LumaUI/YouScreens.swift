@@ -19,7 +19,7 @@ struct YouSheet: View {
                 fact("\(LNum.int(p.resolvedMaxHR()))", "max bpm")
                 fact("\(env.analysis.dayCount)", "days of data")
             }
-            .padding(.vertical, 14).background(LumaPanel(radius: 20))
+            .padding(.vertical, 14).background(LumaPanel())
             LumaGroup {
                 row("person.fill", Luma.volt, "Profile", "Body, heart-rate zones, race goal", .profile)
                 row("dot.radiowaves.left.and.right", live.strap.connected ? Luma.volt : Luma.amber, "Strap", live.strap.name.map { "\($0) · \(live.strap.statusText)" } ?? live.strap.statusText, .devices)
@@ -188,7 +188,7 @@ struct ProfileFields: View {
                     LumaLabel("Body mass, from your weigh-ins")
                 }
                 .frame(maxWidth: .infinity, minHeight: 56)
-                .background(LumaPanel(radius: 18))
+                .background(LumaPanel())
                 LumaNote("This is the trend of your weigh-ins. Add a weigh-in on the Fuel tab to move it.")
             } else {
                 stepper("Body mass", String(format: "%.1f kg", env.profile.weightKg), .mass,
@@ -235,7 +235,7 @@ struct ProfileFields: View {
             LumaStepButton(symbol: "plus", label: "\(label), more", action: up)
         }
         .foregroundStyle(Luma.mist)
-        .background(LumaPanel(radius: 18))
+        .background(LumaPanel())
     }
 }
 
@@ -423,10 +423,10 @@ struct SettingsScreen: View {
                 }
                 .buttonStyle(.plain)
             }
-            LumaSection(title: "Plum")
+            LumaSection(title: "Nami")
             LumaGroup {
-                toggle("Plum lives here", "A small furry creature on top of the tab bar. It wanders, naps and plays on its own. Tap it, stroke it, or hold it and pick it up.", $env.extras.plum)
-                toggle("Plum grows with Claude", "Once a day Claude imagines Plum's day from how you have played with it, so its habits and moods change. It uses your own key, and sends only Plum's own history and the date. Off: Plum still grows, more simply, on the phone.", $env.extras.plumGrows)
+                toggle("Nami lives here", "A small fox with a wave for a tail, on top of the tab bar. It wanders, naps and trains on its own. Tap it, stroke it, or hold it and pick it up.", $env.extras.plum)
+                toggle("Nami grows with Claude", "Once a day Claude imagines Nami's day from how you have played with it, so its habits and moods change. It uses your own key, and sends only Nami's own history and the date. Off: Nami still grows, more simply, on the phone.", $env.extras.plumGrows)
             }
             LumaSection(title: "Recording")
             LumaGroup {
@@ -489,7 +489,7 @@ struct AboutScreen: View {
     var body: some View {
         LumaDetailScreen(title: "About") {
             HStack(spacing: 16) {
-                LumaOrb(progress: 0.82, color: Luma.volt, partner: Luma.sky).frame(width: 92, height: 92)
+                PaintedFirefly(light: 82).frame(width: 128, height: 128)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Luma").font(LumaFont.title(34)).foregroundStyle(Luma.frost)
                     Text(env.versionLine).font(LumaFont.body(13)).foregroundStyle(Luma.mist)
@@ -498,7 +498,7 @@ struct AboutScreen: View {
             NewBuildCard()
             section("What the numbers are", "Recovery, strain and sleep are computed on this phone from the strap's heart rate, heart-rate variability, skin temperature and movement. Baselines are your own: Luma compares you with you. Estimates such as VO₂max, sleep need and race predictions are labelled as estimates wherever they appear.")
             section("Not a medical device", "Luma is for training and general wellbeing. It does not diagnose, treat or monitor any condition, and its warning signs are prompts to pay attention, not medical findings. If something feels wrong, see a doctor.")
-            section("Privacy", "Everything Luma records stays on this phone. Nothing is uploaded to any Luma server, because there is none. The only data that leaves the phone is what you send to the coach: your messages, photos you attach and, if you turn it on, the health data a question needs, sent to Anthropic with your own API key. If you let the coach search the web, Anthropic runs the searches, and the coach is told to keep your figures and details out of the search words. If Plum grows with Claude, how you have played with it goes once a day, and nothing about your health. The daily look for a new build, if you switch it on, reads one public file and sends nothing about you.")
+            section("Privacy", "Everything Luma records stays on this phone. Nothing is uploaded to any Luma server, because there is none. The only data that leaves the phone is what you send to the coach: your messages, photos you attach and, if you turn it on, the health data a question needs, sent to Anthropic with your own API key. If you let the coach search the web, Anthropic runs the searches, and the coach is told to keep your figures and details out of the search words. If Nami grows with Claude, how you have played with it goes once a day, and nothing about your health. The daily look for a new build, if you switch it on, reads one public file and sends nothing about you.")
             section("Open-source licences", "Luma's strap connection, on-device storage and its recovery, strain and sleep scoring are built on the open-source NOOP project (github.com/ryanbr/noop), used under the PolyForm Noncommercial License 1.0.0. This is a personal, non-commercial build. Luma is not affiliated with WHOOP or HYROX. Titles and figures are set in Luma Sans, made from Mona Sans by the Mona Sans Project Authors, used under the SIL Open Font License 1.1.")
         }
     }
@@ -580,7 +580,7 @@ struct OnboardingScreen: View {
 
     @ViewBuilder
     private var welcome: some View {
-        LumaOrb(progress: 0.86, color: Luma.volt, partner: Luma.sky).frame(height: 240).frame(maxWidth: .infinity)
+        PaintedFirefly(light: 86).frame(height: 300).frame(maxWidth: .infinity)
         Text("Luma").font(LumaFont.title(52)).foregroundStyle(Luma.frost)
         Text("Your strap, read properly. Recovery, sleep and strain each morning; runs and HYROX sessions timed to the second; food and supplements logged from a photo; and a coach that has read all of it.")
             .font(LumaFont.body(17)).foregroundStyle(Luma.mist).fixedSize(horizontal: false, vertical: true)
@@ -642,7 +642,7 @@ struct OnboardingScreen: View {
                 } label: {
                     Text(dayNames[d - 1]).font(LumaFont.body(13, .semibold)).foregroundStyle(on ? Luma.ink : Luma.frost)
                         .frame(maxWidth: .infinity).padding(.vertical, 12)
-                        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(on ? Luma.volt : Color.white.opacity(0.06)))
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(on ? Luma.volt : Color.white.opacity(0.06)))
                 }
                 .buttonStyle(.plain)
             }

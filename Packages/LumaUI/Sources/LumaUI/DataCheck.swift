@@ -181,7 +181,7 @@ struct DataNoticeCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LumaPanel(tint: c.tint, radius: 22))
+        .background(LumaPanel(tint: c.tint))
     }
 }
 
@@ -201,7 +201,7 @@ struct NightRecordNote: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(LumaPanel(tint: Luma.amber, radius: 22))
+            .background(LumaPanel(tint: Luma.amber))
         }
     }
 }
@@ -370,7 +370,7 @@ struct CoverageStrip: View {
     private func bar(share: Double) -> some View {
         let filled: CGFloat = share > 0 ? max(3, barHeight * CGFloat(share)) : 0
         return ZStack(alignment: .bottom) {
-            RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Color.white.opacity(0.07))
+            RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(Luma.night.opacity(0.7))
             RoundedRectangle(cornerRadius: 2.5, style: .continuous).fill(share >= 0.9 ? Luma.volt : Luma.amber)
                 .frame(height: filled)
         }

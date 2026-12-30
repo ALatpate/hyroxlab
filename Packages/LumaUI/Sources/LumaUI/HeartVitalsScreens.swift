@@ -235,7 +235,7 @@ struct VitalCell: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 118, alignment: .topLeading)
-        .background(LumaPanel(radius: 20))
+        .background(LumaPanel())
     }
 }
 

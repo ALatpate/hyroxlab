@@ -299,8 +299,8 @@ struct LoadField: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(asking ? Luma.volt.opacity(0.7) : Color.clear, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Luma.night.opacity(0.7)))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(asking ? Luma.volt.opacity(0.7) : Color.clear, lineWidth: 1))
     }
 
     /// The weight a box holds: nil while it is empty or not a number.
@@ -356,8 +356,8 @@ struct AmountField: View {
         .padding(.leading, 10)
         .padding(.trailing, 4)
         .padding(.vertical, 3)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(asking ? Luma.volt.opacity(0.7) : Color.clear, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Luma.night.opacity(0.7)))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(asking ? Luma.volt.opacity(0.7) : Color.clear, lineWidth: 1))
     }
 
     /// The unit as it stands beside the box.
@@ -630,8 +630,8 @@ struct ExerciseAddForm: View {
             }
         }
         .padding(12)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.04)))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Luma.line, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white.opacity(0.04)))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Luma.line, lineWidth: 1))
         .onChange(of: name) { _, new in follow(new) }
     }
 
@@ -658,7 +658,7 @@ struct ExerciseAddForm: View {
                 .foregroundStyle(Luma.frost)
                 .frame(width: 54)
                 .padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Luma.night.opacity(0.7)))
                 .accessibilityLabel(title)
             Text(title).font(LumaFont.body(11)).foregroundStyle(Luma.smoke)
         }

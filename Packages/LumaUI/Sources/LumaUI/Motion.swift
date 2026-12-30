@@ -168,10 +168,10 @@ struct ReadingRows: View {
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(0..<rows, id: \.self) { i in
                     HStack(spacing: 12) {
-                        RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.white.opacity(0.10)).frame(width: 34, height: 34)
+                        RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Luma.raised).frame(width: 34, height: 34)
                         VStack(alignment: .leading, spacing: 7) {
-                            Capsule().fill(Color.white.opacity(0.13)).frame(width: ReadingRows.titles[i % 5], height: 10)
-                            Capsule().fill(Color.white.opacity(0.08)).frame(width: ReadingRows.details[i % 5], height: 8)
+                            Capsule().fill(Luma.raised).frame(width: ReadingRows.titles[i % 5], height: 10)
+                            Capsule().fill(Luma.night.opacity(0.7)).frame(width: ReadingRows.details[i % 5], height: 8)
                         }
                         Spacer(minLength: 0)
                     }
@@ -181,7 +181,7 @@ struct ReadingRows: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LumaPanel(radius: 22))
+        .background(LumaPanel())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(caption)
     }
@@ -228,14 +228,14 @@ struct NewBestBanner: View {
             }
         }
         .padding(14)
-        .background(LumaPanel(tint: Luma.sky.opacity(0.4), radius: 24).background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Luma.deep)))
+        .background(LumaPanel(tint: Luma.sky.opacity(0.4)).background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Luma.deep)))
         .overlay {
             GeometryReader { geo in
                 LinearGradient(colors: [Color.white.opacity(0), Color.white.opacity(0.22), Color.white.opacity(0)], startPoint: .leading, endPoint: .trailing)
                     .frame(width: geo.size.width * 0.45)
                     .offset(x: sweep * geo.size.width)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             .allowsHitTesting(false)
         }
         .shadow(color: .black.opacity(0.5), radius: 18, y: 8)

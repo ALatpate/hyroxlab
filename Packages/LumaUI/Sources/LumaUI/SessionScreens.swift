@@ -32,7 +32,7 @@ struct GoSheet: View {
                             Spacer()
                             Image(systemName: "play.fill").font(.system(size: 14, weight: .bold)).foregroundStyle(Luma.volt)
                         }
-                        .padding(14).background(LumaPanel(tint: Luma.sky.opacity(0.4), radius: 20))
+                        .padding(14).background(LumaPanel(tint: Luma.sky.opacity(0.4)))
                     }
                     .buttonStyle(.plain)
                 }
@@ -89,7 +89,7 @@ struct GoSheet: View {
                     Spacer()
                     Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Luma.smoke)
                 }
-                .padding(14).background(LumaPanel(tint: Luma.sky.opacity(0.4), radius: 20))
+                .padding(14).background(LumaPanel(tint: Luma.sky.opacity(0.4)))
             }
             .buttonStyle(.plain)
             Button {
@@ -121,7 +121,7 @@ struct GoSheet: View {
             // Every tile in a row takes the height of the tallest, so a two-line caption does not leave
             // its neighbours short.
             .frame(maxWidth: .infinity, minHeight: 104, maxHeight: .infinity, alignment: .topLeading)
-            .background(LumaPanel(radius: 20))
+            .background(LumaPanel())
         }
         .buttonStyle(.plain)
     }
@@ -229,7 +229,7 @@ private struct RunLiveBody: View {
                         Text("\(hr)").font(LumaFont.numeral(26)).foregroundStyle(Luma.frost).contentTransition(.numericText())
                         Text("Z\(c.zones.zone(for: Double(hr)))").font(LumaFont.label(11)).foregroundStyle(Luma.zone(c.zones.zone(for: Double(hr))))
                     }
-                    .padding(.horizontal, 12).padding(.vertical, 6).background(Capsule().fill(Color.white.opacity(0.08)))
+                    .padding(.horizontal, 12).padding(.vertical, 6).background(Capsule().fill(Luma.night.opacity(0.7)))
                 }
             }
             .padding(.horizontal, Luma.gutter).padding(.top, 10)
@@ -244,8 +244,8 @@ private struct RunLiveBody: View {
                 }
                 .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
                 .frame(height: 210)
-                .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Luma.line, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Luma.line, lineWidth: 1))
                 .padding(.horizontal, Luma.gutter).padding(.top, 12)
                 .onChange(of: c.route.count) { _, _ in
                     if env.isDemo, c.route.count >= 2 {
@@ -286,7 +286,7 @@ private struct RunLiveBody: View {
                     LumaBar(value: c.phaseProgress, total: 1, color: p.isWork ? Luma.volt : Luma.sky, height: 8)
                     Text(c.phaseRemaining).font(LumaFont.body(12.5)).foregroundStyle(Luma.smoke)
                 }
-                .padding(14).background(LumaPanel(radius: 20)).padding(.horizontal, Luma.gutter).padding(.top, 12)
+                .padding(14).background(LumaPanel()).padding(.horizontal, Luma.gutter).padding(.top, 12)
             } else if let lap = c.lapFlash ?? c.laps.last {
                 HStack {
                     Text("Split \(lap.index)").font(LumaFont.label(12)).foregroundStyle(c.lapFlash != nil ? Luma.volt : Luma.mist)
@@ -295,7 +295,7 @@ private struct RunLiveBody: View {
                     if let hr = lap.avgHR { Text("\(LNum.int(hr)) bpm").font(LumaFont.body(13)).foregroundStyle(Luma.mist) }
                 }
                 .padding(.horizontal, 16).padding(.vertical, 12)
-                .background(LumaPanel(tint: c.lapFlash != nil ? Luma.sky : nil, radius: 18))
+                .background(LumaPanel(tint: c.lapFlash != nil ? Luma.sky : nil))
                 .padding(.horizontal, Luma.gutter).padding(.top, 12)
             }
             if c.plan.mode == .treadmill {
@@ -565,7 +565,7 @@ private struct RaceLiveBody: View {
                         Image(systemName: "heart.fill").font(.system(size: 12, weight: .bold)).foregroundStyle(Luma.coral)
                         Text("\(hr)").font(LumaFont.numeral(26)).foregroundStyle(Luma.frost)
                     }
-                    .padding(.horizontal, 12).padding(.vertical, 6).background(Capsule().fill(Color.white.opacity(0.08)))
+                    .padding(.horizontal, 12).padding(.vertical, 6).background(Capsule().fill(Luma.night.opacity(0.7)))
                 }
                 LumaIconButton(symbol: "stop.fill", color: Luma.coral) { confirmStop = true }
             }
@@ -629,14 +629,14 @@ private struct RaceLiveBody: View {
             HStack(spacing: 12) {
                 Button { c.undo() } label: {
                     Image(systemName: "arrow.uturn.backward").font(.system(size: 18, weight: .bold)).foregroundStyle(Luma.frost)
-                        .frame(width: 72, height: 84).background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Luma.raised))
+                        .frame(width: 72, height: 84).background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Luma.raised))
                 }
                 .buttonStyle(.plain)
                 .disabled(c.index == 0)
                 Button { c.advance() } label: {
                     Text(c.next == nil ? "Finish" : "Next").font(LumaFont.title(30)).foregroundStyle(Luma.ink)
                         .frame(maxWidth: .infinity).frame(height: 84)
-                        .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Luma.volt))
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Luma.volt))
                         .shadow(color: Luma.volt.opacity(0.45), radius: 18)
                 }
                 .buttonStyle(.plain)

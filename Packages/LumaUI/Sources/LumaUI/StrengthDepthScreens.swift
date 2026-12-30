@@ -45,7 +45,7 @@ struct LiftHistoryScreen: View {
                 }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(LumaPanel(tint: Luma.amber.opacity(0.4), radius: 22))
+                .background(LumaPanel(tint: Luma.amber.opacity(0.4)))
             }
             if points.count >= 2 {
                 LumaSection(title: "Estimated max over time")

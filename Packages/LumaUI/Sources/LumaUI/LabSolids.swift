@@ -45,14 +45,14 @@ enum LabSolid {
         let s = cloud.shell
         let turned = [s[4], s[3], s[5], s[1], s[0], s[2], s[7], s[6], s[8]]
         let root = SCNNode()
-        let glass = LMeshes.blob(turned, scale: k, rings: 30) { u in lumaBlend(lumaLight(0x4A7DFF), lumaLight(0x9A7CFF), (u.y + 1) / 2) }
+        let glass = LMeshes.blob(turned, scale: k, rings: 30) { u in lumaBlend(lumaLight(0x2F74A8), lumaLight(0x9FD0E6), (u.y + 1) / 2) }
         let shell = glass.node(glow: 0.10, shine: 0.9, alpha: 0.30, twoSided: false, rim: 1.6)
         shell.renderingOrder = 5
         root.addChildNode(shell)
 
         let nights = cloud.nights
         let recent = nights.suffix(14), before = nights.dropLast(14)
-        root.addChildNode(dots(before.map { place($0.z) }, radius: 0.034, color: lumaLight(0x9DB4FF, 0.65)))
+        root.addChildNode(dots(before.map { place($0.z) }, radius: 0.034, color: lumaLight(0xE6B852, 0.65)))
         root.addChildNode(dots(recent.map { place($0.z) }, radius: 0.044, color: lumaLight(0xFFFFFF, 0.95)))
 
         let reach: Float = 1.75
@@ -109,7 +109,7 @@ enum LabSolid {
 
     private static func floor(_ x: Float, _ z: Float) -> SCNNode {
         let plate = LMeshes.sheet(rows: 2, columns: 2) { r, c in
-            LMeshPoint(SIMD3(c == 0 ? -x : x, -0.02, r == 0 ? -z : z), lumaLight(0x3A4690, 0.55))
+            LMeshPoint(SIMD3(c == 0 ? -x : x, -0.02, r == 0 ? -z : z), lumaLight(0x2C5488, 0.55))
         }
         return plate.node(glow: 0.1, shine: 0, alpha: 0.35, twoSided: true)
     }
@@ -152,7 +152,7 @@ enum LabSolid {
         let heights: [Float?] = (0..<n).map { i in value(i).map { 0.08 + 1.0 * Float(($0 - low) / span) } }
         let ring = LMeshes.range(heights: heights, inner: DayRingSolid.inner, outer: DayRingSolid.outer, steps: 12) { i, lift in
             guard let v = value(i) else { return LumaPaint.ground * SIMD4(0.35, 0.35, 0.35, 1) }
-            let crest = lumaBlend(lumaLight(0x7D6BFF), lumaLight(0xFFB347), Float((v - low) / span))
+            let crest = lumaBlend(lumaLight(0x3F74CC), lumaLight(0xE6B852), Float((v - low) / span))
             return lumaBlend(crest * SIMD4(0.25, 0.25, 0.35, 1), crest, 0.15 + 0.85 * lift)
         }
         let root = SCNNode()
@@ -191,14 +191,14 @@ enum LabSolid {
                 let h = max(0.03, Float(abs(day.form) / most) * 1.15)
                 let x = (Float(i) / Float(max(1, plan.days.count - 1)) * 2 - 1) * w
                 let up = day.form >= 0
-                let color = up ? lumaLight(0x5AE6A0) : lumaLight(0xFF8A4A)
+                let color = up ? lumaLight(0x7DB857) : lumaLight(0xE0703A)
                 let c = front ? color : color * SIMD4(0.42, 0.42, 0.55, 1)
                 mesh.append(LMeshes.box(centre: SIMD3(x, up ? h / 2 : -h / 2, z), size: SIMD3(0.17, h, 0.24), color: c * SIMD4(0.45, 0.45, 0.5, 1), top: c))
             }
             root.addChildNode(mesh.node(glow: front ? 0.30 : 0.08, shine: 0.3, alpha: front ? 1 : 0.62))
             root.addChildNode(word(plan.plan.title, at: SIMD3(-w - 0.55, 0.06, z), height: 0.14))
         }
-        let plate = LMeshes.sheet(rows: 2, columns: 2) { r, c in LMeshPoint(SIMD3(c == 0 ? -w - 0.15 : w + 0.15, 0, r == 0 ? -1.05 : 1.05), lumaLight(0x8090E0, 0.7)) }
+        let plate = LMeshes.sheet(rows: 2, columns: 2) { r, c in LMeshPoint(SIMD3(c == 0 ? -w - 0.15 : w + 0.15, 0, r == 0 ? -1.05 : 1.05), lumaLight(0x5F93C4, 0.7)) }
         root.addChildNode(plate.node(glow: 0.2, shine: 0, alpha: 0.22, twoSided: true))
         root.addChildNode(word("today", at: SIMD3(-w, 0.02, 1.28)))
         root.addChildNode(word("1 week", at: SIMD3(0, 0.02, 1.28)))
@@ -223,7 +223,7 @@ enum LabSolid {
         for (i, n) in odds.bars.enumerated() where n > 0 {
             let h = max(0.02, Float(n) / most * 1.7)
             let x = -raceWidth + (Float(i) + 0.5) * step
-            let c = lumaScale([lumaLight(0xC8FF2E), lumaLight(0x46D8C0), lumaLight(0x5C8DFF), lumaLight(0x9A7CFF)], Double(i) / Double(max(1, odds.bars.count - 1)))
+            let c = lumaScale([lumaLight(0xE6B852), lumaLight(0xF3E3B4), lumaLight(0x5B9CC4), lumaLight(0x1F5796)], Double(i) / Double(max(1, odds.bars.count - 1)))
             mesh.append(LMeshes.box(centre: SIMD3(x, h / 2, 0), size: SIMD3(step * 0.82, h, 0.62), color: c * SIMD4(0.35, 0.35, 0.42, 1), top: c))
         }
         root.addChildNode(floor(raceWidth + 0.12, 0.55))

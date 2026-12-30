@@ -26,7 +26,7 @@ struct BackupsScreen: View {
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(LumaPanel(tint: Luma.sky.opacity(0.4), radius: 18))
+                .background(LumaPanel(tint: Luma.sky.opacity(0.4)))
             }
             if days.isEmpty && others.isEmpty {
                 LumaEmpty(symbol: "clock.arrow.circlepath", title: "No earlier day yet",

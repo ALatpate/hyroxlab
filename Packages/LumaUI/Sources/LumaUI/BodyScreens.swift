@@ -194,7 +194,7 @@ private struct KgStepper: View {
             step("plus", 0.1)
         }
         .padding(.vertical, 8).padding(.horizontal, 14)
-        .background(RoundedRectangle(cornerRadius: Luma.radiusControl, style: .continuous).fill(Color.white.opacity(0.06)))
+        .background(RoundedRectangle(cornerRadius: Luma.radiusControl, style: .continuous).fill(Luma.night.opacity(0.7)))
         .overlay(RoundedRectangle(cornerRadius: Luma.radiusControl, style: .continuous).strokeBorder(Luma.line, lineWidth: 1))
     }
 
@@ -204,7 +204,7 @@ private struct KgStepper: View {
             withAnimation(LumaMotion.quick) { kg = min(250, max(30, ((kg + by) * 10).rounded() / 10)) }
         } label: {
             Image(systemName: symbol).font(.system(size: 14, weight: .bold)).foregroundStyle(Luma.frost)
-                .frame(width: 40, height: 40).background(Circle().fill(Color.white.opacity(0.08)))
+                .frame(width: 40, height: 40).background(Circle().fill(Luma.night.opacity(0.7)))
         }
         .buttonStyle(.plain)
         .buttonRepeatBehavior(.enabled)
@@ -322,7 +322,7 @@ struct BodyTeaser: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(LumaPanel(radius: 22))
+            .background(LumaPanel())
         }
         .buttonStyle(.plain)
         .lumaZoomSource("body")

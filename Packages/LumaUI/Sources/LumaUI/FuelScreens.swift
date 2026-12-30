@@ -48,7 +48,8 @@ struct FuelScreen: View {
         let target = env.fuelTargets(on: active)
         let entries = env.fuelEntries(on: active)
         let food = entries.filter { $0.kind != .water && $0.kind != .supplement }
-        LumaTabScreen(title: "Fuel", subtitle: target.dayClass.title) {
+        LumaTabScreen(title: "\(LFormat.grouped(max(0, target.kcal - totals.kcal))) kcal to go", subtitle: target.dayClass.title,
+                      scene: .fuel(target.waterMl > 0 ? totals.waterMl / target.waterMl : 0)) {
             LumaIconButton(symbol: "chart.bar.fill") { router.push(.fuelHistory) }
         } content: {
             DayStepper(day: Binding(get: { active }, set: { day = $0 }), earliest: LDate.adding(-365, to: env.today), today: env.today)
@@ -91,7 +92,7 @@ struct FuelScreen: View {
             Button { router.push(.dose) } label: {
                 LumaRow(symbol: "clock.badge.questionmark", symbolColor: Luma.volt, title: "How much and how late",
                         subtitle: "Caffeine, alcohol, your last meal and bedtime against the morning after", chevron: true)
-                    .background(LumaPanel(radius: 22))
+                    .background(LumaPanel())
             }
             .buttonStyle(.plain)
             Button {
@@ -113,7 +114,7 @@ struct EnergyHero: View {
     var body: some View {
         HStack(alignment: .center, spacing: 18) {
             ZStack {
-                LumaRing(progress: target.kcal > 0 ? shown / target.kcal : 0, lineWidth: 12, colors: [Luma.aqua, Luma.mint])
+                LumaRing(progress: target.kcal > 0 ? shown / target.kcal : 0, lineWidth: 12, colors: [Luma.volt, Color(hex: 0xF3E3B4)])
                 VStack(spacing: -2) {
                     Text(LFormat.grouped(totals.kcal)).font(LumaFont.numeral(38, .heavy)).foregroundStyle(Luma.frost).contentTransition(.numericText())
                     LumaLabel("of \(LFormat.grouped(target.kcal)) kcal")
@@ -299,19 +300,19 @@ struct FuelEntryCard: View {
             }
         }
         .padding(16)
-        .background(LumaPanel(radius: 22))
+        .background(LumaPanel())
     }
 
     @ViewBuilder
     private var thumbnail: some View {
         if let name = entry.photos.first, let data = env.photoData(name), let image = UIImage(data: data) {
             Image(uiImage: image).resizable().scaledToFill().frame(width: 52, height: 52)
-                .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
         } else {
             Image(systemName: entry.kind == .drink ? "cup.and.saucer.fill" : (entry.kind == .snack ? "carrot.fill" : "fork.knife"))
                 .font(.system(size: 17, weight: .semibold)).foregroundStyle(Luma.volt)
                 .frame(width: 52, height: 52)
-                .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Luma.volt.opacity(0.13)))
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Luma.volt.opacity(0.13)))
         }
     }
 
@@ -542,7 +543,7 @@ struct FuelAddSheet: View {
                         Image(systemName: "drop.fill").foregroundStyle(Luma.sky)
                         Text("\(LNum.int(ml)) ml").font(LumaFont.numeral(24)).foregroundStyle(Luma.frost)
                     }
-                    .frame(maxWidth: .infinity).padding(.vertical, 18).background(LumaPanel(radius: 20))
+                    .frame(maxWidth: .infinity).padding(.vertical, 18).background(LumaPanel())
                 }
                 .buttonStyle(.plain)
             }
@@ -572,7 +573,7 @@ struct FuelReview: View {
                 total("Carbs", entry.carbsG, Luma.amber)
                 total("Fat", entry.fatG, Luma.sky)
             }
-            .padding(.vertical, 12).background(LumaPanel(radius: 18))
+            .padding(.vertical, 12).background(LumaPanel())
             // Each item is reached by its id. Reached by position, removing an item while its name was
             // being typed asked for a row that was no longer there, and that stops the app.
             ForEach(entry.items) { row in
@@ -598,7 +599,7 @@ struct FuelReview: View {
                         NumberField(label: "F g", value: item.fatG)
                     }
                 }
-                .padding(14).background(LumaPanel(radius: 18))
+                .padding(14).background(LumaPanel())
             }
             Button {
                 entry.items.append(FuelItem(name: "Item"))
@@ -631,7 +632,7 @@ struct NumberField: View {
                 .multilineTextAlignment(.center)
                 .font(LumaFont.numeral(20, .semibold)).foregroundStyle(Luma.frost)
                 .padding(.vertical, 8)
-                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.white.opacity(0.06)))
+                .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Luma.night.opacity(0.7)))
             LumaLabel(label)
         }
         .frame(maxWidth: .infinity)
@@ -682,10 +683,10 @@ struct SupplementsScreen: View {
                 NumberField(label: "Amount", value: $amount).frame(width: 96)
                 Picker("Unit", selection: $unit) { ForEach(units, id: \.self) { Text($0).tag($0) } }
                     .pickerStyle(.menu).tint(Luma.frost)
-                    .frame(maxWidth: .infinity).padding(.vertical, 8).background(LumaPanel(radius: 14))
+                    .frame(maxWidth: .infinity).padding(.vertical, 8).background(LumaPanel())
                 Picker("When", selection: $timing) { ForEach(SupplementPlan.Timing.allCases, id: \.self) { Text($0.title).tag($0) } }
                     .pickerStyle(.menu).tint(Luma.frost)
-                    .frame(maxWidth: .infinity).padding(.vertical, 8).background(LumaPanel(radius: 14))
+                    .frame(maxWidth: .infinity).padding(.vertical, 8).background(LumaPanel())
             }
             Button("Add") {
                 env.supplements.append(SupplementPlan(dose: SupplementDose(name: name.trimmingCharacters(in: .whitespaces), amount: amount, unit: unit), timing: timing))
@@ -796,7 +797,7 @@ struct CheckInSheet: View {
                             Text(labels[i - 1]).font(LumaFont.label(8.5)).foregroundStyle(value.wrappedValue == i ? Luma.ink : Luma.smoke).lineLimit(1).minimumScaleFactor(0.7)
                         }
                         .frame(maxWidth: .infinity).padding(.vertical, 9)
-                        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(value.wrappedValue == i ? Luma.volt : Color.white.opacity(0.06)))
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(value.wrappedValue == i ? Luma.volt : Color.white.opacity(0.06)))
                     }
                     .buttonStyle(.plain)
                 }

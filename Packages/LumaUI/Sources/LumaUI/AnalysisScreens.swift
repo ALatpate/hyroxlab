@@ -35,7 +35,7 @@ struct BinBars: View {
                         Text(metric.format(mean)).font(LumaFont.numeral(17, .semibold)).foregroundStyle(Luma.frost)
                             .frame(width: 44, alignment: .trailing)
                     } else {
-                        Capsule().fill(Color.white.opacity(0.05)).frame(height: 10)
+                        Capsule().fill(Luma.night.opacity(0.7)).frame(height: 10)
                         Text("–").font(LumaFont.numeral(17, .semibold)).foregroundStyle(Luma.smoke).frame(width: 44, alignment: .trailing)
                     }
                     Text("\(bin.n) d").font(LumaFont.body(11.5)).foregroundStyle(Luma.smoke).frame(width: 34, alignment: .trailing)
@@ -61,7 +61,7 @@ struct RangeMeter: View {
             let unit = span > 0 ? w / 2 / CGFloat(span) : 0
             let mid = w / 2
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.07)).frame(height: 6)
+                Capsule().fill(Luma.night.opacity(0.7)).frame(height: 6)
                 Rectangle().fill(Luma.lineStrong).frame(width: 1, height: 14).offset(x: mid)
                 Capsule().fill(color.opacity(0.35))
                     .frame(width: max(4, CGFloat(high - low) * unit), height: 6)

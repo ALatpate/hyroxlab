@@ -1,8 +1,6 @@
 # The screens being worked on, for a push with [few] in its message. Same fields as luma_screens.txt.
 a1-today|today|0|demo|5|||
 a2-today-b|today|560|demo|5|||
-a3-today-night|today|0|demo|5|||22.5
-a4-today-dusk|today|0|demo|5|||17.6
 b1-lab|lab|0|demo|5|||
 b2-land|lab.land|0|demo|5|||
 b3-month|lab.month|0|demo|5|||
@@ -20,3 +18,16 @@ c5-home|dev.home|0|demo|5|||
 c8-plum|dev.plum|0|demo|5|||
 c6-fuel|fuel|0|demo|5|||
 c7-coach|coach|0|demo|5|||
+d1-train-b|train|520|demo|5|||
+d2-fuel-b|fuel|520|demo|5|||
+d3-heart|today.heart|0|demo|5|||
+d4-heart-b|today.heart|700|demo|5|||
+d5-load|today.load|0|demo|5|||
+d6-sleep-b|today.sleep|520|demo|5|||
+d7-today-c|today|1100|demo|5|||
+d8-you|sheet.you|0|demo|5|||
+d9-settings|you.settings|0|demo|5|||
+e1-go|sheet.go|0|demo|5|||
+e2-about|you.about|0|demo|5|||
+e3-lock|dev.lock|330|demo|5|||
+e4-hyrox|train.readiness|1040|demo|5|||

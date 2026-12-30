@@ -1,6 +1,6 @@
 import Foundation
 
-/// Plum: a small furry creature that lives in the app. It has no words, wants nothing and knows none of
+/// Nami: a small furry creature that lives in the app. It has no words, wants nothing and knows none of
 /// the athlete's figures. This is its mind: what it does next, left to itself, and how it takes being
 /// touched. How any of it looks is the screen's business.
 public enum PetAct: String, Codable, CaseIterable, Sendable {

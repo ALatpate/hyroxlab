@@ -1,24 +1,10 @@
-One look throughout, and a smaller Plum.
-Every screen now stands on the same blue sky, violet at the ends of the day. Buttons, chosen tabs and
-menu icons are all lime. Cards are the same blue glass, and only a warning is amber or red. Widgets and
-the Lock Screen card match the app. Plum is 60% smaller and covers less of the page.
-
-The build before this one:
-A new Luma: a new look, a Lab, 3D you can turn, and Plum.
-The app now has a sky behind it that follows the time of day, a new typeface, and dark glass panes in
-place of the black cards.
-Today opens on a ring made of your last 24 hours of heart rate, with your recovery in the middle. Drag
-it sideways to look back through the day.
-There is a new tab, the Lab. It shows six readings as solids you can turn: how last night compares with
-your own nights, the recovery that has followed different amounts of sleep and strain, your month of
-heart rate as a landscape, your body clock, your freshness over the next two weeks, and the odds of
-beating a race time. Under them it lists lasting changes in your figures.
-Progress has a body you can spin round. Tap a muscle for its facts. Recovery and Sleep have 3D too.
-The sleep and strain landscape describes mornings you have had. It is not a second forecast.
-Plum has moved in and Glimm has gone, together with everything Glimm had kept. Plum is a small furry
-creature that lives above the tab bar. It does not talk and knows nothing about your numbers. It
-wanders, naps and plays by itself. Tap it, stroke it, or hold it and pick it up. You can switch it off
-in Settings.
-Plum grows. How you treat it changes what it is like, and with your key Claude imagines a new day for
-it each morning: new habits, games and moods. Only its own history and the date are sent.
-Widgets of Glimm on your Home or Lock Screen will be empty: remove them.
+Luma is now a painted world.
+Today opens on a firefly against gold leaf. Its lantern is as full as your recovery, and its four wings
+turn from night to day as your sleep, training, food and water are done.
+Sleep opens on a sea drawn from last night: troughs are deep sleep, crests are lying awake, and the door is
+waking up. Train has a sun that climbs as the week's sessions are done. Fuel has a jug that fills as you
+drink. The scenes move, and lean with your phone.
+The 3D shapes and every chart are still here, redrawn to match: printed waves, tiles and contour lines.
+Nami has moved in: a small fox with a wave for a tail, in place of Plum. Nami keeps the nature Plum had
+grown. It wanders, naps, waves and lifts above the tab bar, and you can switch it off in Settings.
+Luma has a new icon too.

@@ -1,7 +1,7 @@
 import XCTest
 @testable import LumaCore
 
-/// Plum left alone, touched, stroked and pestered.
+/// Nami left alone, touched, stroked and pestered.
 final class PetTests: XCTestCase {
     private func day(_ hour: Double, busy: Bool = false, seed: UInt64 = 7, turns: Int = 4000) -> [PetAct: Int] {
         var mind = PetMind(seed: seed), seen: [PetAct: Int] = [:]

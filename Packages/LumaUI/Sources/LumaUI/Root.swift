@@ -58,7 +58,7 @@ public struct LumaRootView: View {
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
                 if env.extras.plum {
-                    PlumLedge(present: router.isAtRoot && router.tab != .coach, tab: router.tab, running: scenePhase == .active && router.sheet == nil && router.cover == nil,
+                    NamiLedge(present: router.isAtRoot && router.tab != .coach, tab: router.tab, running: scenePhase == .active && router.sheet == nil && router.cover == nil,
                               busy: { [weak env = env] in env?.recorder?.isRunning ?? false }, nature: env.pet.nature, felt: { [weak env = env] in env?.petFelt($0) })
                         .frame(height: 260)
                         .padding(.bottom, -7)
@@ -147,7 +147,7 @@ struct LumaHoldingScreen: View {
                     .font(.system(size: 26, weight: .medium))
                     .foregroundStyle(stuck ? Luma.amber : Luma.mist)
                     .frame(width: 64, height: 64)
-                    .background(Circle().fill(Color.white.opacity(0.06)))
+                    .background(Circle().fill(Luma.night.opacity(0.7)))
                 Text(stuck ? "Some of your records will not open" : "Opening your records")
                     .font(LumaFont.title(24)).foregroundStyle(Luma.frost).multilineTextAlignment(.center)
                 Text(stuck
@@ -163,7 +163,7 @@ struct LumaHoldingScreen: View {
                     }
                     .padding(14)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(LumaPanel(radius: 18))
+                    .background(LumaPanel())
                     Button("Try again") {
                         LumaHaptics.tap()
                         env.retryStores()
@@ -245,7 +245,7 @@ struct LumaTabBar: View {
                 ForEach(LumaTab.allCases, id: \.self) { tab($0) }
             }
             .padding(5)
-            .lumaFloating(Capsule())
+            .lumaFloating(RoundedRectangle(cornerRadius: 10, style: .continuous))
             Button {
                 LumaHaptics.thud()
                 router.sheet = .go
@@ -254,9 +254,12 @@ struct LumaTabBar: View {
                     .font(.system(size: 22, weight: .bold))
                     .foregroundStyle(Luma.ink)
                     .frame(width: 60, height: 60)
-                    .background(Circle().fill(RadialGradient(colors: [Color(hex: 0xEDFFB0), Luma.volt, Color(hex: 0x9FD81C)],
-                                                             center: UnitPoint(x: 0.36, y: 0.28), startRadius: 2, endRadius: 52)))
-                    .shadow(color: Luma.volt.opacity(0.55), radius: 16)
+                    .background {
+                        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        shape.fill(Color(hex: 0x7C4F14)).offset(y: 3)
+                        shape.fill(Luma.volt)
+                        shape.strokeBorder(Color(hex: 0xFBEAB8), lineWidth: 1.5)
+                    }
             }
             .buttonStyle(LumaSinkStyle())
             .accessibilityLabel("Start a session")
@@ -280,7 +283,7 @@ struct LumaTabBar: View {
             .frame(maxWidth: .infinity)
             .frame(height: 50)
             .background {
-                if isOn { Capsule().fill(Color.white.opacity(0.16)).matchedGeometryEffect(id: "lens", in: lens) }
+                if isOn { RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Luma.seal).matchedGeometryEffect(id: "lens", in: lens) }
             }
             .contentShape(Rectangle())
         }

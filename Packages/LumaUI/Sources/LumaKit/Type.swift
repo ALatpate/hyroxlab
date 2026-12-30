@@ -10,7 +10,7 @@ public enum LumaType {
     /// turns this on at launch. A widget leaves it off: its layout has no room to give.
     public static var followsTextSize = false
 
-    private static let faces = ["LumaSans-Medium", "LumaSans-SemiBold", "LumaSans-Bold", "LumaSans-ExtraBold"]
+    private static let faces = ["LumaSans-Medium", "LumaSans-SemiBold", "LumaSans-Bold", "LumaSans-ExtraBold", "Federo-Regular"]
 
     /// Registers the bundled fonts with this process, once. A font that cannot be found is not an
     /// error: text set in it falls back to the system face.
@@ -36,6 +36,11 @@ public enum LumaType {
             if !found.isEmpty { return found }
         }
         return []
+    }
+
+    static func lettered(_ size: CGFloat) -> Font {
+        _ = registered
+        return Font.custom("Federo-Regular", fixedSize: size)
     }
 
     static func condensed(_ size: CGFloat, _ weight: Font.Weight) -> Font {

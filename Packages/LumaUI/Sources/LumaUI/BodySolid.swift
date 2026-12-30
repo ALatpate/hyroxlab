@@ -21,7 +21,7 @@ enum LumaFiles {
 struct BodySolid {
     static let shared = BodySolid.load()
     /// The body where a muscle has nothing to show.
-    static let bare = Color(hex: 0x5C659B)
+    static let bare = Color(hex: 0x3C6AA0)
 
     let mesh: LMesh
     let muscle: [UInt8]
@@ -68,9 +68,9 @@ struct BodySolid {
             func one(_ v: CGFloat) -> UInt32 { UInt32(min(255, max(0, v * 255))) }
             // A see-through colour is that much of itself over the body.
             let own = lumaLight(one(r) << 16 | one(g) << 8 | one(b))
-            return lumaBlend(lumaLight(0x5C659B, 0.8), own, Float(a))
+            return lumaBlend(lumaLight(0x3C6AA0, 0.8), own, Float(a))
         }
-        let bare = lumaLight(0x5C659B, 0.8)
+        let bare = lumaLight(0x3C6AA0, 0.8)
         let paint: [SIMD4<Float>] = [bare] + BodySolid.order.map { (m: Muscle) -> SIMD4<Float> in
             let c = tint(m).map(light) ?? bare
             guard let selected else { return c }
@@ -132,7 +132,7 @@ struct BodyStage: View {
                 } label: {
                     Label(isBack ? "Front" : "Back", systemImage: "arrow.triangle.2.circlepath").font(LumaFont.body(13, .semibold)).foregroundStyle(Luma.frost)
                         .padding(.horizontal, 13).padding(.vertical, 8)
-                        .background(Capsule().fill(Color.white.opacity(0.14)))
+                        .background(Capsule().fill(Luma.raised))
                 }
                 .buttonStyle(LumaSinkStyle())
                 .accessibilityLabel(isBack ? "Turn to the front" : "Turn to the back")

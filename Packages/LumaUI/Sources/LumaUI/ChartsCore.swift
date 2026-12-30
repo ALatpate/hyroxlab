@@ -136,8 +136,8 @@ struct ChartCallout: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 7)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Luma.raised))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Luma.lineStrong, lineWidth: 1))
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Luma.night))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Luma.lineStrong, lineWidth: 1))
         .shadow(color: .black.opacity(0.5), radius: 10, y: 4)
         .fixedSize()
     }
@@ -291,6 +291,13 @@ struct LumaLineChart: View {
         return ChartScale.fitting(values, include: include, zeroBased: zeroBased)
     }
 
+    /// The line as it is further down: lower, and flatter.
+    private func settled(_ pts: [CGPoint], _ k: Int) -> [CGPoint] {
+        guard !pts.isEmpty else { return [] }
+        let mean = pts.map(\.y).reduce(0, +) / CGFloat(pts.count), c = CGFloat(k)
+        return pts.map { CGPoint(x: $0.x, y: mean + ($0.y - mean) * max(0.1, 1 - 0.11 * c) - 0.035 - 0.085 * c) }
+    }
+
     private func xUnit(_ i: Int) -> CGFloat { count > 1 ? CGFloat(i) / CGFloat(count - 1) : 0.5 }
 
     private func unitPoints(_ s: Series, _ scale: ChartScale) -> [CGPoint] {
@@ -339,15 +346,17 @@ struct LumaLineChart: View {
                     ZStack {
                         ForEach(Array(runs.enumerated()), id: \.offset) { _, pts in
                             if s.fill {
-                                LineShape(points: pts, smooth: smooth, area: true)
-                                    .fill(LinearGradient(colors: [s.color.opacity(0.32), s.color.opacity(0.0)], startPoint: .top, endPoint: .bottom))
-                                    .mask(alignment: .leading) { Rectangle().frame(width: plot.width * progress) }
+                                // The water under the line: its own shape again and again, settling as it goes down.
+                                ZStack {
+                                    LineShape(points: pts, smooth: smooth, area: true).fill(s.color.opacity(0.16))
+                                    ForEach(1..<8, id: \.self) { k in
+                                        LineShape(points: settled(pts, k), smooth: smooth)
+                                            .stroke(s.color.opacity(k % 2 == 0 ? 0.20 : 0.42), lineWidth: max(0.8, 2.2 - CGFloat(k) * 0.18))
+                                    }
+                                }
+                                .mask { LineShape(points: pts, smooth: smooth, area: true) }
+                                .mask(alignment: .leading) { Rectangle().frame(width: plot.width * progress) }
                             }
-                            LineShape(points: pts, smooth: smooth)
-                                .trim(from: 0, to: progress)
-                                .stroke(s.color.opacity(0.55), style: StrokeStyle(lineWidth: s.width + 5, lineCap: .round, lineJoin: .round))
-                                .blur(radius: 6)
-                                .opacity(s.dashed ? 0 : 1)
                             LineShape(points: pts, smooth: smooth)
                                 .trim(from: 0, to: progress)
                                 .stroke(s.color, style: StrokeStyle(lineWidth: s.width, lineCap: .round, lineJoin: .round, dash: s.dashed ? [5, 5] : []))
@@ -356,7 +365,6 @@ struct LumaLineChart: View {
                             Circle().fill(s.color)
                                 .frame(width: 8, height: 8)
                                 .overlay(Circle().stroke(Luma.night, lineWidth: 2))
-                                .shadow(color: s.color.opacity(0.8), radius: 6)
                                 .position(x: last.x * plot.width, y: plot.height - last.y * plot.height)
                                 .opacity(progress >= 1 ? 1 : 0)
                         }

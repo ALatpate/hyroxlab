@@ -683,7 +683,7 @@ public final class LumaEnv: ObservableObject {
     /// The written read of a check is being fetched.
     @Published private(set) var doctorWriting = false
     private var doctorReadTriedAt: Date?
-    /// What Plum is like and how it has been treated. Not published: a pat on the head redraws nothing else.
+    /// What Nami is like and how it has been treated. Not published: a pat on the head redraws nothing else.
     var pet: PetState
     var petAskedAt: Double = 0
     /// What those records and the logs add up to. Rebuilt with `progress`, so every screen that shows a

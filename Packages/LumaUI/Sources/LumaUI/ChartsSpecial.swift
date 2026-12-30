@@ -5,10 +5,10 @@ import LumaKit
 extension LStageKind {
     var color: Color {
         switch self {
-        case .awake: return Color(hex: 0xFFB45C)
+        case .awake: return Luma.volt
         case .rem: return Luma.sky
         case .light: return Luma.dusk
-        case .deep: return Color(hex: 0x5B48F0)
+        case .deep: return Color(hex: 0x3F74CC)
         }
     }
     /// Row in the hypnogram, top to bottom.
@@ -62,7 +62,7 @@ struct LumaHypnogram: View {
                             ctx.stroke(link, with: .color(Color.white.opacity(0.18)), lineWidth: 1)
                         }
                         let rect = CGRect(x: x0, y: y - lane * 0.32, width: max(1.5, x1 - x0), height: lane * 0.64)
-                        let block = Path(roundedRect: rect, cornerRadius: min(4, rect.width / 2))
+                        let block = Path(roundedRect: rect, cornerRadius: min(1.5, rect.width / 2))
                         ctx.fill(block, with: .linearGradient(Gradient(colors: [s.kind.color, s.kind.color.opacity(0.7)]),
                                                               startPoint: CGPoint(x: rect.midX, y: rect.minY),
                                                               endPoint: CGPoint(x: rect.midX, y: rect.maxY)))
@@ -162,7 +162,7 @@ struct LumaScatter: View {
             let ys = ChartScale.fitting(points.map { $0.y }, pad: 0.08)
             let fit = LStat.linearFit(points.map { $0.x }, points.map { $0.y })
             ZStack(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.03)).frame(width: plot.width, height: plot.height).offset(x: plot.minX, y: plot.minY)
+                RoundedRectangle(cornerRadius: 8).fill(Color.white.opacity(0.03)).frame(width: plot.width, height: plot.height).offset(x: plot.minX, y: plot.minY)
                 if let fit {
                     let y0 = min(plot.maxY, max(plot.minY, ys.y(fit.intercept + fit.slope * xs.lo, in: plot)))
                     let y1 = min(plot.maxY, max(plot.minY, ys.y(fit.intercept + fit.slope * xs.hi, in: plot)))

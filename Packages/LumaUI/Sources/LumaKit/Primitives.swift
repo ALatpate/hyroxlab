@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A progress arc with a rounded cap and a soft glow, starting at 12 o'clock.
+/// A progress arc laid in tiles, starting at 12 o'clock.
 public struct LumaRing: View {
     var progress: Double
     var lineWidth: CGFloat
@@ -20,9 +20,8 @@ public struct LumaRing: View {
                 Circle()
                     .trim(from: 0, to: p)
                     .stroke(AngularGradient(colors: colors, center: .center, startAngle: .degrees(0), endAngle: .degrees(max(1, 360 * p))),
-                            style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                            style: StrokeStyle(lineWidth: lineWidth, lineCap: .butt, dash: lineWidth >= 7 ? [max(4, lineWidth * 0.8), 1.6] : []))
                     .rotationEffect(.degrees(-90))
-                    .shadow(color: (colors.last ?? .white).opacity(glow ? 0.55 : 0), radius: glow ? lineWidth * 0.8 : 0)
             }
         }
         .padding(lineWidth / 2)
@@ -57,7 +56,7 @@ public struct LumaOrb: View {
                 Circle()
                     .fill(RadialGradient(colors: [color.opacity(0.42), partner.opacity(0.14), Color.black.opacity(0.0)],
                                          center: UnitPoint(x: 0.36, y: 0.3), startRadius: 0, endRadius: d * 0.46))
-                    .background(Circle().fill(LumaSky(hour: 12).middle.color))
+                    .background(Circle().fill(Luma.slate))
                     .overlay(Circle().strokeBorder(LinearGradient(colors: [Color.white.opacity(0.28), Color.white.opacity(0.02)],
                                                                  startPoint: .top, endPoint: .bottom), lineWidth: 1))
                     .frame(width: d * 0.74, height: d * 0.74)

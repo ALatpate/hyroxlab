@@ -7,57 +7,60 @@ public extension Color {
     }
 }
 
-/// Luma's colour tokens. The interface is lit by the hour (`LumaSky`); panels are dark glass over the
-/// sky, and every metric family is a light of its own colour. Volt is the ball of light in the logo:
-/// the primary action and a high recovery, and nothing else.
+/// Luma's colour tokens: the pigments of the painted world. The ground is the navy of a printed sea; cards
+/// are flat, a little lighter, with a hairline of gold. Gold (`volt`) is what can be pressed or is
+/// switched on, and the light in the lantern. Vermilion marks the chosen tab, as a printer's seal does.
 public enum Luma {
-    // Night field
-    public static let night = Color(hex: 0x0B1030)
-    public static let deep = Color(hex: 0x121739)
-    public static let slate = Color(hex: 0x1C2350)
-    /// A raised control: light laid on whatever is behind it.
-    public static let raised = Color.white.opacity(0.12)
-    /// The glass panels are made of.
-    public static let glass = Color(hex: 0x070A20)
-    public static let line = Color.white.opacity(0.10)
-    public static let lineStrong = Color.white.opacity(0.18)
+    // The ground
+    public static let night = Color(hex: 0x08193A)
+    public static let deep = Color(hex: 0x0C2348)
+    public static let slate = Color(hex: 0x16386B)
+    /// A raised control.
+    public static let raised = Color(hex: 0x1D4478)
+    /// What cards are cut from.
+    public static let card = Color(hex: 0x113060)
+    /// The dark inside a control, or behind something that floats.
+    public static let glass = Color(hex: 0x050F26)
+    public static let line = Color(hex: 0xFBF6E6, opacity: 0.12)
+    public static let lineStrong = Color(hex: 0xE6B852, opacity: 0.45)
 
     // Text
-    public static let frost = Color(hex: 0xF7F8FF)
-    public static let mist = Color(hex: 0xC4CCE4)
-    public static let smoke = Color(hex: 0x929CBC)
-    /// Text on a volt surface.
-    public static let ink = Color(hex: 0x0B1030)
+    public static let frost = Color(hex: 0xFBF6E6)
+    public static let mist = Color(hex: 0xC2D1E6)
+    public static let smoke = Color(hex: 0x97ABC9)
+    /// Text on gold.
+    public static let ink = Color(hex: 0x14263F)
 
-    // Lights
-    public static let volt = Color(hex: 0xC8FF2E)
-    public static let ember = Color(hex: 0xFF8038)
-    public static let coral = Color(hex: 0xFF6079)
-    public static let dusk = Color(hex: 0xA08FFF)
-    public static let sky = Color(hex: 0x6CB8FF)
-    public static let aqua = Color(hex: 0x34E0C4)
-    public static let amber = Color(hex: 0xFFC247)
-    public static let mint = Color(hex: 0x5AE6A0)
+    // Pigments
+    public static let volt = Color(hex: 0xE6B852)
+    public static let seal = Color(hex: 0xB5382A)
+    public static let ember = Color(hex: 0xE9894A)
+    public static let coral = Color(hex: 0xF0705A)
+    public static let dusk = Color(hex: 0x8FA8EC)
+    public static let sky = Color(hex: 0x7FBCE0)
+    public static let aqua = Color(hex: 0x62C4AC)
+    public static let amber = Color(hex: 0xF29B45)
+    public static let mint = Color(hex: 0x93C76B)
 
-    /// Recovery reads red / amber / green at the same cut-offs everywhere it appears.
+    /// Recovery reads red / gold / green at the same cut-offs everywhere it appears.
     public static func recovery(_ score: Double?) -> Color {
         guard let s = score else { return smoke }
-        return s >= 67 ? volt : (s >= 34 ? amber : coral)
+        return s >= 67 ? mint : (s >= 34 ? volt : coral)
     }
 
     /// Heart-rate zones 1…5.
     public static func zone(_ z: Int) -> Color {
         switch z {
-        case 1: return Color(hex: 0x93A1C4)
+        case 1: return Color(hex: 0x97ABC9)
         case 2: return sky
         case 3: return mint
-        case 4: return amber
+        case 4: return volt
         default: return coral
         }
     }
 
-    public static let radiusCard: CGFloat = 30
-    public static let radiusControl: CGFloat = 16
+    public static let radiusCard: CGFloat = 10
+    public static let radiusControl: CGFloat = 8
     public static let gutter: CGFloat = 20
 }
 
@@ -97,17 +100,19 @@ public enum LumaTone: String, CaseIterable, Sendable {
     }
 }
 
-/// Type roles. Titles and figures are set in Luma Sans, a narrow cut of Mona Sans; labels and running
+/// Type roles. Titles and large figures are lettered in Federo, a face drawn after one of 1909; smaller
+/// figures are set in Luma Sans, a narrow cut of Mona Sans; labels and running
 /// text stay in the system face. The factors keep a line as wide as the layouts were drawn for.
 public enum LumaFont {
     public static func numeral(_ size: CGFloat, _ weight: Font.Weight = .bold) -> Font {
-        LumaType.condensed(size * 0.92, weight).monospacedDigit()
+        // The large figures are lettered; the small ones keep the narrow face, whose digits line up.
+        size >= 36 ? LumaType.lettered(size * 0.9) : LumaType.condensed(size * 0.92, weight).monospacedDigit()
     }
     public static func title(_ size: CGFloat = 30) -> Font {
-        LumaType.condensed(size * 1.24 * LumaType.headingScale, .semibold)
+        LumaType.lettered(size * 1.12 * LumaType.headingScale)
     }
     public static func heading(_ size: CGFloat = 16) -> Font {
-        LumaType.condensed(size * 1.17 * LumaType.headingScale, .semibold)
+        LumaType.lettered(size * 1.17 * LumaType.headingScale)
     }
     public static func label(_ size: CGFloat = 11) -> Font {
         Font.system(size: size * LumaType.textScale, weight: .medium)

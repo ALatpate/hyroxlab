@@ -47,7 +47,7 @@ struct RecoveryScreen: View {
             Button { router.push(.drivers) } label: {
                 LumaRow(symbol: "function", symbolColor: Luma.volt, title: "All of it, fitted together",
                         subtitle: "Strain, sleep, bedtime and your log side by side, with tomorrow's likely score", chevron: true)
-                    .background(LumaPanel(radius: 22))
+                    .background(LumaPanel())
             }
             .buttonStyle(.plain)
         }
@@ -131,7 +131,7 @@ struct EffectMeter: View {
         let clamped = min(2.5, max(-2.5, shown))
         let color: Color = effect > 0.5 ? Luma.volt : (effect < -0.5 ? Luma.coral : Luma.smoke)
         ZStack {
-            Capsule().fill(Color.white.opacity(0.08)).frame(width: 56, height: 6)
+            Capsule().fill(Luma.night.opacity(0.7)).frame(width: 56, height: 6)
             Rectangle().fill(Luma.smoke).frame(width: 1.5, height: 12)
             Capsule().fill(color)
                 .frame(width: max(3, CGFloat(abs(clamped)) / 2.5 * 28), height: 6)
@@ -357,7 +357,7 @@ struct WorkoutRow: View {
         HStack(spacing: 13) {
             Image(systemName: kind.symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(kind.tone.color)
                 .frame(width: 38, height: 38)
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(kind.tone.color.opacity(0.14)))
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(kind.tone.color.opacity(0.14)))
             VStack(alignment: .leading, spacing: 2) {
                 Text(workout.sport).font(LumaFont.body(15, .semibold)).foregroundStyle(Luma.frost)
                 Text(subtitle).font(LumaFont.body(12.5)).foregroundStyle(Luma.mist)
@@ -400,7 +400,7 @@ struct LoadTeaser: View {
             Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Luma.smoke)
         }
         .padding(16)
-        .background(LumaPanel(radius: 22))
+        .background(LumaPanel())
     }
 
     /// The week against the usual week, then fitness and fatigue. With no usual week to set it against

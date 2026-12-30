@@ -79,7 +79,7 @@ struct PhotoStrip: View {
                 ForEach(photos) { p in
                     Image(uiImage: p.thumbnail).resizable().scaledToFill()
                         .frame(width: size, height: size)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                         .overlay(alignment: .topTrailing) {
                             Button {
                                 photos.removeAll { $0.id == p.id }
@@ -122,8 +122,8 @@ struct PhotoStrip: View {
         }
         .foregroundStyle(Luma.mist)
         .frame(width: size, height: size)
-        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.06)))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Luma.line, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Luma.night.opacity(0.7)))
+        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Luma.line, style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
     }
 }
 
@@ -237,6 +237,9 @@ private struct CoachBody: View {
 
     private var header: some View {
         HStack(spacing: 10) {
+            if let fox = NamiArt.image("wave") {
+                Image(uiImage: fox).resizable().scaledToFit().frame(width: 52, height: 52).accessibilityHidden(true)
+            }
             Text("Coach").font(LumaFont.title(30)).foregroundStyle(Luma.frost)
             Spacer()
             if !coach.messages.isEmpty {
@@ -275,7 +278,7 @@ private struct CoachBody: View {
                     }
                     .padding(.vertical, 14)
                     .padding(.horizontal, 16)
-                    .background(LumaPanel(radius: 18))
+                    .background(LumaPanel())
                 }
                 .buttonStyle(.plain)
             }
@@ -292,7 +295,7 @@ private struct CoachBody: View {
                     HStack(spacing: 8) {
                         ForEach(photos) { p in
                             Image(uiImage: p.thumbnail).resizable().scaledToFill().frame(width: 58, height: 58)
-                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                                 .overlay(alignment: .topTrailing) {
                                     Button { photos.removeAll { $0.id == p.id } } label: {
                                         Image(systemName: "xmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Luma.frost)
@@ -312,15 +315,15 @@ private struct CoachBody: View {
                     Button { showLibrary = true } label: { Label("Choose photos", systemImage: "photo.on.rectangle") }
                 } label: {
                     Image(systemName: "plus").font(.system(size: 17, weight: .semibold)).foregroundStyle(Luma.frost)
-                        .frame(width: 44, height: 44).background(Circle().fill(Color.white.opacity(0.08)))
+                        .frame(width: 44, height: 44).background(Circle().fill(Luma.night.opacity(0.7)))
                 }
                 TextField("Message the coach", text: $draft, prompt: Text("Message the coach").foregroundStyle(Luma.smoke), axis: .vertical)
                     .font(LumaFont.body(16)).foregroundStyle(Luma.frost).lineLimit(1...6)
                     .focused(focused)
                     .id(sent)
                     .padding(.horizontal, 14).padding(.vertical, 11)
-                    .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Color.white.opacity(0.07)))
-                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Luma.line, lineWidth: 1))
+                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Luma.night.opacity(0.7)))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Luma.line, lineWidth: 1))
                 Button {
                     if coach.working {
                         coach.stop()
@@ -368,7 +371,7 @@ struct CoachMessageView: View {
                 if !message.text.isEmpty {
                     Text(message.text).font(LumaFont.body(15.5)).foregroundStyle(Luma.frost)
                         .padding(.horizontal, 14).padding(.vertical, 10)
-                        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Luma.raised))
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Luma.raised))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .trailing)
@@ -397,7 +400,7 @@ struct CoachMessageView: View {
             ForEach(message.photos.prefix(4), id: \.self) { name in
                 if let data = env.photoData(name), let image = UIImage(data: data) {
                     Image(uiImage: image).resizable().scaledToFill().frame(width: 72, height: 72)
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                 }
             }
             if message.photos.count > 4 {
@@ -455,7 +458,7 @@ struct CoachCardView: View {
                         ForEach(sessions) { p in
                             HStack(alignment: .top, spacing: 10) {
                                 Image(systemName: p.kind.sport.symbol).font(.system(size: 13, weight: .semibold)).foregroundStyle(Luma.frost)
-                                    .frame(width: 30, height: 30).background(Circle().fill(Color.white.opacity(0.08)))
+                                    .frame(width: 30, height: 30).background(Circle().fill(Luma.night.opacity(0.7)))
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(p.title).font(LumaFont.body(15, .semibold)).foregroundStyle(Luma.frost)
                                     Text("\(LumaText.dayTitle(p.day, today: env.today)) · \(p.durationMin) min · \(p.intensity.title)")
@@ -622,7 +625,7 @@ private struct CoachSetupBody: View {
                 SecureField("sk-ant-…", text: $key, prompt: Text("sk-ant-…").foregroundStyle(Luma.smoke))
                     .font(LumaFont.body(16)).foregroundStyle(Luma.frost).textInputAutocapitalization(.never).autocorrectionDisabled()
                     .padding(.horizontal, 14).padding(.vertical, 13)
-                    .background(RoundedRectangle(cornerRadius: Luma.radiusControl, style: .continuous).fill(Color.white.opacity(0.06)))
+                    .background(RoundedRectangle(cornerRadius: Luma.radiusControl, style: .continuous).fill(Luma.night.opacity(0.7)))
                     .overlay(RoundedRectangle(cornerRadius: Luma.radiusControl, style: .continuous).strokeBorder(Luma.line, lineWidth: 1))
                 if let error { Text(error).font(LumaFont.body(13.5)).foregroundStyle(Luma.coral).fixedSize(horizontal: false, vertical: true) }
                 Button {

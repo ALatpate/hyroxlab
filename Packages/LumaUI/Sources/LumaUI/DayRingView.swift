@@ -84,14 +84,13 @@ extension LumaStageArt {
 
 // MARK: - On Today
 
-/// The day so far as a ring of hills with this morning's recovery in the middle of it. Turning the ring
+/// The day so far as a ring of hills. Turning the ring
 /// goes back through the day: the middle then reads the time at the front and the heart rate there.
 struct DayRingHero: View {
     let analysis: LumaAnalysis
     let ring: DayRing?
     @EnvironmentObject private var env: LumaEnv
     @EnvironmentObject private var router: LumaRouter
-    @State private var shown: Double = 0
     @State private var index: Int?
     @State private var home = 0
     @State private var away = false
@@ -100,11 +99,10 @@ struct DayRingHero: View {
 
     var body: some View {
         let score = tonight?.recovery
-        let color = Luma.recovery(score)
         VStack(spacing: 0) {
             ZStack {
-                // The ball of light in the middle, in the colour of the score.
-                Circle().fill(RadialGradient(colors: [color.opacity(score == nil ? 0.08 : 0.42), color.opacity(0.10), color.opacity(0)],
+                // A pool of light in the middle.
+                Circle().fill(RadialGradient(colors: [Luma.sky.opacity(0.22), Luma.sky.opacity(0.08), Luma.sky.opacity(0)],
                                              center: .center, startRadius: 0, endRadius: 150))
                     .frame(width: 300, height: 300)
                     .offset(y: 8)
@@ -121,14 +119,12 @@ struct DayRingHero: View {
                     Circle().strokeBorder(Color.white.opacity(0.14), lineWidth: 1.5).frame(width: 250, height: 250)
                         .rotation3DEffect(.degrees(52), axis: (x: 1, y: 0, z: 0))
                 }
-                middle(score)
+                middle
                     .offset(y: 4)
             }
             .frame(height: 304)
             foot(score)
         }
-        .onAppear { withAnimation(LumaMotion.reveal) { shown = score ?? 0 } }
-        .onChange(of: score) { _, new in withAnimation(LumaMotion.update) { shown = new ?? 0 } }
         .task(id: home) {
             guard home > 0 else { return }
             try? await Task.sleep(nanoseconds: 2_600_000_000)
@@ -139,7 +135,7 @@ struct DayRingHero: View {
     }
 
     @ViewBuilder
-    private func middle(_ score: Double?) -> some View {
+    private var middle: some View {
         if let index, let ring {
             let m = ring.moments[index]
             VStack(spacing: -2) {
@@ -151,20 +147,18 @@ struct DayRingHero: View {
             .shadow(color: .black.opacity(0.45), radius: 12)
             .allowsHitTesting(false)
         } else {
-            Button { router.push(.recovery) } label: {
-                VStack(spacing: -4) {
-                    if score != nil {
-                        HStack(alignment: .firstTextBaseline, spacing: 1) {
-                            RollingNumber(value: shown) { String(format: "%.0f", $0) }.font(LumaFont.numeral(88, .heavy))
-                            Text("%").font(LumaFont.numeral(30, .bold)).foregroundStyle(Luma.frost.opacity(0.75))
-                        }
-                        .foregroundStyle(Luma.frost)
+            let read = ring?.moments.compactMap(\.bpm) ?? []
+            Button { router.push(.heart) } label: {
+                VStack(spacing: -2) {
+                    Text("Last 24 hours").font(LumaFont.label(13)).foregroundStyle(Luma.mist)
+                    if let low = read.min(), let high = read.max() {
+                        Text("\(LNum.int(low.rounded()))–\(LNum.int(high.rounded()))").font(LumaFont.numeral(54, .heavy)).foregroundStyle(Luma.frost)
+                        Text("bpm").font(LumaFont.label(13)).foregroundStyle(Luma.mist)
                     } else {
-                        Text("–").font(LumaFont.numeral(88, .heavy)).foregroundStyle(Luma.mist)
+                        Text("–").font(LumaFont.numeral(54, .heavy)).foregroundStyle(Luma.mist)
                     }
-                    Text("Recovery").font(LumaFont.label(13)).foregroundStyle(Luma.frost.opacity(0.85))
                 }
-                .shadow(color: .black.opacity(0.45), radius: 12)
+                .shadow(color: Luma.night.opacity(0.9), radius: 10)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)

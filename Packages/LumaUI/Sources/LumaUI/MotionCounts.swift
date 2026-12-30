@@ -287,7 +287,7 @@ private struct MotionPartRow: View {
                         .font(LumaFont.body(15, .semibold)).foregroundStyle(Luma.frost)
                         .frame(width: 72)
                         .padding(.vertical, 7).padding(.horizontal, 10)
-                        .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Color.white.opacity(0.06)))
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Luma.night.opacity(0.7)))
                 }
                 if let actual = part.actual, actual > 0 {
                     let off = LNum.int((abs(Double(figure - actual)) / Double(actual) * 100).rounded())

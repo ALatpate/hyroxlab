@@ -20,7 +20,9 @@ struct TrainScreen: View {
         let days = env.scheduleDays(keys)
         let current = days.first { $0.day == day } ?? env.scheduleDays([day])[0]
         let onCalendar = router.trainView == .calendar
-        LumaTabScreen(title: "Train", subtitle: onCalendar ? weekTitle(keys) : "Progress") {
+        let progress = Schedule.adherence(days, through: keys.last ?? env.today)
+        LumaTabScreen(title: onCalendar ? weekLine(progress) : "Train", subtitle: onCalendar ? weekTitle(keys) : "Progress",
+                      scene: onCalendar ? .train(progress.map { $0.planned > 0 ? Double($0.done) / Double($0.planned) : 0 } ?? 0) : nil) {
             HStack(spacing: 8) {
                 LumaIconButton(symbol: "photo.on.rectangle.angled") { router.sheet = .workoutPhotos(min(day, env.today)) }
                     .accessibilityLabel("Add workouts from photos")
@@ -33,6 +35,14 @@ struct TrainScreen: View {
             LumaSegmented(selection: $router.trainView, options: [(TrainView.calendar, "Calendar"), (TrainView.progress, "Progress")], tint: Luma.volt)
             if onCalendar { calendar(days: days, current: current) } else { TrainProgressView() }
         }
+    }
+
+    /// The week in a sentence. The sun over the hills stands as high as its sessions are done.
+    private func weekLine(_ week: (done: Int, planned: Int)?) -> String {
+        guard let week, week.planned > 0 else { return "An open road this week" }
+        let left = week.planned - week.done
+        if left <= 0 { return "Every session done this week" }
+        return week.done == 0 ? "\(left) \(left == 1 ? "session" : "sessions") on the road ahead" : "\(week.done) done, \(left) still ahead"
     }
 
     @ViewBuilder
@@ -177,8 +187,8 @@ struct WeekStrip: View {
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 10)
-                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(isSel ? Luma.volt : Color.white.opacity(0.05)))
-                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(d.day == today && !isSel ? Luma.volt.opacity(0.5) : Color.clear, lineWidth: 1))
+                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(isSel ? Luma.volt : Color.white.opacity(0.05)))
+                        .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(d.day == today && !isSel ? Luma.volt.opacity(0.5) : Color.clear, lineWidth: 1))
                     }
                     .buttonStyle(.plain)
                 }
@@ -563,7 +573,7 @@ struct HistoryRow: View {
             }
             .frame(width: 30)
             Image(systemName: kind.symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(kind.tone.color)
-                .frame(width: 34, height: 34).background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(kind.tone.color.opacity(0.14)))
+                .frame(width: 34, height: 34).background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(kind.tone.color.opacity(0.14)))
             VStack(alignment: .leading, spacing: 2) {
                 Text(workout.sport).font(LumaFont.body(15, .semibold)).foregroundStyle(Luma.frost)
                 Text(detail).font(LumaFont.body(12.5)).foregroundStyle(Luma.mist)

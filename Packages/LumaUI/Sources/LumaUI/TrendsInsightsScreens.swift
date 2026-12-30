@@ -106,7 +106,7 @@ struct CompareCard: View {
                         }
                         .foregroundStyle(Luma.frost)
                         .padding(.horizontal, 12).padding(.vertical, 7)
-                        .background(Capsule().fill(Color.white.opacity(0.08)))
+                        .background(Capsule().fill(Luma.night.opacity(0.7)))
                     }
                 }
                 if pairs.count >= 10 {
@@ -235,7 +235,7 @@ struct InsightCard: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(color)
-                        .frame(width: 36, height: 36).background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(color.opacity(0.14)))
+                        .frame(width: 36, height: 36).background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(color.opacity(0.14)))
                     Text(insight.title).font(LumaFont.heading(16)).foregroundStyle(Luma.frost).fixedSize(horizontal: false, vertical: true)
                 }
                 evidence

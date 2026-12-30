@@ -200,7 +200,7 @@ struct LiftDetailScreen: View {
                 HStack(spacing: 10) {
                     ForEach(Array(images.enumerated()), id: \.offset) { _, image in
                         Image(uiImage: image).resizable().scaledToFit().frame(height: 220)
-                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
                     }
                 }
             }
@@ -519,7 +519,7 @@ struct LumaValueStepper: View {
             LumaStepButton(symbol: "plus", width: 36, height: 44, label: "More \(unit)") { value += step }
         }
         .foregroundStyle(Luma.mist)
-        .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(Color.white.opacity(0.06)))
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Luma.night.opacity(0.7)))
         .frame(maxWidth: .infinity)
     }
 }

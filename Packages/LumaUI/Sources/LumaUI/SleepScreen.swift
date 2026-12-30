@@ -19,6 +19,11 @@ struct SleepScreen: View {
 
     var body: some View {
         LumaDetailScreen(title: "Sleep") {
+            // The night as a sea: a crest is lying awake, a trough is deep sleep, and the door is waking up.
+            PaintedScene(kind: .sleep(night?.main?.stages ?? []))
+                .id(night?.day)
+                .padding(.horizontal, -Luma.gutter).padding(.top, -4)
+                .accessibilityHidden(true)
             if summary.nights.isEmpty {
                 LumaCard {
                     LumaEmpty(symbol: "moon.zzz.fill", title: "No nights recorded yet",
@@ -98,7 +103,7 @@ struct SleepScreen: View {
                 Button { router.push(.dose) } label: {
                     LumaRow(symbol: "clock.badge.questionmark", symbolColor: Luma.volt, title: "How much and how late",
                             subtitle: "Caffeine, alcohol, your last meal and bedtime against the morning after", chevron: true)
-                        .background(LumaPanel(radius: 22))
+                        .background(LumaPanel())
                 }
                 .buttonStyle(.plain)
             }
@@ -134,6 +139,10 @@ struct SleepHero: View {
                     Text("Score").font(LumaFont.body(14, .medium)).foregroundStyle(Luma.mist)
                     LumaFigure(value: night.score, size: 58, color: Luma.dusk)
                 }
+            }
+            if let main = night.main, main.stages.count > 2 {
+                Text("In the picture, troughs are deep sleep, crests are lying awake, and the door is waking up.")
+                    .font(LumaFont.body(13)).foregroundStyle(Luma.smoke).fixedSize(horizontal: false, vertical: true)
             }
             if night.partial {
                 // A night cut short by missing data is not a short night: it is not set against the need.

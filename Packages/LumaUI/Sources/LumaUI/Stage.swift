@@ -25,24 +25,25 @@ func lumaScale(_ stops: [SIMD4<Float>], _ t: Double) -> SIMD4<Float> {
 
 enum LumaPaint {
     /// Low to high heart rate, and little to much of anything else that is an effort.
-    static let effort: [SIMD4<Float>] = [lumaLight(0x3D6BFF), lumaLight(0x35C6E8), lumaLight(0x5AE6A0), lumaLight(0xFFC247), lumaLight(0xFF6A4A), lumaLight(0xFF3F70)]
+    static let effort: [SIMD4<Float>] = [lumaLight(0x1F5796), lumaLight(0x4F97C8), lumaLight(0xCFE2DC), lumaLight(0xE6B852), lumaLight(0xE0703A), lumaLight(0xC23A28)]
     /// Low to high recovery, on the same cut-offs as the ring.
     static func recovery(_ score: Double) -> SIMD4<Float> {
-        let coral = lumaLight(0xFF6079), amber = lumaLight(0xFFC247), volt = lumaLight(0xC8FF2E)
+        let coral = lumaLight(0xD9513F), amber = lumaLight(0xE6B852), volt = lumaLight(0x7DB857)
         if score < 34 { return lumaBlend(coral, amber, Float(max(0, score - 22) / 24)) }
         if score < 67 { return lumaBlend(amber, volt, Float(max(0, score - 52) / 30)) }
         return volt
     }
     /// The one colour the score has everywhere else.
-    static func recoveryBand(_ score: Double) -> SIMD4<Float> { score >= 67 ? lumaLight(0xC8FF2E) : score >= 34 ? lumaLight(0xFFC247) : lumaLight(0xFF6079) }
-    static let sleep = lumaLight(0x8F78FF)
-    static let ground = lumaLight(0x5562B8, 0.45)
+    static func recoveryBand(_ score: Double) -> SIMD4<Float> { score >= 67 ? lumaLight(0x7DB857) : score >= 34 ? lumaLight(0xE6B852) : lumaLight(0xD9513F) }
+    static let sleep = lumaLight(0x5C86DC)
+    static let ground = lumaLight(0x3D6BA6, 0.45)
 }
 
 extension LMesh {
     /// The solid as SceneKit draws it: lit by the scene, in the colours its corners carry. `glow` is
-    /// how much of its own colour it gives off whatever the light.
-    func node(glow: Double = 0.18, shine: Double = 0.35, alpha: Double = 1, twoSided: Bool = false, rim: Double = 0) -> SCNNode {
+    /// how much of its own colour it gives off whatever the light; `lines` how dark the contour lines are
+    /// that run round it at every height, as on a printed wave.
+    func node(glow: Double = 0.18, shine: Double = 0.35, alpha: Double = 1, twoSided: Bool = false, rim: Double = 0, lines: Double = 0.34) -> SCNNode {
         guard !isEmpty else { return SCNNode() }
         let v = positions.map { SCNVector3($0.x, $0.y, $0.z) }
         let n = normals.map { SCNVector3($0.x, $0.y, $0.z) }
@@ -58,11 +59,15 @@ extension LMesh {
         m.shininess = 0.35
         m.isDoubleSided = twoSided
         // The corner colours multiply the diffuse colour. The first line gives some of that back as light
-        // of its own; the second lights the edges that turn away, as glass does.
+        // of its own; the second lights the edges that turn away, as glass does; the rest draw the contours.
         m.shaderModifiers = [.fragment: """
         float edge = pow(1.0 - saturate(abs(dot(_surface.normal, _surface.view))), 2.4);
         _output.color.rgb += _surface.diffuse.rgb * \(String(format: "%.3f", glow));
         _output.color.rgb += _surface.diffuse.rgb * edge * \(String(format: "%.3f", rim));
+        float rise = (scn_node.inverseModelViewTransform * float4(_surface.position, 1.0)).y * 11.0;
+        float near = abs(fract(rise) - 0.5) * 2.0;
+        float drawn = 1.0 - smoothstep(0.0, max(0.16, fwidth(rise) * 2.4), near);
+        _output.color.rgb *= 1.0 - drawn * \(String(format: "%.3f", alpha < 1 ? 0 : lines)) * (1.0 - smoothstep(0.35, 0.9, fwidth(rise)));
         """]
         if alpha < 1 {
             m.transparency = CGFloat(alpha)
@@ -263,10 +268,10 @@ final class LumaStageView: SCNView, UIGestureRecognizerDelegate {
             n.eulerAngles = angles
             scene.rootNode.addChildNode(n)
         }
-        lamp(.ambient, UIColor(red: 0.62, green: 0.68, blue: 1, alpha: 1), 330, SCNVector3Zero)
-        lamp(.directional, UIColor(red: 1, green: 0.96, blue: 0.9, alpha: 1), 820, SCNVector3(-0.95, -0.7, 0))
+        lamp(.ambient, UIColor(red: 0.80, green: 0.84, blue: 1, alpha: 1), 360, SCNVector3Zero)
+        lamp(.directional, UIColor(red: 1, green: 0.94, blue: 0.82, alpha: 1), 820, SCNVector3(-0.95, -0.7, 0))
         lamp(.directional, UIColor(red: 0.55, green: 0.65, blue: 1, alpha: 1), 330, SCNVector3(-0.35, 1.25, 0))
-        lamp(.directional, UIColor(red: 0.85, green: 0.8, blue: 1, alpha: 1), 420, SCNVector3(-0.4, 2.84, 0))
+        lamp(.directional, UIColor(red: 1, green: 0.86, blue: 0.6, alpha: 1), 420, SCNVector3(-0.4, 2.84, 0))
 
         let pan = UIPanGestureRecognizer(target: self, action: #selector(dragged))
         pan.delegate = self

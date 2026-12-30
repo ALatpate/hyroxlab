@@ -1,6 +1,6 @@
 import Foundation
 
-// What Plum is like, and how it comes to be that way. Its nature shifts a little each day with how it has
+// What Nami is like, and how it comes to be that way. Its nature shifts a little each day with how it has
 // been treated. With the athlete's own key, Claude also imagines its next day: small changes of nature and
 // a handful of scenes to play out. All of it is things to do. Nothing in it is ever words on a screen.
 
@@ -82,7 +82,7 @@ public struct PetDay: Codable, Equatable, Sendable {
 
 public enum PetTouch: Equatable, Sendable { case tap, stroke(Double), carried, thrown, woken, pestered, session }
 
-/// What is kept of Plum between one opening of the app and the next.
+/// What is kept of Nami between one opening of the app and the next.
 public struct PetState: Codable, Equatable, Sendable {
     public static let kept = 14
     public var nature = PetNature()
@@ -111,7 +111,7 @@ public struct PetState: Codable, Equatable, Sendable {
     public func lastDay(before day: String) -> PetDay? { days.last { $0.day < day } }
 }
 
-/// The once-a-day request in which Claude imagines Plum's day. What goes is its nature, how it was treated
+/// The once-a-day request in which Claude imagines Nami's day. What goes is its nature, how it was treated
 /// lately, and the date; no health figure, name or note goes with it.
 public enum PetDream {
     /// How far one day may move its nature, so that it stays the same creature.
@@ -121,13 +121,13 @@ public enum PetDream {
     static let places = PetPlace.allCases.map(\.rawValue)
 
     public static let system = """
-    You are the instinct of Plum, a small round lavender furry creature with a yellow headband that lives on a ledge at the bottom of a fitness app. Plum is an animal: it cannot speak, write or understand figures, and it never tries to tell the user anything. You decide only how it behaves today.
+    You are the instinct of Nami, a small green fox with gold patterned ears, a red neckerchief and a tail like a breaking wave, that lives on a ledge at the bottom of a fitness app. Nami is an animal: it cannot speak, write or understand figures, and it never tries to tell the user anything. You decide only how it behaves today.
 
     You get its nature, how the user has treated it over the last days, and the date. Let it grow the way a real pet does: a stroked pet comes closer, a pestered one keeps its distance for a while, a played-with one invents games. A day the user was away is never held against them: it does not sulk, pine or waste away.
 
     Write between 6 and 10 scenes of 2 to 7 steps. Make them feel like an animal with its own small concerns, not a performance: hesitations, changes of mind, stopping halfway to look round, a burst of running about for no reason, settling twice before it is comfortable, repeating a trick that went down well, a private habit it is growing fond of. Vary the length and the pace a good deal. Quiet moments matter as much as lively ones. Cover each value of "when" at least once except "session", which is optional.
 
-    Steps: act is one of \(acts.joined(separator: ", ")). "glad" is eyes shut, leaning; "cuddle" is hugging a plush heart; "lift" is a tiny dumbbell; "wander" moves it along the ledge to "to"; "sleep" is a nap. seconds is 1 to 15. pace is 0 (dreamy) to 1 (all go). to is one of \(places.joined(separator: ", ")), or none: "far" is the end furthest from where it is, "near" is a few steps off.
+    Steps: act is one of \(acts.joined(separator: ", ")). "glad" is eyes shut, leaning; "cuddle" is settling close with its eyes shut; "lift" is a tiny dumbbell; "wander" moves it along the ledge to "to"; "sleep" is a nap. seconds is 1 to 15. pace is 0 (dreamy) to 1 (all go). to is one of \(places.joined(separator: ", ")), or none: "far" is the end furthest from where it is, "near" is a few steps off.
 
     Traits are 0 to 1. Change each by at most \(most) from what you are given, and only for a reason in how it was treated.
     """
@@ -163,7 +163,7 @@ public enum PetDream {
                                  "days_with_the_user": .array(days)]).text
     }
 
-    /// What came back, held to what Plum can do. Nil when there is not a day's worth in it.
+    /// What came back, held to what Nami can do. Nil when there is not a day's worth in it.
     public static func parse(_ raw: String, from old: PetNature, day: String) -> PetNature? {
         guard let open = raw.firstIndex(of: "{"), let close = raw.lastIndex(of: "}"), open < close,
               let json = JSONValue.parse(String(raw[open...close])) else { return nil }

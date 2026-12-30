@@ -649,7 +649,7 @@ public final class LumaVault: @unchecked Sendable {
         case "weights.json": return "Weigh-ins"
         case "sweat-tests.json": return "Sweat tests"
         case "reviews.json": return "Weekly reviews"
-        case "plum.json": return "Plum"
+        case "plum.json": return "Nami"
         case "extras.json": return "Settings and reminders"
         case "benchmarks.json": return "Race benchmarks"
         case "stretches-dismissed.json": return "Dismissed suggestions"

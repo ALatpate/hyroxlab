@@ -178,14 +178,19 @@ bridge implements them:
 - **One set of timings.** Every animation takes its timing from `LumaMotion`, and each is nil under
   Reduce Motion, so the change simply happens. A heart only beats at a rate that is being read
   (`BeatingHeart`); with no live reading it is still.
-- **The sky is the clock's.** Every screen stands on `LumaSky`, which is drawn from the time of day and
-  from nothing else: it never says how the athlete is. It stays within blue and violet at every hour,
-  and no screen adds a colour of its own to it. Widgets, the Lock Screen card and shared pictures stand
-  on the midday sky, held still (`LumaDayField`).
-- **One colour to press.** Volt is what can be pressed or is switched on, a session, and a high recovery.
-  The other accents belong to figures (sleep is violet, heart is coral, water is blue) and never to a
-  button, a chosen tab or a menu's icon. Panes over the sky are dark glass (`LumaPanel`), lit in sky blue
-  where one stands out; only amber and coral tint a pane otherwise, and they mean something needs a look.
+- **One painted world.** Every screen stands on the same navy ground (`LumaBackdrop`). Today, Sleep, Train
+  and Fuel open on a scene (`PaintedScene`) drawn after Hokusai, Klimt, Grant Wood and Magritte: original
+  pictures in their manner, never a copy of one of theirs. A scene is cut into layers that drift, lean with
+  the phone and follow the figures: the lantern is recovery, the firefly's wings are the day's sleep,
+  training, food and water, the waves of Sleep are the night's stages, the sun of Train is the week's
+  sessions, the jug of Fuel is water drunk. What a scene says is also written under it. Under Reduce
+  Motion it is still.
+- **One colour to press.** Gold (`Luma.volt`) is what can be pressed or is switched on; vermilion
+  (`Luma.seal`) marks the chosen tab. The other pigments belong to figures (sleep is indigo, heart is
+  vermilion, water is blue) and never to a button or a menu's icon. Cards are flat (`LumaPanel`); only amber
+  and coral tint one to mean that something needs a look.
+- **Figures are printed, not lit.** Lines have the sea's contours under them, bars and rings are laid in
+  tiles, and solids carry contour lines at every height. Nothing glows but the lantern.
 - **A solid is made of recorded figures.** The ring on Today (`DayRing`) and the Lab's six solids
   (`LabSolids`) are built from the figures the words beside them give, and a gap in the record is a gap
   or a hole in the solid. The shapes are plain numbers (`LMesh`, tested on Linux); `LumaStage` shows
@@ -194,15 +199,15 @@ bridge implements them:
 - **The Lab makes no second claim.** Tomorrow's recovery is forecast by `DriverModel` alone, and the
   race finish by `RaceReadiness` alone. The landscape says what mornings followed; the race odds are run
   from the same targets the finish is predicted from.
-- **Plum is a creature, not a guide.** It has no words, knows none of the athlete's figures, asks for
+- **Nami is a creature, not a guide.** It has no words, knows none of the athlete's figures, asks for
   nothing and loses nothing by being ignored (`PetMind`, tested). What it does is its own choice, by the
   hour and at random; a session being recorded is the one thing it joins in with. It lives above the tab
   bar on each tab's first page, takes only the touches that land on it, and can be sent away in Settings.
   Its pictures are cut from the athlete's own picture. No third-party artwork.
-- **Plum grows, and stays Plum.** Its nature (`PetNature`) shifts a little each day with how it was
+- **Nami grows, and stays Nami.** Its nature (`PetNature`) shifts a little each day with how it was
   treated (`PetDay`: counts of taps, strokes and the like). With the athlete's key and the switch on,
   Claude imagines its day once a day (`PetDream`): small changes of nature and scenes made only of things
-  Plum can do. Only Plum's own history and the date are sent. The answer is checked before it is used:
+  Nami can do. Only Nami's own history and the date are sent. The answer is checked before it is used:
   no trait moves more than 0.15 in a day, an act it does not have is dropped, and nothing in the answer is
   ever shown as words. A day apart makes it no sadder, shyer or worse. Without a key it grows on the phone.
 - **Type.** Titles and figures are Luma Sans, still cuts of Mona Sans at a width of 86 (SIL Open Font
@@ -443,7 +448,7 @@ one as well: the gallery opens the form on a race made up for it (`sheet.race.fi
 known from a phone. The weekly review is a coach request too; the gallery shows one worded from the
 demo week's own figures.
 
-How Plum moves and how it answers a hand is only seen on a phone; the gallery shows its poses (`dev.plum`).
+How Nami moves and how it answers a hand is only seen on a phone; the gallery shows its poses (`dev.plum`).
 Notifications, Siri phrases and the widget's water button are likewise only exercised on a phone. A change is not verified on hardware until someone says
 what they tried.
 

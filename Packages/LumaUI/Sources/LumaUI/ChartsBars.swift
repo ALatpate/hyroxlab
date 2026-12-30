@@ -4,6 +4,32 @@ import LumaKit
 
 // MARK: - Bar chart
 
+/// A bar laid in tiles, no two rows quite alike.
+struct BarTiles: View {
+    let color: Color
+    let seed: Int
+
+    var body: some View {
+        Canvas { ctx, size in
+            let tall = max(4, min(9, size.width * 0.6))
+            var y = size.height, row = 0
+            while y > 0 {
+                let h = min(tall, y)
+                let two = size.width >= 13 && (row + seed) % 3 == 1
+                let shade = [1.0, 0.80, 0.92, 0.70, 0.96][(row * 3 + seed * 2) % 5]
+                if two {
+                    let cut = size.width * ((row + seed) % 2 == 0 ? 0.4 : 0.62)
+                    ctx.fill(Path(CGRect(x: 0, y: y - h, width: cut - 0.6, height: max(0.8, h - 1.1))), with: .color(color.opacity(shade)))
+                    ctx.fill(Path(CGRect(x: cut + 0.6, y: y - h, width: size.width - cut - 0.6, height: max(0.8, h - 1.1))), with: .color(color.opacity(shade * 0.72)))
+                } else {
+                    ctx.fill(Path(CGRect(x: 0, y: y - h, width: size.width, height: max(0.8, h - 1.1))), with: .color(color.opacity(shade)))
+                }
+                y -= tall; row += 1
+            }
+        }
+    }
+}
+
 /// Animated bars: each grows from the baseline in sequence. Bars can be single-colour, stacked
 /// segments, or floating ranges (low…high with a marker), and scrub like the line chart.
 struct LumaBarChart: View {
@@ -99,9 +125,7 @@ struct LumaBarChart: View {
                 let h = max(bar.low == nil ? 3 : 6, top - bottom)
                 Group {
                     if bar.segments.isEmpty {
-                        RoundedRectangle(cornerRadius: min(barW / 2, 6), style: .continuous)
-                            .fill(LinearGradient(colors: [bar.color, bar.color.opacity(0.55)], startPoint: .top, endPoint: .bottom))
-                            .shadow(color: bar.color.opacity(isSelected ? 0.7 : 0.0), radius: 8)
+                        BarTiles(color: bar.color, seed: i)
                     } else {
                         let total = max(1e-9, bar.segments.reduce(0) { $0 + $1.value })
                         VStack(spacing: 1.5) {
@@ -109,7 +133,7 @@ struct LumaBarChart: View {
                                 Rectangle().fill(seg.color).frame(height: max(0, h * CGFloat(seg.value / total) - 1.5))
                             }
                         }
-                        .clipShape(RoundedRectangle(cornerRadius: min(barW / 2, 6), style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: min(barW / 2, 2), style: .continuous))
                     }
                 }
                 .frame(width: barW, height: h)
@@ -178,7 +202,7 @@ struct LumaShareBar: View {
                         .frame(width: max(0, (geo.size.width - CGFloat(shares.count - 1) * 2) * CGFloat(s.value / total)))
                 }
             }
-            .clipShape(Capsule())
+            .clipShape(RoundedRectangle(cornerRadius: 3))
             .mask(alignment: .leading) { Rectangle().frame(width: grown ? geo.size.width : 0) }
         }
         .frame(height: height)

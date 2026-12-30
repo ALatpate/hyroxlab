@@ -164,7 +164,7 @@ struct StatCell: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, minHeight: 86, alignment: .topLeading)
-        .background(LumaPanel(radius: 20))
+        .background(LumaPanel())
     }
 }
 
@@ -208,7 +208,7 @@ struct DayStepper: View {
         }
         .foregroundStyle(Luma.frost)
         .padding(.horizontal, 4)
-        .background(Capsule().fill(Color.white.opacity(0.06)))
+        .background(Capsule().fill(Luma.night.opacity(0.7)))
         .overlay(Capsule().strokeBorder(Luma.line, lineWidth: 1))
     }
 }

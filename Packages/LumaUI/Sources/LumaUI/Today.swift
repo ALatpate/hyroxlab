@@ -10,19 +10,34 @@ struct TodayScreen: View {
     @State private var stress: LStressDay?
 
     private var a: LumaAnalysis { env.analysis }
+    private var greeting: String { env.profile.name.isEmpty ? LumaText.greeting() : "\(LumaText.greeting()), \(env.profile.name)" }
+    /// This morning's recovery, which is how full the firefly's lantern is.
+    private var light: Double? { a.lastNight?.day == a.today ? a.lastNight?.recovery : nil }
+    /// What the four wings stand for, as shares of the day's own targets.
+    private var wings: [WingFigures.Wing] {
+        let night = a.sleep.last.flatMap { $0.day == a.today && !$0.partial ? $0.needMetPct : nil }
+        let aim = a.call.strainTarget.map { ($0.lowerBound + $0.upperBound) / 2 }
+        let strain = a.day?.strain.map(LScale.strain21)
+        let eaten = env.fuelTotals(on: env.today), target = env.fuelTargets(on: env.today)
+        return [WingFigures.Wing(title: "Sleep", done: night),
+                WingFigures.Wing(title: "Training", done: aim.flatMap { t in t > 0 ? (strain ?? 0) / t * 100 : nil }),
+                WingFigures.Wing(title: "Food", done: target.kcal > 0 ? eaten.kcal / target.kcal * 100 : nil),
+                WingFigures.Wing(title: "Water", done: target.waterMl > 0 ? eaten.waterMl / target.waterMl * 100 : nil)]
+    }
     private var dateLine: String { Date().formatted(.dateTime.weekday(.wide).day().month(.wide)) }
 
     var body: some View {
-        LumaTabScreen(title: env.profile.name.isEmpty ? LumaText.greeting() : "\(LumaText.greeting()), \(env.profile.name)",
-                      subtitle: dateLine, tone: .recovery) {
+        LumaTabScreen(title: light.map { "Your light is at \(LNum.int($0.rounded())) today" } ?? greeting,
+                      subtitle: light == nil ? dateLine : "\(greeting). \(dateLine)", scene: .today(light: light, wings: wings.map { min(1, ($0.done ?? 0) / 100) })) {
             HStack(spacing: 8) {
                 StrapChip()
                 LumaIconButton(symbol: "person.fill") { router.sheet = .you }
             }
         } content: {
-            DayRingHero(analysis: a, ring: ring).padding(.top, -30)
+            WingFigures(wings: wings)
             TodayCall(call: a.call, strain21: a.day?.strain.map(LScale.strain21), on21: env.profile.strainOn21)
             TodayFigures(analysis: a, strainOn21: env.profile.strainOn21)
+            DayRingHero(analysis: a, ring: ring)
             Group {
                 SwitchedOffNote()
                 NewBuildNote()
@@ -52,6 +67,31 @@ struct TodayScreen: View {
     }
 }
 
+/// What each of the firefly's wings says, written out: how much of the day's sleep, training, food and
+/// water is done.
+struct WingFigures: View {
+    struct Wing: Identifiable {
+        let title: String
+        /// Per cent of the day's target; nil when there is none to set it against.
+        let done: Double?
+        var id: String { title }
+    }
+    let wings: [Wing]
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            ForEach(wings) { w in
+                VStack(alignment: .leading, spacing: 1) {
+                    LumaFigure(value: w.done.map { min(999, $0) }, unit: w.done == nil ? "" : "%", size: 28, color: Luma.volt)
+                    LumaLabel(w.title)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+}
+
 // MARK: - Header chip
 
 /// Strap state at a glance: a status light and the battery.
@@ -67,7 +107,6 @@ struct StrapChip: View {
         } label: {
             HStack(spacing: 6) {
                 Circle().fill(s.connected ? (s.secure ? Luma.volt : Luma.amber) : Luma.smoke).frame(width: 7, height: 7)
-                    .shadow(color: s.connected ? Luma.volt.opacity(0.8) : .clear, radius: 4)
                 if let b = s.battery {
                     // Dimmed while the strap is away: the figure is then the last one it sent.
                     Text("\(LNum.int(b.rounded()))%").font(LumaFont.numeral(15, .semibold)).foregroundStyle(s.connected ? Luma.frost : Luma.mist)
@@ -79,7 +118,8 @@ struct StrapChip: View {
             }
             .padding(.horizontal, 12)
             .frame(height: 42)
-            .background(Capsule().fill(Color.white.opacity(0.12)))
+            .background(RoundedRectangle(cornerRadius: Luma.radiusControl, style: .continuous).fill(Luma.night))
+            .overlay(RoundedRectangle(cornerRadius: Luma.radiusControl, style: .continuous).strokeBorder(Luma.volt.opacity(0.7), lineWidth: 1.5))
         }
         .buttonStyle(.plain)
     }
@@ -102,8 +142,8 @@ struct TodayCall: View {
 
     private var color: Color {
         switch call.level {
-        case .push: return Luma.volt
-        case .build, .steady: return Luma.amber
+        case .push: return Luma.mint
+        case .build, .steady: return Luma.volt
         case .easy, .rest: return Luma.coral
         case .unknown: return Luma.mist
         }
@@ -146,7 +186,7 @@ struct TodayFigures: View {
             figure("HRV", value: tonight?.hrv, decimals: 0, unit: "ms", tone: .hrv, dest: .heart, note: nightNote == nil || tonight?.hrv == nil ? nil : "part night")
         }
         .padding(.vertical, 6)
-        .background(LumaPanel(radius: 26))
+        .background(LumaPanel())
     }
 
     /// `note` qualifies a figure the record does not fully back ("to 02:00").
@@ -197,7 +237,7 @@ struct SwitchedOffNote: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(LumaPanel(tint: Luma.sky, radius: 22))
+            .background(LumaPanel(tint: Luma.sky))
         }
     }
 }
@@ -224,7 +264,7 @@ struct SuggestedSessionPrompt: View {
                 }
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(LumaPanel(tint: Luma.sky.opacity(0.4), radius: 20))
+                .background(LumaPanel(tint: Luma.sky.opacity(0.4)))
             }
             .buttonStyle(.plain)
         }
@@ -247,7 +287,7 @@ struct WatchBanner: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LumaPanel(tint: watch.level == .alert ? Luma.coral : Luma.amber, radius: 22))
+        .background(LumaPanel(tint: watch.level == .alert ? Luma.coral : Luma.amber))
     }
 }
 
@@ -264,7 +304,7 @@ struct StrainTrack: View {
         GeometryReader { geo in
             let w = geo.size.width
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.08)).frame(height: 8)
+                Capsule().fill(Luma.night.opacity(0.7)).frame(height: 8)
                 Capsule().fill(color.opacity(0.45))
                     .frame(width: w * CGFloat((target.upperBound - target.lowerBound) / 21), height: 8)
                     .offset(x: w * CGFloat(target.lowerBound / 21))
@@ -560,7 +600,7 @@ struct CheckInPrompt: View {
             HStack(spacing: 14) {
                 Image(systemName: existing == nil ? "square.and.pencil" : "checkmark.circle.fill")
                     .font(.system(size: 18, weight: .semibold)).foregroundStyle(existing == nil ? Luma.frost : Luma.volt)
-                    .frame(width: 44, height: 44).background(Circle().fill(Color.white.opacity(0.07)))
+                    .frame(width: 44, height: 44).background(Circle().fill(Luma.night.opacity(0.7)))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(existing == nil ? "Log today" : "Today is logged").font(LumaFont.heading(16)).foregroundStyle(Luma.frost)
                     Text(existing.map { $0.tags.isEmpty ? "Nothing unusual noted" : $0.tags.map { $0.title }.joined(separator: ", ") }
@@ -571,7 +611,7 @@ struct CheckInPrompt: View {
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Luma.smoke)
             }
             .padding(16)
-            .background(LumaPanel(radius: 22))
+            .background(LumaPanel())
         }
         .buttonStyle(.plain)
     }

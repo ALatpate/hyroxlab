@@ -15,10 +15,12 @@ let package = Package(
     ],
     dependencies: [.package(path: "../LumaCore")],
     targets: [
-        // The fonts are Luma Sans, still cuts of Mona Sans (SIL Open Font License 1.1; the licence sits beside them).
+        // The fonts are Luma Sans, still cuts of Mona Sans, and Federo (both SIL Open Font License 1.1; the
+        // licences sit beside them).
         .target(name: "LumaKit", resources: [.process("Fonts")]),
         .target(name: "LumaUI", dependencies: ["LumaKit", .product(name: "LumaCore", package: "LumaCore")],
-                // Plum's nine poses, cut from the athlete's own picture, with the same poses blinking.
-                resources: [.copy("Plum"), .copy("Solids")]),
+                // Nami's six poses, cut from the athlete's own picture, some of them blinking; and the painted
+                // world in layers.
+                resources: [.copy("Fox"), .copy("Painted"), .copy("Solids")]),
     ]
 )

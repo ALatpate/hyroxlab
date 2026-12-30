@@ -92,7 +92,7 @@ struct NewBuildNote: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LumaPanel(tint: Luma.sky.opacity(0.4), radius: 22))
+        .background(LumaPanel(tint: Luma.sky.opacity(0.4)))
     }
 }
 
@@ -163,7 +163,7 @@ struct AlarmScreen: View {
                             } label: {
                                 Text(dayNames[d - 1]).font(LumaFont.body(13, .semibold)).foregroundStyle(on ? Luma.ink : Luma.frost)
                                     .frame(maxWidth: .infinity).padding(.vertical, 12)
-                                    .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(on ? Luma.volt : Color.white.opacity(0.06)))
+                                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(on ? Luma.volt : Color.white.opacity(0.06)))
                             }
                             .buttonStyle(.plain)
                         }

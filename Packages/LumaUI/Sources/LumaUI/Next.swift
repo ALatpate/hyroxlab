@@ -36,9 +36,9 @@ struct LumaExtras: Codable, Equatable {
     var motionCounts = false
     /// The coach may search the web. Off until switched on.
     var webSearch = false
-    /// Plum lives above the tab bar.
+    /// Nami lives above the tab bar.
     var plum = true
-    /// Claude imagines Plum's day, once a day, on the athlete's key.
+    /// Claude imagines Nami's day, once a day, on the athlete's key.
     var plumGrows = true
 
     init() {}
@@ -188,16 +188,16 @@ extension LumaEnv {
         }
     }
 
-    // MARK: Plum
+    // MARK: Nami
 
-    /// Plum was touched, or sat through a session.
+    /// Nami was touched, or sat through a session.
     func petFelt(_ touch: PetTouch) {
         guard storesReady else { return }
         pet.felt(touch, on: LDate.key(Date()))
         disk.save(pet, "plum.json")
     }
 
-    /// Once a day Plum wakes a little different: shaped on the phone by how it was treated, and, with a key
+    /// Once a day Nami wakes a little different: shaped on the phone by how it was treated, and, with a key
     /// and leave to, given a day of its own by Claude. Until the answer comes it goes on as it was.
     func petGrow(now: Date = Date()) {
         guard !isDemo, storesReady, loaded, extras.plum else { return }

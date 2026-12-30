@@ -24,7 +24,7 @@ struct ReviewPrompt: View {
                 }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(LumaPanel(tint: Luma.sky.opacity(0.4), radius: 22))
+                .background(LumaPanel(tint: Luma.sky.opacity(0.4)))
             }
             .buttonStyle(.plain)
             .lumaZoomSource("reviews")

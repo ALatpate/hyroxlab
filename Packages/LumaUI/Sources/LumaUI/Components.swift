@@ -38,13 +38,14 @@ public enum LumaHaptics {
 
 // MARK: - Backdrop and screen scaffolds
 
-/// The sky for the time of day: the same one behind every screen.
+/// The ground every screen stands on: navy, with the rings of the sea printed into it.
 struct LumaBackdrop: View {
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 120)) { time in
-            LumaSkyView(sky: .now(time.date))
-        }
-        .ignoresSafeArea()
+        Luma.deep
+            .overlay { if let i = PaintedArt.image("ground") { Image(uiImage: i).resizable().scaledToFill() } }
+            .clipped()
+            .ignoresSafeArea()
+            .accessibilityHidden(true)
     }
 }
 
@@ -55,7 +56,7 @@ private struct LumaFloating<S: InsettableShape>: ViewModifier {
     func body(content: Content) -> some View {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
-            content.glassEffect(.regular.tint(Luma.glass.opacity(0.45)), in: shape)
+            plain(content)
         } else {
             plain(content)
         }
@@ -66,8 +67,8 @@ private struct LumaFloating<S: InsettableShape>: ViewModifier {
 
     private func plain(_ content: Content) -> some View {
         content
-            .background(shape.fill(Luma.glass.opacity(0.55)).background(shape.fill(.ultraThinMaterial)))
-            .overlay(shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5))
+            .background(shape.fill(Luma.night))
+            .overlay(shape.strokeBorder(Luma.volt, lineWidth: 1.5))
             .shadow(color: .black.opacity(0.35), radius: 18, y: 8)
     }
 }
@@ -87,6 +88,10 @@ struct LumaSinkStyle: ButtonStyle {
 struct LumaTabScreen<Trailing: View, Content: View>: View {
     let title: String
     var subtitle: String? = nil
+    /// The scene at its head, which runs up behind the clock.
+    var scene: PaintedScene.Kind? = nil
+    /// Whether the page has gone up past its scene.
+    @State private var past = false
     @ViewBuilder var trailing: () -> Trailing
     @ViewBuilder var content: () -> Content
 
@@ -95,21 +100,38 @@ struct LumaTabScreen<Trailing: View, Content: View>: View {
             LumaBackdrop()
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack(alignment: .center, spacing: 12) {
-                            if let subtitle {
-                                Text(subtitle).font(LumaFont.label(12)).foregroundStyle(Luma.mist)
-                            }
-                            Spacer(minLength: 8)
-                            trailing()
+                    if let scene {
+                        PaintedScene(kind: scene)
+                            .overlay(alignment: .topTrailing) { trailing().padding(.top, LumaSafe.top + 4).padding(.trailing, 16) }
+                            .padding(.horizontal, -Luma.gutter)
+                            .padding(.top, -LumaSafe.top)
+                        VStack(alignment: .leading, spacing: 4) {
+                            if let subtitle { Text(subtitle).font(LumaFont.label(12.5)).foregroundStyle(Luma.mist) }
+                            Text(title).font(LumaFont.title(30)).foregroundStyle(Luma.frost).fixedSize(horizontal: false, vertical: true)
                         }
-                        Text(title).font(LumaFont.title(30)).foregroundStyle(Luma.frost).lineLimit(1).minimumScaleFactor(0.6)
+                        .padding(.top, -10)
+                    } else {
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(alignment: .center, spacing: 12) {
+                                if let subtitle {
+                                    Text(subtitle).font(LumaFont.label(12)).foregroundStyle(Luma.mist)
+                                }
+                                Spacer(minLength: 8)
+                                trailing()
+                            }
+                            Text(title).font(LumaFont.title(30)).foregroundStyle(Luma.frost).lineLimit(1).minimumScaleFactor(0.6)
+                        }
+                        .padding(.top, 6)
                     }
-                    .padding(.top, 6)
                     content()
                 }
                 .padding(.horizontal, Luma.gutter)
                 .padding(.bottom, 130)
+                .background {
+                    GeometryReader { geo in
+                        Color.clear.onChange(of: geo.frame(in: .global).minY < -260, initial: true) { _, up in past = up }
+                    }
+                }
                 .offset(y: -LumaLaunch.scrollOffset)
             }
             .scrollIndicators(.hidden)
@@ -118,10 +140,10 @@ struct LumaTabScreen<Trailing: View, Content: View>: View {
         }
         .overlay(alignment: .top) {
             // Keeps the status bar legible when content scrolls beneath it.
-            let top = LumaSky.now().top.color
+            let top = Luma.night, strong = scene == nil || past
             GeometryReader { geo in
                 let bar = geo.safeAreaInsets.top
-                LinearGradient(stops: [.init(color: top.opacity(0.92), location: 0), .init(color: top.opacity(0.80), location: 0.72),
+                LinearGradient(stops: [.init(color: top.opacity(strong ? 0.96 : 0.55), location: 0), .init(color: top.opacity(strong ? 0.88 : 0.30), location: 0.72),
                                        .init(color: top.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
                     .frame(height: bar + 5)
                     .offset(y: -bar)
@@ -165,7 +187,7 @@ struct LumaDetailScreen<Content: View>: View {
 
 // MARK: - Surfaces
 
-/// A pane of dark glass over the sky.
+/// A card cut from flat colour, with a hairline of gold.
 struct LumaCard<Content: View>: View {
     var padding: CGFloat = 18
     var tint: Color? = nil
@@ -186,12 +208,9 @@ struct LumaPanel: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         ZStack {
-            shape.fill(Luma.glass.opacity(0.46))
-            if let tint {
-                shape.fill(LinearGradient(colors: [tint.opacity(0.26), tint.opacity(0.04)], startPoint: .topLeading, endPoint: .bottomTrailing))
-            } else {
-                shape.fill(LinearGradient(colors: [Color.white.opacity(0.07), Color.white.opacity(0)], startPoint: .top, endPoint: .center))
-            }
+            shape.fill(Luma.card)
+            if let tint { shape.fill(tint.opacity(0.16)) }
+            shape.strokeBorder(tint ?? Luma.volt.opacity(0.24), lineWidth: 1)
         }
     }
 }
@@ -315,7 +334,7 @@ struct LumaPill: View {
         .foregroundStyle(filled ? Luma.ink : color)
         .padding(.horizontal, 10)
         .padding(.vertical, 5)
-        .background(Capsule().fill(filled ? color : color.opacity(0.14)))
+        .background(RoundedRectangle(cornerRadius: 5, style: .continuous).fill(filled ? color : color.opacity(0.16)))
     }
 }
 
@@ -330,9 +349,14 @@ struct LumaPrimaryButtonStyle: ButtonStyle {
             .padding(.vertical, compact ? 11 : 16)
             .padding(.horizontal, compact ? 16 : 20)
             .frame(maxWidth: compact ? nil : .infinity)
-            .background(Capsule().fill(color))
-            .shadow(color: color.opacity(configuration.isPressed ? 0.1 : 0.35), radius: 14, y: 4)
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .background {
+                // Gold leaf on a thick card: it goes down when it is pressed.
+                let shape = RoundedRectangle(cornerRadius: Luma.radiusControl, style: .continuous)
+                shape.fill(Color(hex: 0x7C4F14)).offset(y: configuration.isPressed ? 0 : 3)
+                shape.fill(color)
+                shape.strokeBorder(Color(hex: 0xFBEAB8, opacity: 0.85), lineWidth: 1.5)
+            }
+            .offset(y: configuration.isPressed ? 3 : 0)
             .animation(LumaMotion.press, value: configuration.isPressed)
     }
 }
@@ -347,7 +371,7 @@ struct LumaSecondaryButtonStyle: ButtonStyle {
             .padding(.vertical, compact ? 11 : 16)
             .padding(.horizontal, compact ? 16 : 20)
             .frame(maxWidth: compact ? nil : .infinity)
-            .background(Capsule().fill(Luma.raised))
+            .background(RoundedRectangle(cornerRadius: Luma.radiusControl, style: .continuous).fill(Luma.raised))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(LumaMotion.press, value: configuration.isPressed)
     }
@@ -387,7 +411,8 @@ struct LumaIconButton: View {
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(color)
                 .frame(width: 42, height: 42)
-                .background(Circle().fill(Color.white.opacity(0.12)))
+                .background(RoundedRectangle(cornerRadius: Luma.radiusControl, style: .continuous).fill(Luma.night))
+                .overlay(RoundedRectangle(cornerRadius: Luma.radiusControl, style: .continuous).strokeBorder(Luma.volt.opacity(0.7), lineWidth: 1.5))
                 .overlay(alignment: .topTrailing) {
                     if badge { Circle().fill(Luma.volt).frame(width: 9, height: 9).offset(x: -2, y: 2) }
                 }
@@ -418,16 +443,16 @@ struct LumaSegmented<Value: Hashable>: View {
                         .padding(.vertical, 8)
                         .background {
                             if isOn {
-                                Capsule().fill(tint).matchedGeometryEffect(id: "seg", in: ns)
+                                RoundedRectangle(cornerRadius: 6, style: .continuous).fill(tint).matchedGeometryEffect(id: "seg", in: ns)
                             }
                         }
-                        .contentShape(Capsule())
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(3)
-        .background(Capsule().fill(Luma.glass.opacity(0.42)))
+        .background(RoundedRectangle(cornerRadius: Luma.radiusControl, style: .continuous).fill(Luma.night))
     }
 }
 
@@ -451,7 +476,7 @@ struct LumaChip: View {
             .foregroundStyle(isOn ? Luma.ink : Luma.frost)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
-            .background(Capsule().fill(isOn ? tint : Color.white.opacity(0.12)))
+            .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(isOn ? tint : Luma.raised))
         }
         .buttonStyle(.plain)
     }
@@ -505,7 +530,7 @@ struct LumaGroup<Content: View>: View {
 
     var body: some View {
         _VariadicView.Tree(LumaGroupLayout()) { content() }
-            .background(LumaPanel(radius: 22))
+            .background(LumaPanel())
     }
 }
 
@@ -542,7 +567,7 @@ struct LumaEmpty: View {
                 .font(.system(size: 26, weight: .medium))
                 .foregroundStyle(Luma.mist)
                 .frame(width: 60, height: 60)
-                .background(Circle().fill(Color.white.opacity(0.06)))
+                .background(Circle().fill(Luma.night.opacity(0.7)))
             Text(title).font(LumaFont.heading(16)).foregroundStyle(Luma.frost)
             Text(message).font(LumaFont.body(14)).foregroundStyle(Luma.mist).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -568,9 +593,10 @@ struct LumaBar: View {
         GeometryReader { geo in
             let frac = total > 0 ? min(1, max(0, shown / total)) : 0
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.white.opacity(0.08))
-                Capsule().fill(LinearGradient(colors: [color.opacity(0.75), color], startPoint: .leading, endPoint: .trailing))
-                    .frame(width: max(height, geo.size.width * frac))
+                RoundedRectangle(cornerRadius: 2).fill(Luma.night)
+                // Laid in tiles.
+                Path { p in p.move(to: CGPoint(x: 0, y: height / 2)); p.addLine(to: CGPoint(x: max(height, geo.size.width * frac), y: height / 2)) }
+                    .stroke(color, style: StrokeStyle(lineWidth: height, dash: [max(5, height * 1.1), 1.4]))
                     .opacity(frac > 0 ? 1 : 0)
             }
         }
@@ -602,7 +628,7 @@ struct LumaTile<Footer: View>: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LumaPanel(radius: 22))
+        .background(LumaPanel())
     }
 }
 

@@ -40,7 +40,7 @@ enum HeroSolid {
                 root.addChildNode(n)
             }
         }
-        let glass = LMeshes.blob([1, 0, 0, 0, 1, 0, 0, 0, 1], scale: r, rings: 36) { _ in lumaLight(0xBFD0FF) }
+        let glass = LMeshes.blob([1, 0, 0, 0, 1, 0, 0, 0, 1], scale: r, rings: 36) { _ in lumaLight(0xE4EEF0) }
         let shell = glass.node(glow: 0.02, shine: 1, alpha: 0.20, rim: 2.6)
         shell.renderingOrder = 6
         root.addChildNode(shell)
@@ -57,13 +57,13 @@ enum HeroSolid {
             let a = Float((s.start - from) / (to - from)) * w - w / 2, b = Float((s.end - from) / (to - from)) * w - w / 2
             let (h, c): (Float, SIMD4<Float>) = {
                 switch s.kind {
-                case .awake: return (1.15, lumaLight(0xFFB45C))
-                case .rem: return (0.84, lumaLight(0x6CB8FF))
-                case .light: return (0.54, lumaLight(0xA08FFF))
-                case .deep: return (0.24, lumaLight(0x5B48F0))
+                case .awake: return (1.15, lumaLight(0xE6B852))
+                case .rem: return (0.84, lumaLight(0x7FBCE0))
+                case .light: return (0.54, lumaLight(0x4F86C8))
+                case .deep: return (0.24, lumaLight(0x234F92))
                 }
             }()
-            mesh.append(LMeshes.box(centre: SIMD3((a + b) / 2, h / 2, 0), size: SIMD3(max(0.012, b - a - 0.006), h, 0.85), color: c * SIMD4(0.30, 0.30, 0.42, 1), top: c))
+            mesh.append(LMeshes.box(centre: SIMD3((a + b) / 2, h / 2, 0), size: SIMD3(max(0.012, b - a - 0.006), h, 0.85), color: c * SIMD4(0.42, 0.42, 0.48, 1), top: c))
         }
         root.addChildNode(mesh.node(glow: 0.26, shine: 0.4))
         for (t, x) in [(from, -w / 2), (to, w / 2)] {
