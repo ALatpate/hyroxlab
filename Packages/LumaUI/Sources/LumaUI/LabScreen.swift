@@ -166,6 +166,9 @@ struct LabScreen: View {
             // Dusk between two gold trees, for the solid to stand in.
             if let i = PaintedArt.image("lab-back") {
                 Image(uiImage: i).resizable().scaledToFill().frame(height: 330).clipped()
+                    // Dimmer in the middle, where the solid and its labels have to be read.
+                    .overlay(RadialGradient(stops: [.init(color: Luma.deep.opacity(0.92), location: 0), .init(color: Luma.deep.opacity(0.80), location: 0.62),
+                                                    .init(color: Luma.deep.opacity(0.30), location: 1)], center: .center, startRadius: 0, endRadius: 250))
             }
             switch bench {
             case .night: if let c = r.night { solid("night\(c.last.day)\(c.nights.count)", build: { LabSolid.night(c) }) } else { missing }
@@ -177,8 +180,10 @@ struct LabScreen: View {
             }
         }
         .frame(height: 330)
-        .clipShape(RoundedRectangle(cornerRadius: Luma.radiusCard, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Luma.radiusCard, style: .continuous).strokeBorder(Luma.volt, lineWidth: 2).allowsHitTesting(false))
+        .clipped()
+        .overlay(alignment: .top) { Rectangle().fill(Luma.volt).frame(height: 2) }
+        .overlay(alignment: .bottom) { Rectangle().fill(Luma.volt).frame(height: 2) }
+        .padding(.horizontal, -Luma.gutter)
     }
 
     private func solid(_ id: String, build: @escaping () -> SCNNode, pose: ((SCNNode) -> Void)? = nil) -> some View {

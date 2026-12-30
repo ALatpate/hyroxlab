@@ -72,7 +72,7 @@ struct RecoveryHero: View {
                 VStack(spacing: -4) {
                     HStack(alignment: .firstTextBaseline, spacing: 2) {
                         Text(read.score.map { String(format: "%.0f", $0) } ?? "–").font(LumaFont.numeral(76, .heavy))
-                        if read.score != nil { Text("%").font(LumaFont.numeral(26)).foregroundStyle(Luma.mist) }
+                        if read.score != nil { Text("%").font(LumaFont.numeral(26)).foregroundStyle(Luma.frost) }
                     }
                     .foregroundStyle(Luma.frost)
                     Text(read.band?.title ?? LumaWords.gapLabel(gap)).font(LumaFont.body(14, .semibold)).foregroundStyle(Luma.frost)

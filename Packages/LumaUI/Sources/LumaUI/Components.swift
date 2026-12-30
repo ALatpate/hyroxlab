@@ -157,6 +157,8 @@ struct LumaTabScreen<Trailing: View, Content: View>: View {
 /// A pushed detail screen: the system back gesture and a compact title, over the same backdrop.
 struct LumaDetailScreen<Content: View>: View {
     let title: String
+    /// Whether anything has gone up behind the title.
+    @State private var past = false
     @ViewBuilder var content: () -> Content
 
     var body: some View {
@@ -167,11 +169,29 @@ struct LumaDetailScreen<Content: View>: View {
                     .padding(.horizontal, Luma.gutter)
                     .padding(.top, 4)
                     .padding(.bottom, 130)
+                    .background {
+                        GeometryReader { geo in
+                            Color.clear.onChange(of: geo.frame(in: .global).minY < LumaSafe.top + 30, initial: true) { _, up in past = up }
+                        }
+                    }
                     .offset(y: -LumaLaunch.scrollOffset)
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.immediately)
             .lumaKeyboardRoom()
+        }
+        .overlay(alignment: .top) {
+            // Keeps the clock and the title legible when content scrolls beneath them.
+            GeometryReader { geo in
+                let bar = geo.safeAreaInsets.top
+                LinearGradient(stops: [.init(color: Luma.night.opacity(0.97), location: 0), .init(color: Luma.night.opacity(0.94), location: 0.8),
+                                       .init(color: Luma.night.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: bar + 14)
+                    .offset(y: -bar)
+            }
+            .opacity(past ? 1 : 0)
+            .animation(LumaMotion.quick, value: past)
+            .allowsHitTesting(false)
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -179,7 +199,7 @@ struct LumaDetailScreen<Content: View>: View {
                 Text(title).font(LumaFont.heading(15)).foregroundStyle(Luma.frost)
             }
         }
-        .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
+        .toolbarBackground(.hidden, for: .navigationBar)
         .toolbarColorScheme(.dark, for: .navigationBar)
         .toolbarRole(.editor)
     }

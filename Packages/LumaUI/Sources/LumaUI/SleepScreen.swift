@@ -22,6 +22,8 @@ struct SleepScreen: View {
             // The night as a sea: a crest is lying awake, a trough is deep sleep, and the door is waking up.
             PaintedScene(kind: .sleep(night?.main?.stages ?? []))
                 .id(night?.day)
+                // Its sky comes out of the page's own, so it has no top edge under the title.
+                .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.16)], startPoint: .top, endPoint: .bottom))
                 .padding(.horizontal, -Luma.gutter).padding(.top, -4)
                 .accessibilityHidden(true)
             if summary.nights.isEmpty {

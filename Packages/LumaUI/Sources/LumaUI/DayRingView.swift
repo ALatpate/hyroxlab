@@ -123,6 +123,8 @@ struct DayRingHero: View {
                     .offset(y: 4)
             }
             .frame(height: 304)
+            // The solid's own frame is taller than the ring.
+            .padding(.top, -44)
             foot(score)
         }
         .task(id: home) {
