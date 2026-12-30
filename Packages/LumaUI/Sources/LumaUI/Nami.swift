@@ -59,13 +59,15 @@ private final class GuestNode: SKNode {
     private static let widths: [PetVisitor: CGFloat] = [.momo: 34, .yume: 34, .zephy: 34, .sakura: 34, .oro: 36, .nova: 44, .hana: 40, .kiko: 42, .taro: 38, .pippa: 24,
                                                         .mochi: 42, .kai: 52, .pyra: 62, .astra: 66, .aeri: 64, .fruit: 12]
     let wide: CGFloat
+    /// The wind as it meets it.
+    private let blow = SKUniform(name: "u_blow", float: 0)
 
-    init(_ g: PetGuest) {
+    init(_ g: PetGuest, _ clock: PaintedShader.Clock) {
         wide = GuestNode.widths[g.who] ?? 34
         super.init()
         addChild(main)
         if g.kind == .star {
-            main.texture = NamiArt.softSpot
+            main.texture = PaintedScenery.lightSpot
             main.color = UIColor(red: 1, green: 0.91, blue: 0.62, alpha: 1); main.colorBlendFactor = 1
             main.size = CGSize(width: 74, height: 3.5)
         } else if let t = NamiArt.guest(g.who.rawValue) {
@@ -73,13 +75,16 @@ private final class GuestNode: SKNode {
             main.size = CGSize(width: wide, height: wide * t.size().height / max(1, t.size().width))
         }
         if [.runner, .stroller, .bird].contains(g.kind) { main.anchorPoint = CGPoint(x: 0.5, y: 0.03) }
+        if g.kind != .star, g.kind != .fruit { main.shader = PaintedShader.fur(clock, blow: blow) }
         shadow.isHidden = [.leaper, .star, .soarer].contains(g.kind)
     }
 
     required init?(coder: NSCoder) { nil }
 
-    func draw(_ g: PetGuest, size: CGFloat, dt: Double) {
+    func draw(_ g: PetGuest, size: CGFloat, dt: Double, wind: Double) {
         let way = CGFloat(g.facing), t = g.age
+        // Going fast is a wind of its own.
+        blow.floatValue = Float(max(-1.2, min(1.2, wind - g.vx / 130)) * g.facing)
         var x: CGFloat = 1, y: CGFloat = 1, turn: CGFloat = 0
         switch g.kind {
         case .flutterer:
@@ -123,6 +128,12 @@ private final class GuestNode: SKNode {
 
 final class NamiScene: SKScene {
     private var life: PetLife
+    /// The picture itself. In the Lab it hangs behind the solid, and Nami in front of it in a scene of its own.
+    private let scenery: PaintedScenery
+    private let painted: Bool, inhabited: Bool
+    /// Seconds the wind has been blowing for. Each scene starts at another moment of it.
+    private var airTime = Double.random(in: 100...160)
+    private let blow = SKUniform(name: "u_blow", float: 0)
     /// The height in the picture that the bottom of this view stands at.
     private let foot: CGFloat
     private var unit: CGFloat { size.width / 390 }
@@ -168,8 +179,10 @@ final class NamiScene: SKScene {
     private var lastStroke = 0.0
     private var held: [UIScrollView] = []
 
-    init(field: PetField, nature: PetNature, foot: CGFloat) {
-        life = PetLife(field: field, nature: nature, seed: UInt64(bitPattern: Int64(Date().timeIntervalSince1970 * 1000)))
+    init(kind: PaintedScene.Kind, top: CGFloat, foot: CGFloat, nature: PetNature, painted: Bool, inhabited: Bool) {
+        self.painted = painted; self.inhabited = inhabited
+        scenery = PaintedScenery(kind, foot: foot, top: top, built: painted)
+        life = PetLife(field: kind.field, nature: nature, seed: UInt64(bitPattern: Int64(Date().timeIntervalSince1970 * 1000)))
         self.foot = foot
         super.init(size: CGSize(width: 390, height: 440))
         scaleMode = .resizeFill
@@ -184,11 +197,24 @@ final class NamiScene: SKScene {
         set { life.nature = newValue }
     }
 
-    func live(in field: PetField) { life.move(to: field) }
+    func set(_ kind: PaintedScene.Kind) {
+        if painted { scenery.set(kind) }
+        if case .sleep = kind { life.move(to: kind.field) }
+    }
+    func show(_ nami: Bool) {
+        guard inhabited else { return }
+        for n in [holder, shadow, foam] { n.isHidden = !nami }
+        isEmpty = !nami
+        if isEmpty { for n in guests.values { n.shadow.removeFromParent(); n.removeFromParent() }; guests = [:] }
+    }
+    private var isEmpty = false
     func stir(_ kind: PetThing.Kind) { life.stir(kind) }
 
     override func didMove(to view: SKView) {
-        guard holder.parent == nil else { return }
+        if painted, scenery.root.parent == nil { addChild(scenery.root) }
+        scenery.root.setScale(unit)
+        guard inhabited, holder.parent == nil else { return }
+        skin.shader = PaintedShader.fur(scenery.clock, blow: blow)
         skin.size = CGSize(width: side, height: side)
         skin.anchorPoint = CGPoint(x: 0.5, y: 20.7 / 448)
         dry.anchorPoint = CGPoint(x: 0.5, y: 0)
@@ -204,6 +230,8 @@ final class NamiScene: SKScene {
 
     private func place(_ s: PetSpot, up: Double = 0) -> CGPoint { CGPoint(x: CGFloat(s.x) * unit, y: (foot - CGFloat(s.y) + CGFloat(up)) * unit) }
     private func spot(_ p: CGPoint) -> PetSpot { PetSpot(Double(p.x / unit), Double(foot - p.y / unit)) }
+
+    override func didChangeSize(_ oldSize: CGSize) { scenery.root.setScale(unit) }
 
     // MARK: How it looks
 
@@ -240,8 +268,17 @@ final class NamiScene: SKScene {
         let dt = last == 0 ? 1.0 / 30 : min(0.06, now - last)
         last = now
         clock += dt
+        airTime += dt
+        let still = LumaMotion.reduced, here = inhabited && !isEmpty
+        let tipped = still ? 0 : CGFloat(LumaTilt.shared.lean().x)
+        scenery.step(airTime, dt, lean: tipped, someone: here && life.isMoving ? (life.at, life.facing) : nil)
+        guard here else { return }
+        let wind = still ? 0 : PaintedWind.at(airTime, x: life.at.x)
         let on = busy()
-        life.step(dt, hour: hour(), busy: on, still: LumaMotion.reduced)
+        life.step(dt, hour: hour(), busy: on, wind: wind, still: still)
+        // Running makes a wind of its own, and so does being thrown.
+        let rush = life.isHeld ? Double(throwSpeed.dx / unit) / 220 : dt > 0 ? life.stepped.x / dt / 120 : 0
+        blow.floatValue += (Float(max(-1.3, min(1.3, wind - rush)) * life.facing * (pose.hasPrefix("run") ? -1 : 1)) - blow.floatValue) * Float(min(1, dt * 7))
         // It was there for a session: once for each.
         if on, !metSession { felt(.session) }
         metSession = on
@@ -383,15 +420,15 @@ final class NamiScene: SKScene {
             here.insert(g.id)
             let n: GuestNode
             if let old = guests[g.id] { n = old } else {
-                n = GuestNode(g)
+                n = GuestNode(g, scenery.clock)
                 guests[g.id] = n
                 addChild(n); addChild(n.shadow)
             }
             let big = CGFloat(g.kind == .star ? 1 : g.kind == .soarer ? 0.8 : life.field.size(g.at.y)) * unit
             n.position = place(g.at, up: g.high)
             // The great ones pass behind everything on the ground.
-            n.zPosition = g.kind == .soarer || g.kind == .star ? 1 : CGFloat(g.at.y) + (g.mood == .perched ? 1 : 0)
-            n.draw(g, size: big, dt: dt)
+            n.zPosition = g.kind == .soarer || g.kind == .star ? 5 : CGFloat(g.at.y) + (g.mood == .perched ? 1 : 0)
+            n.draw(g, size: big, dt: dt, wind: LumaMotion.reduced ? 0 : PaintedWind.at(airTime, x: g.at.x))
             let up = min(1, CGFloat(g.high) / 120)
             n.shadow.position = place(g.at)
             n.shadow.zPosition = n.zPosition - 0.6
@@ -466,6 +503,7 @@ final class NamiScene: SKScene {
     /// Whether a point of the view is on the creature. It is smaller than a fingertip, so the place that
     /// answers is a little larger than it is.
     func isOn(_ p: CGPoint) -> Bool {
+        guard inhabited, !isEmpty else { return false }
         let at = holder.position, big = CGFloat(life.field.size(life.at.y)) * unit
         return abs(p.x - at.x) < max(22, 26 * big) && p.y > at.y - 10 && p.y < at.y + max(38, 54 * big)
     }
@@ -536,7 +574,7 @@ final class NamiScene: SKScene {
             felt(life.poke(at: clock))
         } else if tap, handMoved < 10, clock - handAt < 0.6 {
             let s = spot(p)
-            guard !tapped(s) else { return }
+            guard !tapped(s), inhabited, !isEmpty else { return }
             ring(p)
             life.call(to: s)
         }
@@ -552,20 +590,23 @@ private final class NamiSKView: SKView {
 
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
         guard bounds.contains(point), let scene = scene as? NamiScene else { return false }
-        return wide || scene.isOn(convert(point, to: scene))
+        // The last of it is under the cut of the paper.
+        return wide ? point.y < bounds.height - 24 : scene.isOn(convert(point, to: scene))
     }
 }
 
 /// Nami and its visitors, over a picture as wide as this view. `foot` is the height in the picture that the
 /// view's bottom edge stands at.
 struct NamiField: UIViewRepresentable {
-    let field: PetField
-    let foot: CGFloat
+    let kind: PaintedScene.Kind
+    /// The heights in the picture that its top and bottom edges stand at.
+    let top: CGFloat, foot: CGFloat
     let running: Bool
+    /// Whether it draws the picture, and whether Nami and the others are in it.
+    var painted = true, inhabited = true
+    /// Nami can be sent away.
+    var present = true
     var wide = true
-    /// What to go and see when `amount` goes up.
-    var about: PetThing.Kind? = nil
-    var amount: Double = 0
     let nature: PetNature
     let busy: () -> Bool
     let felt: (PetTouch) -> Void
@@ -580,16 +621,17 @@ struct NamiField: UIViewRepresentable {
         v.allowsTransparency = true
         v.backgroundColor = .clear
         v.isOpaque = false
-        v.preferredFramesPerSecond = 30
+        v.preferredFramesPerSecond = 60
         v.ignoresSiblingOrder = true
         v.isMultipleTouchEnabled = false
         v.clipsToBounds = true
-        let scene = NamiScene(field: field, nature: nature, foot: foot)
+        v.isUserInteractionEnabled = inhabited
+        let scene = NamiScene(kind: kind, top: top, foot: foot, nature: nature, painted: painted, inhabited: inhabited)
         scene.busy = busy
         scene.felt = felt
         scene.tapped = tapped
         v.presentScene(scene)
-        v.isAccessibilityElement = true
+        v.isAccessibilityElement = inhabited
         v.accessibilityLabel = "Nami, the small fox that lives here"
         v.accessibilityTraits = .image
         return v
@@ -599,11 +641,13 @@ struct NamiField: UIViewRepresentable {
         guard let scene = v.scene as? NamiScene else { return }
         scene.nature = nature
         scene.tapped = tapped
-        scene.live(in: field)
+        scene.set(kind)
+        scene.show(present)
         if v.isPaused == running { v.isPaused = !running }
         // Only a change worth looking up for: a day's strain creeps up all the time.
+        guard let (about, amount) = kind.news else { return }
         let before = context.coordinator.amount ?? amount
-        if amount > before + 0.03, let about { scene.stir(about); context.coordinator.amount = amount } else { context.coordinator.amount = min(before, amount) }
+        if amount > before + 0.03 { scene.stir(about); context.coordinator.amount = amount } else { context.coordinator.amount = min(before, amount) }
     }
 
     static func dismantleUIView(_ v: SKView, coordinator: Memory) {

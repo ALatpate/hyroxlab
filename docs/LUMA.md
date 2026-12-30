@@ -180,8 +180,10 @@ bridge implements them:
   (`BeatingHeart`); with no live reading it is still.
 - **One painted world.** Every screen stands on the same navy ground (`LumaBackdrop`). Today, Sleep, Train
   and Fuel open on a scene (`PaintedScene`) drawn after Hokusai, Klimt, Grant Wood and Magritte: original
-  pictures in their manner, never a copy of one of theirs. A scene is cut into layers that drift, lean with
-  the phone and follow the figures: the lantern is recovery, the firefly's wings are the day's sleep,
+  pictures in their manner, never a copy of one of theirs. A scene is cut into layers
+  that `PaintedScenery` sets out in depth. One wind (`PaintedWind`, tested) moves all of it: trees, grass
+  and flowers are springs it pushes, and water, fields, branches and fur are bent by small shaders. The
+  layers lean with the phone and follow the figures: the lantern is recovery, the firefly's wings are the day's sleep,
   training, food and water, the waves of Sleep are the night's stages, the sun of Train is the week's
   sessions, the jug of Fuel is water drunk. What a scene says is also written under it. Under Reduce
   Motion it is still.

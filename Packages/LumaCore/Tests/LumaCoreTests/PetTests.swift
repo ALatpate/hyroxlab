@@ -142,6 +142,21 @@ final class PetTests: XCTestCase {
         XCTAssertTrue(pet.guests.isEmpty)
     }
 
+    func testTheWindIsOneWindThatGustsTurnsAndNeverJumps() {
+        var most = 0.0, least = 1.0, left = false, right = false
+        for i in 0..<(60 * 400) {
+            let t = Double(i) / 60, w = PaintedWind.at(t)
+            XCTAssertLessThanOrEqual(abs(w), 1)
+            XCTAssertLessThan(abs(PaintedWind.at(t + 1.0 / 60) - w), 0.12, "at \(t)")
+            most = max(most, abs(w)); least = min(least, abs(w))
+            if w > 0.2 { right = true }; if w < -0.2 { left = true }
+        }
+        XCTAssertGreaterThan(most, 0.75)
+        XCTAssertLessThan(least, 0.1)
+        XCTAssertTrue(left && right)
+        XCTAssertEqual(PaintedWind.at(.nan), 0)
+    }
+
     // MARK: Its nature
 
     func testAScenePlaysThroughInOrderAndATouchEndsIt() {

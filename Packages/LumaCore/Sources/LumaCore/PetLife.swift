@@ -45,6 +45,9 @@ public struct PetLife: Equatable, Sendable {
     private var noticeIn = 1.0
     private var wetFor = 0.0
     private var guestIn = 4.0
+    private var wind = 0.0
+    /// Seconds before it will stop to enjoy a gust again.
+    private var aired = 6.0
     private var made = 0
     private var lastGuest: PetVisitor?
     private var events: [Event] = []
@@ -203,11 +206,13 @@ public struct PetLife: Equatable, Sendable {
 
     // MARK: Time
 
-    /// `still` is Reduce Motion: it stays put, and nobody comes.
-    public mutating func step(_ dt: Double, hour: Double, busy: Bool = false, still: Bool = false) {
+    /// `wind` is the wind where it stands, -1 to 1. `still` is Reduce Motion: it stays put, and nobody comes.
+    public mutating func step(_ dt: Double, hour: Double, busy: Bool = false, wind: Double = 0, still: Bool = false) {
         guard dt > 0, dt.isFinite else { return }
         let dt = min(0.1, dt)
         clock += dt
+        self.wind = wind
+        aired = max(0, aired - dt)
         let was = at
         if still { guests = [] } else { 
             visit(dt, hour)
@@ -234,6 +239,12 @@ public struct PetLife: Equatable, Sendable {
         if !still { notice(dt) }
         switch doing {
         case .resting:
+            if abs(wind) > 0.66, aired <= 0, act == .sit, high <= 0, !still {
+                // Nose into the wind, eyes shut.
+                aired = 22
+                facing = wind > 0 ? -1 : 1
+                act = .glad; left = 1.8
+            }
             if left <= 0, high <= 0 { think(hour, busy, still) }
         case .going(let to, let look):
             let there = walk(to, dt)
@@ -488,7 +499,8 @@ public struct PetLife: Equatable, Sendable {
         let drift = sin(g.age * 2.3 + Double(g.id)) * 20, bob = sin(g.age * 5.1) * 15
         g.vx += (dx / d * speed + drift - g.vx) * min(1, dt * 3.5)
         g.vy += (dy / d * speed * 0.7 - g.vy) * min(1, dt * 3)
-        g.at.x += g.vx * dt; g.at.y += g.vy * dt
+        // Something so light goes partly where the wind goes.
+        g.at.x += (g.vx + (g.mood == .leaving ? 0 : wind * 17)) * dt; g.at.y += g.vy * dt
         g.high = max(2, g.high + ((g.goalHigh - g.high) * 1.6 + bob) * dt)
         if abs(g.vx) > 4 { g.facing = g.vx > 0 ? 1 : -1 }
         if g.mood == .leaving { if g.at.x < -30 || g.at.x > 420 { g.mood = .gone }; return }
