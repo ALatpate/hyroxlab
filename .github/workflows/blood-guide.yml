@@ -1,0 +1,21 @@
+name: Blood guide
+on:
+  push:
+    branches: [blood-trial]
+    paths: ['.github/workflows/blood-guide.yml']
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Install and read
+        run: |
+          mkdir -p "$RUNNER_TEMP/b" && cd "$RUNNER_TEMP/b"
+          curl -fsSL -o install.sh https://github.com/anomalyco/blood/raw/HEAD/tools/install/install.sh
+          sh install.sh
+          export PATH="$HOME/.blood/bin:$PATH"; blood --version
+          for g in ui perf ownership testing style effects upgrading; do echo "=== $g"; cat ~/.blood/toolchains/*/share/guide/$g.md; done
+          for m in 'std.f64.*' 'std.f32.*' 'std.i64.*' 'std.sort.*' 'pkg.ui.*' 'objc.*'; do echo "=== map $m"; blood map --sig "$m" | head -90 || true; done
+          ls -R ~/.blood/toolchains/*/ | grep -iE "ui|objc|uikit|swift|widget" | head -60
