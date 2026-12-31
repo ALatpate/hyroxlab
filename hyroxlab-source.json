@@ -21,11 +21,11 @@
       "versions": [
         {
           "version": "12.1.0",
-          "buildVersion": "35",
-          "date": "2026-12-30",
-          "localizedDescription": "Build 35. Luma is now a painted world. Today opens on a firefly against gold leaf. Its lantern is as full as your recovery, and its four wings turn from night to day as your sleep, training, food and water are done. Sleep opens on a sea drawn from last night: troughs are deep sleep, crests are lying awake, and the door is waking up. Train has a sun that climbs as the week's sessions are done. Fuel has a jug that fills as you drink. The scenes are alive: one wind bends the trees, grass and fur, clouds pass, water swells, and stars twinkle and fall at night. The 3D shapes and every chart are still here, redrawn to match: printed waves, tiles and contour lines. Nami has moved in: a small fox with a wave for a tail, in place of Plum. Nami keeps the nature Plum had grown. It lives inside the pictures: it roams the hills, swims, goes to look at things that catch its eye, and plays with the friends who pass through: butterflies, birds, a rabbit, a red panda, a turtle, an otter, and once in a while a phoenix, a dragon or a winged horse. Tap the picture and it comes to see. Hold it to pick it up. You can switch it off in Settings. Luma has a new icon too.",
-          "downloadURL": "https://github.com/ALatpate/hyroxlab/releases/download/build-35/Luma.ipa",
-          "size": 35416894,
+          "buildVersion": "43",
+          "date": "2026-12-31",
+          "localizedDescription": "Build 43. Luma now does its sums in Blood, a new programming language: recovery baselines, sleep need, training load, race odds, rep counting, the Lab and the rest. Nothing you see should change: every answer was held against the old one, digit for digit, and the old way is still there underneath and takes over by itself if Blood ever stumbles. Settings, Data check says which one is at work. From the build before this one: Luma is now a painted world. Today opens on a firefly against gold leaf. Its lantern is as full as your recovery, and its four wings turn from night to day as your sleep, training, food and water are done. Sleep opens on a sea drawn from last night: troughs are deep sleep, crests are lying awake, and the door is waking up. Train has a sun that climbs as the week's sessions are done. Fuel has a jug that fills as you drink. The scenes are alive: one wind bends the trees, grass and fur, clouds pass, water swells, and stars twinkle and fall at night. The 3D shapes and every chart are still here, redrawn to match: printed waves, tiles and contour lines. Nami has moved in: a small fox with a wave for a tail, in place of Plum. Nami keeps the nature Plum had grown. It lives inside the pictures: it roams the hills, swims, goes to look at things that catch its eye, and plays with the friends who pass through: butterflies, birds, a rabbit, a red panda, a turtle, an otter, and once in a while a phoenix, a dragon or a winged horse. Tap the picture and it comes to see. Hold it to pick it up. You can switch it off in Settings. Luma has a new icon too.",
+          "downloadURL": "https://github.com/ALatpate/hyroxlab/releases/download/build-43/Luma.ipa",
+          "size": 35598327,
           "minOSVersion": "17.0"
         }
       ],
