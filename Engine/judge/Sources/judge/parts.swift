@@ -126,7 +126,10 @@ func judgeParts() {
     }
     compare("Race odds, whole", times: 60) { i, r in
         let odds = raceOdds(&r)
-        return odds.map { [$0.middle, $0.from] + $0.bars.map(Double.init) + $0.marks.flatMap { [$0.seconds, $0.chance] } }
+        guard let odds else { return nil }
+        var out: [Double] = [odds.middle, odds.from] + odds.bars.map { Double($0) }
+        for m in odds.marks { out += [m.seconds, m.chance] }
+        return out
     }
     compare("Beat-to-beat variation", times: 4000) { i, r in
         let mid = r.range(400, 1200); return LiveHRV.rmssd((0..<(i % 90)).map { _ in mid * (1 + r.gauss() * 0.08) * (r.unit() < 0.05 ? 2 : 1) }).map { [$0] }
@@ -137,7 +140,9 @@ func judgeParts() {
     }
     compare("Fitness, fatigue and form", times: 1500) { i, r in
         let x = (0..<(i % 200)).map { _ in r.unit() < 0.3 ? 0 : r.range(0, 250) }, w = LoadModel.weeks(x)
-        return LoadModel.series(x, fitness: r.range(0, 90), fatigue: r.range(0, 120)).flatMap { [$0.fitness, $0.fatigue, $0.form] } + flat([w.week, w.before, w.monotony, w.usual])
+        var out: [Double] = flat([w.week, w.before, w.monotony, w.usual])
+        for d in LoadModel.series(x, fitness: r.range(0, 90), fatigue: r.range(0, 120)) { out += [d.fitness, d.fatigue, d.form] }
+        return out
     }
     compare("Easy, moderate and hard", times: 3000) { i, r in
         LoadModel.polarization((0..<(i % 7)).map { _ in r.range(0, 3000) }).map { [$0.easy, $0.moderate, $0.hard] }
@@ -167,8 +172,11 @@ func judgeParts() {
     }
     compare("A run, whole", times: 1500) { i, r in
         let s = aRun(i, &r), z = HXZones.fromMaxHR(r.range(160, 205))
-        let laps = RunAnalytics.laps(s, lapM: i % 3 == 0 ? 1000 : r.range(80, 1200)).flatMap { [Double($0.index), $0.distanceM, $0.seconds, $0.paceSPerKm, $0.avgHR ?? .nan, $0.isPartial ? 1 : 0] }
-        let shares = RunAnalytics.zoneShares(s, zones: z).flatMap { [$0.seconds, $0.fraction] }
+        var laps: [Double] = [], shares: [Double] = []
+        for l in RunAnalytics.laps(s, lapM: i % 3 == 0 ? 1000 : r.range(80, 1200)) {
+            laps += [Double(l.index), l.distanceM, l.seconds, l.paceSPerKm, l.avgHR ?? .nan, l.isPartial ? 1 : 0]
+        }
+        for z in RunAnalytics.zoneShares(s, zones: z) { shares += [z.seconds, z.fraction] }
         let secs = z.seconds(from: s.compactMap { p in p.hr.map { LHRPoint(t: p.tS, bpm: $0) } }, spacing: 5)
         return laps + shares + secs + flat([RunAnalytics.fastest(s, distanceM: r.range(100, 3000)), RunAnalytics.decouplingPercent(s), RunAnalytics.elevationGainM(s)])
     }
@@ -183,8 +191,11 @@ func judgeParts() {
     compare("What the strap recorded", times: 3000) { i, r in
         let t = (0..<(i % 150)).map { _ in origin - (r.range(0, 200) as Double).rounded() * 300 }
         let s = RecordCheck.stretches(readingsAt: t, spacing: 300), a = origin - r.range(20000, 60000)
-        return s.flatMap { [$0.start, $0.end] } + RecordCheck.hourly(s, endingAt: origin, hours: 12).flatMap { [$0.hourStart, $0.seconds] }
-            + RecordCheck.gaps(s, from: a, to: origin, minimum: 1200).flatMap { [$0.start, $0.end] }
+        var out: [Double] = []
+        for p in s { out += [p.start, p.end] }
+        for h in RecordCheck.hourly(s, endingAt: origin, hours: 12) { out += [h.hourStart, h.seconds] }
+        for g in RecordCheck.gaps(s, from: a, to: origin, minimum: 1200) { out += [g.start, g.end] }
+        return out
     }
     compare("Weight, food and energy", times: 60) { i, r in
         let end = Date(timeIntervalSince1970: origin), cal = LDate.calendar, today = LDate.key(end, calendar: cal)
@@ -202,7 +213,9 @@ func judgeParts() {
         var runs: [[(count: Int, at: Double)]] = [], n = 0, t = 0.0
         for _ in 0..<(i % 5) { runs.append((0..<Int(r.unit() * 30)).map { _ in n += 25; t += 0.2 + r.gauss() * 0.05; return (n, t) }) }
         let run = (0..<(i % 90)).map { _ in r.unit() < 0.7 ? Int(r.gauss() * 30) : 0 }
-        return flat([ECGReader.perSecond(runs)]) + ECGReader.stretches(of: run, zeroRun: 1 + i % 4).flatMap { [Double($0.lowerBound), Double($0.upperBound)] }
+        var out: [Double] = flat([ECGReader.perSecond(runs)])
+        for s in ECGReader.stretches(of: run, zeroRun: 1 + i % 4) { out += [Double(s.lowerBound), Double(s.upperBound)] }
+        return out
     }
     let kinds: [MotionKind] = [.run, .walk, .lunges, .skiErg, .row, .wallBalls, .burpees, .sledPull, .work]
     compare("Reps, strokes and strides", times: 450) { i, r in
