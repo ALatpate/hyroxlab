@@ -138,7 +138,7 @@ jobs:
             -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" && exit 0
           # Refused: Apple's reason is in Xcode's own logs. Anything as long as a token is cut out of it.
           find "${TMPDIR:-/tmp}" -name '*.xcdistributionlogs' -maxdepth 2 2>/dev/null | while read -r d; do
-            cat "$d"/IDEDistribution.critical.log "$d"/IDEDistribution.standard.log 2>/dev/null
+            cat "$d"/IDEDistribution.critical.log "$d"/IDEDistribution.standard.log "$d"/IDEDistributionProvisioning.log 2>/dev/null
           done | grep -iE 'error|fail|denied|agreement|status' | sed -E 's/[A-Za-z0-9_.+/=-]{40,}/<cut>/g' | cut -c1-700 | awk '!seen[$0]++' | head -40
           exit 1
 
