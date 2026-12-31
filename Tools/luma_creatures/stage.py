@@ -34,12 +34,12 @@ class Stage:
             for t in ((196, 344, 24), (220, 350, 27), (372, 382, 24)): tree('tree', *t)
             for t in ((18, 444, 26), (214, 446, 22)): tree('grass', *t)
             for t in ((48, 450, 25), (236, 444, 20)): tree('flowers', *t)
-            f = Image.new('RGBA', s.back.size); put(f, 'fuel-sea', -30, 430, 450, 130); s.over.append((469, np.asarray(f).copy())); s.near, s.far, s.sizes = 478, 330, (.6, 1)
+            f = Image.new('RGBA', s.back.size); put(f, 'fuel-sea', -30, 430, 450, 130); s.over.append((700, np.asarray(f).copy())); s.near, s.far, s.sizes = 478, 330, (.6, 1)
         else:
             put(s.back, 'day-back', 0, 0, 390, 560); put(s.back, 'cloud', 40, 112, 105, 69); put(s.back, 'cloud', 230, 158, 70, 46); put(s.back, 'sun', 234, 202, 132, 132); put(s.back, 'train-land', 0, 200, 390, 360)
             for x, y, r in ((16, 246, 8), (40, 240, 9), (66, 238, 9.5), (92, 240, 9), (118, 246, 8), (262, 262, 7), (286, 252, 8), (312, 246, 8.5), (340, 245, 8.5), (368, 249, 8), (54, 402, 17), (338, 408, 16), (372, 428, 12)): tree('tree', x, y, 3 * r)
             f = Image.new('RGBA', s.back.size); put(f, 'runner', 120, 258, 140, 170); s.over.append((428, np.asarray(f).copy())); s.near, s.far, s.sizes = 430, 238, (.46, 1)
-        s.bg = np.asarray(s.back.convert('RGB')).astype(np.float32); s.cuts = (390, 404) if place == 'fuel' else (428,); s.grass = Meadow(ART, place); s.pushes = []; s.was = {}
+        s.bg = np.asarray(s.back.convert('RGB')).astype(np.float32); s.cuts = (390, 404, 700) if place == 'fuel' else (428,); s.grass = Meadow(ART, place); s.pushes = []; s.was = {}
     def blow(s, beasts, dt):
         t = []
         for b in beasts:
@@ -48,7 +48,7 @@ class Stage:
         s.grass.step(dt, t + s.pushes)
     def size(s, y): f = min(1, max(0, (y - s.far) / (s.near - s.far))); return s.sizes[0] + (s.sizes[1] - s.sizes[0]) * f
     def frame(s, beasts):
-        out = s.bg.copy(); things = [(z, a, None) for z, a in s.over] + [(b.y if b.wet < .3 else 472, None, b) for b in beasts]; things.sort(key=lambda t: t[0]); below = -1e3
+        out = s.bg.copy(); things = [(z, a, None) for z, a in s.over] + [(b.y if b.wet < .3 else 702, None, b) for b in beasts]; things.sort(key=lambda t: t[0]); below = -1e3
         for z, a, b in things + [(1e3, None, None)]:
             if a is None or z in s.cuts:  # The grass that stands farther off than this one comes first.
                 g = s.grass; c = g.draw(g.top - g.tall * 1.1, g.bottom - g.top + g.tall * 1.1 + 2, Z, below, z).astype(np.float32); y0 = int((g.top - g.tall * 1.1) * Z); n = min(c.shape[0], out.shape[0] - y0); c = c[:n]; out[y0:y0 + n] = c[..., :3] + out[y0:y0 + n] * (1 - c[..., 3:] / 255.); below = z
