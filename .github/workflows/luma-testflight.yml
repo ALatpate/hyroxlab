@@ -9,8 +9,11 @@
 # Repository secrets, all from the membership's owner:
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY   an App Store Connect team key with the Admin role
 #   APPLE_TEAM_ID                                the ten-character team id
-# Without them the automatic runs end at once, and a run asked for by hand (or by a change to this
-# file) builds and prepares the archive but sends nothing.
+# And three things in the developer account that a key cannot make for itself: the App Group
+# group.ie.hyroxlab.noop.staging, and the App IDs ie.hyroxlab.noop and ie.hyroxlab.noop.widgets, each
+# with that group ticked under App Groups. Without the group Apple answers "Authentication failed".
+# Without the secrets the automatic runs end at once, and a run asked for by hand (or by a change to this
+# file) prepares the archive but sends nothing.
 name: Luma TestFlight
 
 on:
@@ -88,7 +91,7 @@ jobs:
     needs: check
     if: needs.check.outputs.ready == 'yes' || github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ${{ inputs.runner || 'macos-26' }}
-    timeout-minutes: 110
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
         with:
@@ -96,17 +99,15 @@ jobs:
           persist-credentials: false
       - name: Use Xcode 26 where it is not the default
         run: Tools/luma_xcode.sh
-      - run: brew install xcodegen
-      - run: xcodegen generate
-
+      # The newest release is what the phone gets: the same app, not compiled again.
       # From 1001 up, so a TestFlight build is never mistaken for an AltStore one.
-      - name: Archive (unsigned)
-        run: >-
-          xcodebuild -scheme NOOPiOS -configuration Release -destination 'generic/platform=iOS'
-          -derivedDataPath build/dd -archivePath build/Luma.xcarchive
-          CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
-          CURRENT_PROJECT_VERSION=$((1000 + GITHUB_RUN_NUMBER))
-          archive
+      - name: Take the newest release as an archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern 'Luma.ipa' --pattern 'Luma-symbols.zip' --dir build/release
+          Tools/luma_testflight/archive_from_release.sh build/release/Luma.ipa build/release/Luma-symbols.zip $((1000 + GITHUB_RUN_NUMBER)) build/Luma.xcarchive
 
       - name: Prepare the archive
         run: Tools/luma_testflight/prepare.sh build/Luma.xcarchive

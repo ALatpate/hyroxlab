@@ -84,6 +84,17 @@ def main():
         wrong.append(f"the App ID {BUNDLE} is not registered in this account")
     elif found[0].get("seedId") != team:
         wrong.append("APPLE_TEAM_ID is not the team this key belongs to")
+    for bundle in (BUNDLE, BUNDLE + ".widgets"):
+        status, body = ask(f"bundleIds?filter[identifier]={bundle}&include=bundleIdCapabilities&limit=20", token)
+        if not any(b["attributes"].get("identifier") == bundle for b in body.get("data", [])):
+            if bundle != BUNDLE:
+                wrong.append(f"the App ID {bundle} is not registered in this account")
+            continue
+        has = {c["attributes"].get("capabilityType") for c in body.get("included", []) if c.get("type") == "bundleIdCapabilities"}
+        print(f"{bundle}: " + ", ".join(sorted(str(h) for h in has)))
+        for need in ["APP_GROUPS"] + (["HEALTHKIT"] if bundle == BUNDLE else []):
+            if need not in has:
+                wrong.append(f"{bundle} does not have {need} ticked")
     status, body = ask("users?limit=1", token)
     print(f"reading the team's users, which takes the Admin role: {status}")
     if status == 403:
