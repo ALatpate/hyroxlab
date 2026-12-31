@@ -3,7 +3,7 @@ rep counting, the Lab and the rest. Nothing you see should change: every answer 
 for digit, and the old way is still there underneath and takes over by itself if Blood ever stumbles. Settings, Data
 check says which one is at work.
 
-Also new since the first TestFlight build:
+From the build before this one:
 Luma is now a painted world.
 Today opens on a firefly against gold leaf. Its lantern is as full as your recovery, and its four wings
 turn from night to day as your sleep, training, food and water are done.
