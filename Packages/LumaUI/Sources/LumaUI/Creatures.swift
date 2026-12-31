@@ -114,8 +114,8 @@ final class CreatureNode: SKNode {
             }
             guard let creature = body.creature else { return }
             creature.step(drive, gone)
-            // Two points of the picture to one of the screen: on a sharp screen that is a print, not a photograph.
-            let points = creature.model.reach * length * 2 * Double(unit), side = min(460, max(48, Int(points * 2)))
+            // A little short of the sharpest screens: next to the prints behind it, sharper would look cut out.
+            let points = creature.model.reach * length * 2 * Double(unit), side = min(480, max(48, Int(points * 2.5)))
             let image = CreatureBodies.image(creature.drawn(side: side, x: Double(side) / 2, y: Double(side) * 0.7, scale: Double(side) / points * own * Double(unit), dusk: dusk), side: side)
             DispatchQueue.main.async {
                 guard let self else { return }
