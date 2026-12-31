@@ -46,6 +46,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       actions: write
+      contents: read
     outputs:
       ready: ${{ steps.s.outputs.ready }}
     steps:
@@ -59,6 +60,22 @@ jobs:
           if [ -n "$A" ] && [ -n "$B" ] && [ -n "$C" ] && [ -n "$D" ]; then r=yes; else r=no; fi
           echo "ready=$r" >> "$GITHUB_OUTPUT"
           echo "signing details present: $r"
+      # A wrong detail is found here in a minute, and not on a Mac after half an hour.
+      - if: steps.s.outputs.ready == 'yes'
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Ask Apple whether the signing details work
+        if: steps.s.outputs.ready == 'yes'
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" install -q 'pyjwt[crypto]==2.10.1'
+          "$RUNNER_TEMP/v/bin/python" Tools/luma_testflight/check_key.py
       # GitHub switches off a public repository's schedules after 60 days without a commit.
       # Enabling the workflow again is meant to restart that count.
       - if: github.event_name == 'schedule'
@@ -106,6 +123,8 @@ jobs:
           KEY="$RUNNER_TEMP/AuthKey.p8"
           trap 'rm -f "$KEY"' EXIT
           (umask 077; printf '%s\n' "$PRIVATE_KEY" > "$KEY")
+          # A space or a line end pasted along with a code is no part of it.
+          KEY_ID=$(printf %s "$KEY_ID" | tr -d '[:space:]'); ISSUER_ID=$(printf %s "$ISSUER_ID" | tr -d '[:space:]'); TEAM_ID=$(printf %s "$TEAM_ID" | tr -d '[:space:]')
           OPTIONS="$RUNNER_TEMP/ExportOptions.plist"
           plutil -create xml1 "$OPTIONS"
           plutil -insert method -string app-store-connect "$OPTIONS"
