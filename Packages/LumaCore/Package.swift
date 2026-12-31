@@ -12,7 +12,9 @@ let package = Package(
     targets: [
         // The Blood engine's calculations, or stand-ins where it is not linked in. See docs/LUMA.md.
         .target(name: "CLumaEngine"),
-        .target(name: "LumaCore", dependencies: ["CLumaEngine"]),
+        // The animals of the painted scenes, moved and drawn. See docs/LUMA.md.
+        .target(name: "CLumaCreatures"),
+        .target(name: "LumaCore", dependencies: ["CLumaEngine", "CLumaCreatures"]),
         .testTarget(name: "LumaCoreTests", dependencies: ["LumaCore"]),
     ]
 )

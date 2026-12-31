@@ -142,6 +142,49 @@ final class PetTests: XCTestCase {
         XCTAssertTrue(pet.guests.isEmpty)
     }
 
+    func testItTurnsToGoAnotherWayAndNeverSlidesOrJumps() {
+        for place in PetField.Place.allCases {
+            let field = PetField.of(place, crests: crests())
+            var pet = PetLife(field: field, nature: PetNature(), seed: 51)
+            var was = pet.at, heading = pet.heading, backwards = 0, moved = 0, together = 0
+            for _ in 0..<(60 * 600) {
+                pet.step(1.0 / 60, hour: 14)
+                XCTAssertLessThan(abs(PetStride.round(pet.heading - heading)), 0.10, "\(place.rawValue): it spins")
+                let x = pet.at.x - was.x, z = (pet.at.y - was.y) / PetField.lean, d = (x * x + z * z).squareRoot()
+                XCTAssertLessThan(abs(x) + abs(pet.at.y - was.y), 5.5, "\(place.rawValue): it jumps")
+                if d > 0.35 { moved += 1; if cos(atan2(x, z) - pet.heading) < 0.5 { backwards += 1 } }
+                for g in pet.guests { if let girth = g.girth, g.at.x > 20, g.at.x < 370, pet.high < 1, PetStride.gap(g.at, pet.at, field.size(pet.at.y)) < 10 + girth { together += 1 } }
+                was = pet.at; heading = pet.heading
+            }
+            XCTAssertGreaterThan(moved, 1000, place.rawValue)
+            XCTAssertLessThan(Double(backwards), Double(moved) * 0.06, "\(place.rawValue): it goes the way it faces")
+            XCTAssertLessThan(together, 60 * 6, "\(place.rawValue): nobody walks through anybody")
+        }
+    }
+
+    func testItGoesRoundTheTreeAndKeepsToTheHills() {
+        let field = PetField.of(.fuel)
+        var at = PetSpot(60, 372), stride = PetStride(), steps = 0
+        let to = PetSpot(170, 376)
+        while steps < 60 * 30, !stride.go(&at, to: to, top: 60, in: field, 1.0 / 60) {
+            steps += 1
+            XCTAssertFalse(at.x > 92 && at.x < 130 && at.y < 393.9 && at.y > 382.1, "through the trunk at \(at)")
+        }
+        XCTAssertEqual(at, field.hold(to)); XCTAssertLessThan(steps, 60 * 8)
+        // Along the foot of the door in Sleep, whatever the night's sea is like under it.
+        for turn in 0..<12 {
+            let night = PetField.of(.sleep, crests: (0..<96).map { 0.5 + 0.5 * sin(Double($0) / 5 + Double(turn)) })
+            at = night.hold(PetSpot(60, 330)); stride = PetStride(); steps = 0
+            let far = night.hold(PetSpot(350, 440))
+            while steps < 60 * 40, !stride.go(&at, to: far, top: 60, in: night, 1.0 / 60) { steps += 1 }
+            XCTAssertLessThan(at.far(far), 12, "night \(turn): stuck at \(at)")
+        }
+        // In the Lab there is ground to either side of it, not only under its middle.
+        let lab = PetField.of(.lab)
+        for x in stride_(from: 20, to: 370, by: 5) { XCTAssertGreaterThanOrEqual(lab.top(x), max(lab.top(x - 6), lab.top(x + 6)) - 12) }
+    }
+    private func stride_(from a: Double, to b: Double, by c: Double) -> StrideTo<Double> { Swift.stride(from: a, to: b, by: c) }
+
     func testTheWindIsOneWindThatGustsTurnsAndNeverJumps() {
         var most = 0.0, least = 1.0, left = false, right = false
         for i in 0..<(60 * 400) {

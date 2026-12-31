@@ -20,12 +20,16 @@ public struct PetLife: Equatable, Sendable {
     public private(set) var high = 0.0
     /// 1 to the right, -1 to the left.
     public private(set) var facing = 1.0
+    /// The way its body points: 0 is towards the reader, a quarter turn is to the right.
+    public var heading: Double { stride.heading }
+    private var stride = PetStride()
     public private(set) var act: PetAct = .sit
     public private(set) var pace = 0.5
     /// How far it went in the last step, across and down.
     public private(set) var stepped = PetSpot(0, 0)
     /// What it is looking at, if anything has its eye.
     public private(set) var gaze: PetSpot?
+    private var gazeAt: Int?
     public private(set) var guests: [PetGuest] = []
     public private(set) var isHeld = false
     public private(set) var isFalling = false
@@ -65,6 +69,8 @@ public struct PetLife: Equatable, Sendable {
         isWet = field.isWet(at)
         guestIn = 3 + chance() * 4
         left = 0.8 + chance() * 2
+        facing = chance() < 0.5 ? -1 : 1
+        stride.heading = facing * 0.6
     }
 
     public var nature: PetNature {
@@ -80,6 +86,18 @@ public struct PetLife: Equatable, Sendable {
     }
     public var isChasing: Bool { if case .chasing = doing { return true }; return false }
 
+    /// Where what it is looking at is from its own feet, close up: across, up, and towards the reader.
+    public var sight: (x: Double, up: Double, z: Double)? {
+        guard let gaze else { return nil }
+        let k = field.size(at.y)
+        if let g = guests.first(where: { $0.id == gazeAt }) { return ((g.at.x - at.x) / k, (g.high + 14 * field.size(g.at.y)) / k, (g.at.y - at.y) / PetField.lean / k) }
+        // Above the hills it is in the sky; below their crest it lies on the ground.
+        let crest = field.top(gaze.x)
+        return ((gaze.x - at.x) / k, max(0, crest - gaze.y) / k, (max(crest, gaze.y) - at.y) / PetField.lean / k - (gaze.y < crest ? 30 : 0))
+    }
+    /// 0 on land to 1 afloat.
+    public var afloat: Double { high > 0 || isHeld || isFalling ? 0 : field.depth(at) }
+
     /// What happened since this was last asked.
     public mutating func happened() -> [Event] { defer { events = [] }; return events }
 
@@ -88,6 +106,7 @@ public struct PetLife: Equatable, Sendable {
         guard f != field else { return }
         field = f
         at = f.hold(at)
+        stride.speed = 0
         guests = []
         doing = .resting; left = 0.5
     }
@@ -103,7 +122,7 @@ public struct PetLife: Equatable, Sendable {
         for _ in 0..<8 {
             let x = a + chance() * (b - a), t = field.top(x)
             s = field.hold(PetSpot(x, t + chance() * (field.bottom(x) - t)))
-            if !field.isWet(s) { return s }
+            if !field.isWet(s), !field.hides(s) { return s }
         }
         return s
     }
@@ -169,7 +188,7 @@ public struct PetLife: Equatable, Sendable {
 
     private mutating func go(_ to: PetSpot, look: PetThing?) {
         doing = .going(to, look: look)
-        left = 16
+        left = 26
         if abs(to.x - at.x) > 2 { facing = to.x > at.x ? 1 : -1 }
     }
 
@@ -186,7 +205,7 @@ public struct PetLife: Equatable, Sendable {
 
     /// Got to something: what it does there.
     private mutating func meet(_ t: PetThing) {
-        gaze = t.at; gazeFor = 9
+        gaze = t.at; gazeAt = nil; gazeFor = 9
         if abs(t.at.x - at.x) > 3 { facing = t.at.x > at.x ? 1 : -1 }
         let r = chance()
         switch t.kind {
@@ -224,7 +243,8 @@ public struct PetLife: Equatable, Sendable {
         }
         guests.removeAll { $0.mood == .gone }
         tired = max(0, tired - dt)
-        if gazeFor > 0 { gazeFor -= dt; if gazeFor <= 0 { gaze = nil } }
+        if gazeFor > 0 { gazeFor -= dt; if gazeFor <= 0 { gaze = nil; gazeAt = nil } }
+        if isHeld || isFalling { stride.face(facing * 0.9, dt) }
         if isHeld { stepped = PetSpot(0, 0); return }
         if isFalling { fall(dt); stepped = PetSpot(0, 0); return }
         if high > 0 || vh > 0 {
@@ -259,6 +279,8 @@ public struct PetLife: Equatable, Sendable {
             guard let i = guests.firstIndex(where: { $0.id == id }), left > 0 else { enough(); break }
             chase(i, dt)
         }
+        if !isMoving, act != .sleep, !still { turnTo(dt) }
+        if !still { keepApart(dt) }
         let wet = field.isWet(at)
         wetFor = wet ? wetFor + dt : 0
         if wet != isWet {
@@ -270,22 +292,45 @@ public struct PetLife: Equatable, Sendable {
 
     /// One step towards a spot. True once it is there.
     private mutating func walk(_ to: PetSpot, _ dt: Double) -> Bool {
-        let dx = to.x - at.x, dy = to.y - at.y, d = (dx * dx + dy * dy).squareRoot()
-        let speed = (26 + 62 * pace) * field.size(at.y) * (isWet ? 0.55 : 1)
-        if d <= max(2, speed * dt) { at = field.hold(to); return true }
-        let before = at
-        let next = PetSpot(at.x + dx / d * speed * dt, at.y + dy / d * speed * dt * 0.8), on = field.hold(next)
-        // Round the front of whatever stands in the way.
-        at = abs(on.y - next.y) > 6 ? field.hold(PetSpot(at.x, at.y + (on.y > next.y ? 1 : -1) * speed * dt)) : on
-        if abs(dx) > 3 { facing = dx > 0 ? 1 : -1 }
-        // Up against something it cannot get past: this will do.
-        return at.far(before) < speed * dt * 0.05
+        // From a stroll, through a trot, to flat out.
+        let top = (15 + 85 * pow(max(0, pace), 1.6)) * (isWet ? 0.6 : 1)
+        let there = stride.go(&at, to: to, top: top, in: field, dt)
+        if abs(sin(stride.heading)) > 0.2 { facing = stride.heading > 0 ? 1 : -1 }
+        return there
+    }
+
+    /// Standing about, it comes round towards what has its eye, but never quite turns its back.
+    private mutating func turnTo(_ dt: Double) {
+        var want = facing * 0.6
+        if let s = sight { want = max(-1.25, min(1.25, atan2(s.x, max(4, s.z + 30)))) }
+        guard abs(PetStride.round(want - stride.heading)) > (gaze == nil ? 0.05 : 0.35) || abs(stride.turning) > 0.1 else { stride.speed = 0; return }
+        stride.face(want, dt)
+    }
+
+    /// Nobody walks through anybody: too near, they make room.
+    private mutating func keepApart(_ dt: Double) {
+        guard high < 12 else { return }
+        for i in guests.indices {
+            guard let girth = guests[i].girth, guests[i].at.x > 14, guests[i].at.x < 376 else { continue }
+            let k = field.size(at.y), need = 17 + girth
+            var x = (guests[i].at.x - at.x) / k, z = (guests[i].at.y - at.y) / PetField.lean / k
+            var d = (x * x + z * z).squareRoot()
+            guard d < need else { continue }
+            if d < 0.5 { x = facing; z = 0; d = 1 }
+            let by = min(need - d, 95 * dt), mine = act == .sleep || !isMoving ? 0.0 : 0.4
+            let to = PetSpot(guests[i].at.x + x / d * by * (1 - mine) * k, guests[i].at.y + z / d * by * (1 - mine) * k * PetField.lean)
+            let on = field.hold(to)
+            // With a wall at its back it is the other who gives way.
+            if abs(on.x - to.x) + abs(on.y - to.y) < 3 { guests[i].at = on }
+            let me = field.hold(PetSpot(at.x - x / d * by * mine * k, at.y - z / d * by * mine * k * PetField.lean))
+            if abs(me.y - at.y) < 3 { at = me }
+        }
     }
 
     // MARK: Whoever turns up
 
     private mutating func look(at g: PetGuest) {
-        gaze = PetSpot(g.at.x, g.at.y - g.high); gazeFor = 0.6
+        gaze = PetSpot(g.at.x, g.at.y - g.high); gazeAt = g.id; gazeFor = 0.6
         if abs(g.at.x - at.x) > 6 { facing = g.at.x > at.x ? 1 : -1 }
     }
 
@@ -317,7 +362,7 @@ public struct PetLife: Equatable, Sendable {
             // Someone slow is someone to go and sit with.
             if chance() < 0.8 {
                 act = .wander; pace = 0.55; queue = [PetMove(.glad, 2.4), PetMove(.wave, 1.9), PetMove(.sit, 3)]
-                go(field.hold(PetSpot(g.at.x + (at.x < g.at.x ? -34 : 34) * field.size(g.at.y), g.at.y + 3)), look: nil)
+                go(field.hold(PetSpot(g.at.x + (at.x < g.at.x ? -40 : 40) * field.size(g.at.y), g.at.y + 2)), look: nil)
                 return
             }
         } else if g.kind == .soarer {
@@ -343,17 +388,18 @@ public struct PetLife: Equatable, Sendable {
     }
 
     private mutating func chase(_ i: Int, _ dt: Double) {
-        let g = guests[i], d = g.at.far(at)
+        let g = guests[i], k = field.size(at.y), d = PetStride.gap(g.at, at, k) * k
         look(at: g)
         if g.mood == .leaving || g.mood == .perched { enough(); return }
         if high > 0 {
-            let on = field.hold(PetSpot(at.x + facing * 46 * dt, at.y + (g.at.y > at.y ? 14 : -14) * dt))
-            if abs(on.y - at.y) < 6 { at = on }
+            // Through the air, the way it was going.
+            let on = field.hold(PetSpot(at.x + sin(stride.heading) * 52 * k * dt, at.y + cos(stride.heading) * 52 * k * PetField.lean * dt))
+            if abs(on.y - at.y) < 3 { at = on }
             return
         }
-        if pace < 0.5, d < 70 || left < 6 { pace = 0.95; events.append(.startled) }
+        if pace < 0.5, d < 84 || left < 6 { pace = 0.95; events.append(.startled) }
         _ = walk(field.hold(g.at), dt)
-        let reach = 15 * field.size(at.y) + 5
+        let reach = 38 * k + 4
         guard d < reach, g.high < 70 else { return }
         pounces += 1
         events.append(.pounce)
@@ -387,7 +433,7 @@ public struct PetLife: Equatable, Sendable {
         // Cornered, it doubles back.
         if x < 16 || x > 374 { x = g.at.x - away * (90 + chance() * 60) }
         let s = field.hold(PetSpot(x, g.at.y + (chance() - 0.5) * 90))
-        g.goal = s
+        g.goal = field.hides(s) ? field.hold(PetSpot(x, 420)) : s
         g.goalHigh = g.flies ? 56 + chance() * 36 : 0
         if g.kind == .bird { g.mood = .leaving; g.goal = PetSpot(away > 0 ? 440 : -50, s.y); g.goalHigh = 170 }
     }
@@ -413,11 +459,12 @@ public struct PetLife: Equatable, Sendable {
         let to = somewhere()
         var g = PetGuest(id: made, who: who, at: PetSpot(edge, to.y), high: 0, goal: to)
         g.facing = side ? 1 : -1
+        g.stride.heading = g.facing * 1.4
         switch who.kind {
         case .flutterer: g.high = 50 + chance() * 50; g.goalHigh = 24 + chance() * 30; g.stay = 26 + chance() * 22; g.left = 5
         case .bird: g.high = 120 + chance() * 40; g.stay = 14 + chance() * 12; g.left = 12
-        case .runner: g.at.y = field.hold(PetSpot(edge, to.y)).y; g.stay = 20 + chance() * 16; g.left = 9
-        case .stroller: g.at.y = field.hold(PetSpot(edge, to.y)).y; g.stay = 34 + chance() * 20; g.left = 16
+        case .runner: g.at.y = field.hold(PetSpot(edge, to.y)).y; g.stay = 24 + chance() * 18; g.left = 14
+        case .stroller: g.at.y = field.hold(PetSpot(edge, to.y)).y; g.stay = 40 + chance() * 24; g.left = 24
         case .soarer: g.at.y = field.hold(PetSpot(195, 0)).y; g.at.x = side ? -40 : 430; g.high = field.place == .lab ? 150 : 120 + chance() * 40; g.stay = 30
         case .leaper:
             guard let s = water() else { return }
@@ -448,6 +495,7 @@ public struct PetLife: Equatable, Sendable {
     private mutating func move(_ g: inout PetGuest, _ dt: Double) {
         g.age += dt
         g.left -= dt
+        defer { point(&g, dt) }
         switch g.kind {
         case .flutterer: flutter(&g, dt)
         case .bird: fly(&g, dt)
@@ -484,10 +532,25 @@ public struct PetLife: Equatable, Sendable {
         if !(g.at.x.isFinite && g.at.y.isFinite && g.high.isFinite) { g.mood = .gone }
     }
 
+    /// Which way its body points, for those that do not go by their feet.
+    private func point(_ g: inout PetGuest, _ dt: Double) {
+        let calm = g.mood == .resting || g.mood == .perched
+        switch g.kind {
+        case .runner, .stroller: if calm { g.stride.face(g.facing * 0.55, dt) }
+        case .flutterer: g.stride.face(calm ? g.facing * 0.6 : max(-1.3, min(1.3, atan2(g.vx, 12 + max(-6, g.vy)))), dt, quick: 5)
+        case .bird: g.stride.face(calm ? g.facing * 0.75 : g.facing * 1.35, dt, quick: calm ? 9 : 4)
+        case .leaper, .soarer: g.stride.face(g.facing * 1.25, dt, quick: 6)
+        case .fruit, .star: break
+        }
+    }
+
     private mutating func flutter(_ g: inout PetGuest, _ dt: Double) {
         if g.mood == .perched {
             guard !isHeld, !isFalling, !isMoving, g.left > 0 else { g.mood = .fleeing; flee(&g); return }
-            g.at = PetSpot(at.x + facing * 3, at.y + 0.5); g.high = 40 * field.size(at.y) + high; g.vx = 0
+            // Between its ears.
+            let k = field.size(at.y)
+            g.at = PetSpot(at.x + sin(stride.heading) * 9 * k, at.y + 0.5 + max(0, cos(stride.heading)) * 9 * k * PetField.lean)
+            g.high = (act == .sleep ? 21 : 36) * k + high; g.vx = 0
             return
         }
         if g.mood == .resting, g.left <= 0 || (at.far(g.at) < 34 && isMoving && !isChasing) { g.mood = .about; g.goal = somewhere(); g.goalHigh = 30 + chance() * 34; g.left = 5 }
@@ -550,23 +613,49 @@ public struct PetLife: Equatable, Sendable {
     private mutating func lope(_ g: inout PetGuest, _ dt: Double) {
         if g.mood == .resting {
             g.high = 0
-            if at.far(g.at) < 40, isMoving { flee(&g); return }
+            if PetStride.gap(at, g.at, field.size(at.y)) < 44, isMoving { flee(&g); return }
             guard g.left <= 0 else { return }
-            if g.age > g.stay { g.mood = .leaving; g.goal = PetSpot(g.at.x < 195 ? -30 : 420, g.at.y) } else { g.mood = .about; g.goal = somewhere(); g.left = 9 }
+            if g.age > g.stay { g.mood = .leaving; g.goal = PetSpot(g.at.x < 195 ? -30 : 420, g.at.y) } else { g.mood = .about; g.goal = somewhere(); g.left = 14 }
         }
-        let dx = g.goal.x - g.at.x, dy = g.goal.y - g.at.y, d = max(0.5, (dx * dx + dy * dy).squareRoot())
-        let speed = (g.mood == .fleeing ? 104.0 : 46) * field.size(g.at.y)
-        // Leaps: off the ground most of the time.
-        let beat = abs(sin(g.age * (g.mood == .fleeing ? 9.5 : 6.5)))
-        g.high = beat * (g.mood == .fleeing ? 11 : 7) * field.size(g.at.y)
-        g.vx = dx / d * speed
-        g.at.x += g.vx * (0.4 + beat * 0.9) * dt
-        g.at.y += dy / d * speed * 0.8 * dt
-        let inside = min(376, max(14, g.at.x))
-        g.at.y = field.hold(PetSpot(inside, g.at.y)).y
-        if abs(dx) > 2 { g.facing = dx > 0 ? 1 : -1 }
-        if g.mood == .leaving { if g.at.x < -24 || g.at.x > 414 { g.mood = .gone }; return }
-        if d < 5 || g.left <= 0 { g.mood = .resting; g.high = 0; g.vx = 0; g.left = 1.4 + chance() * 3 }
+        if g.mood == .leaving { if leave(&g, 58, dt) { g.mood = .gone }; return }
+        if amble(&g, g.mood == .fleeing ? 108 : 48, dt) || g.left <= 0 { g.mood = .resting; g.left = 2.4 + chance() * 5 }
+    }
+
+    /// On its way somewhere on its own feet. True once it is there.
+    private func amble(_ g: inout PetGuest, _ top: Double, _ dt: Double) -> Bool {
+        g.high = 0
+        let x = g.at.x
+        // It comes in from beyond the edge, where there is no ground to speak of.
+        guard x >= 14, x <= 376 else {
+            g.stride.speed = top; g.stride.face(g.facing * 1.4, dt); g.stride.speed = top
+            g.vx = g.facing * top * field.size(g.at.y)
+            g.at.x += g.vx * dt
+            if g.at.x >= 14, g.at.x <= 376 { g.at = field.hold(g.at) }
+            return false
+        }
+        let there = g.stride.go(&g.at, to: g.goal, top: top, in: field, dt)
+        g.vx = (g.at.x - x) / dt
+        if abs(sin(g.stride.heading)) > 0.2 { g.facing = g.stride.heading > 0 ? 1 : -1 }
+        return there
+    }
+
+    /// Off out of the picture. True once it has gone.
+    private func leave(_ g: inout PetGuest, _ top: Double, _ dt: Double) -> Bool {
+        let way = g.goal.x < g.at.x ? -1.0 : 1.0, edge = way < 0 ? 15.0 : 375
+        if g.at.x > 15.5, g.at.x < 374.5 {
+            g.goal = PetSpot(way < 0 ? -34 : 424, g.goal.y)
+            let to = g.goal
+            g.goal = field.hold(PetSpot(edge, g.at.y))
+            _ = amble(&g, top, dt)
+            g.goal = to
+            if PetStride.gap(g.at, field.hold(PetSpot(edge, g.at.y)), 1) < 6 { g.at.x = edge - way * -0.6 }
+            return false
+        }
+        g.facing = way
+        g.stride.face(way * 1.4, dt); g.stride.speed = top
+        g.vx = way * top * field.size(g.at.y)
+        g.at.x += g.vx * dt
+        return g.at.x < -28 || g.at.x > 418
     }
 
     /// A slow walk with a good many stops, untroubled by anyone.
@@ -575,16 +664,10 @@ public struct PetLife: Equatable, Sendable {
             g.vx = 0
             if abs(at.x - g.at.x) > 4, at.far(g.at) < 60 { g.facing = at.x > g.at.x ? 1 : -1 }
             guard g.left <= 0 else { return }
-            if g.age > g.stay { g.mood = .leaving; g.goal = PetSpot(g.at.x < 195 ? -34 : 424, g.at.y) } else { g.mood = .about; g.goal = somewhere(from: max(20, g.at.x - 110), to: min(370, g.at.x + 110)); g.left = 14 }
+            if g.age > g.stay { g.mood = .leaving; g.goal = PetSpot(g.at.x < 195 ? -34 : 424, g.at.y) } else { g.mood = .about; g.goal = somewhere(from: max(20, g.at.x - 110), to: min(370, g.at.x + 110)); g.left = 20 }
         }
-        let dx = g.goal.x - g.at.x, dy = g.goal.y - g.at.y, d = max(0.5, (dx * dx + dy * dy).squareRoot())
-        let speed = (g.mood == .leaving ? 24.0 : 15) * field.size(g.at.y)
-        g.vx = dx / d * speed
-        g.at.x += g.vx * dt
-        g.at.y = field.hold(PetSpot(g.at.x, g.at.y + dy / d * speed * 0.8 * dt)).y
-        if abs(dx) > 2 { g.facing = dx > 0 ? 1 : -1 }
-        if g.mood == .leaving { if g.at.x < -28 || g.at.x > 418 { g.mood = .gone }; return }
-        if d < 3 || g.left <= 0 { g.mood = .resting; g.left = 4 + chance() * 6 }
+        if g.mood == .leaving { if leave(&g, 26, dt) { g.mood = .gone }; return }
+        if amble(&g, 17, dt) || g.left <= 0 { g.mood = .resting; g.left = 4 + chance() * 6 }
     }
 
     // MARK: A hand
@@ -623,7 +706,7 @@ public struct PetLife: Equatable, Sendable {
         if slept { _ = mind.poked(at: clock) } else { _ = mind.notices() }
         let to = field.hold(p), above = p.y < field.top(to.x) - 14
         queue = (slept ? [] : above ? [PetMove(.hop, 1.2, pace: 1), PetMove(.sit, 2)] : [PetMove(.sit, 1.4), PetMove(.wave, 1.9)])
-        gaze = p; gazeFor = 4
+        gaze = p; gazeAt = nil; gazeFor = 4
         if abs(p.x - at.x) > 4 { facing = p.x > at.x ? 1 : -1 }
         events.append(.caughtEye)
         if slept { act = .stretch; doing = .resting; left = 2.4; return }
@@ -638,7 +721,7 @@ public struct PetLife: Equatable, Sendable {
         seen[i] = clock
         queue = []
         act = .explore; pace = 0.85
-        gaze = field.things[i].at; gazeFor = 4
+        gaze = field.things[i].at; gazeAt = nil; gazeFor = 4
         events.append(.caughtEye)
         go(field.hold(field.things[i].from), look: field.things[i])
     }

@@ -1,9 +1,15 @@
+Nami and every friend now have real bodies. They walk on their own feet, turn to go another way, sit, sleep, swim,
+shake themselves dry and look at what catches their eye. Ears flop, tails sway and wings beat. They grow smaller as
+they go up the hills, walk round the tree and behind it, and no longer walk through each other. Pick Nami up and it
+dangles; put it down and it lands on its feet.
+
+From the build before this one:
 Luma now does its sums in Blood, a new programming language: recovery baselines, sleep need, training load, race odds,
 rep counting, the Lab and the rest. Nothing you see should change: every answer was held against the old one, digit
 for digit, and the old way is still there underneath and takes over by itself if Blood ever stumbles. Settings, Data
 check says which one is at work.
 
-From the build before this one:
+And before that:
 Luma is now a painted world.
 Today opens on a firefly against gold leaf. Its lantern is as full as your recovery, and its four wings
 turn from night to day as your sleep, training, food and water are done.

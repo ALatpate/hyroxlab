@@ -6,40 +6,9 @@ import SpriteKit
 // Nami, the creature that lives in the painted scenes. It says nothing and shows no figure. What it does is
 // `PetLife`'s to choose; this draws it, with the visitors it watches and chases, and passes on a hand.
 
-/// Its pictures, and its visitors', read once from the package's own bundle.
+/// What is drawn beside the animals.
 @MainActor
 enum NamiArt {
-    private static var kept: [String: SKTexture] = [:]
-    private static let folder: URL? = LumaFiles.folder("Fox")
-
-    private static func read(_ file: String) -> UIImage? {
-        guard let url = folder?.appendingPathComponent(file + ".webp"), let data = try? Data(contentsOf: url), let raw = UIImage(data: data) else { return nil }
-        return raw.preparingForDisplay() ?? raw
-    }
-
-    static func image(_ name: String) -> UIImage? { read("fox-" + name) }
-
-    private static func texture(file: String) -> SKTexture? {
-        if let t = kept[file] { return t }
-        guard let image = read(file) else { return nil }
-        let t = SKTexture(image: image)
-        t.filteringMode = .linear
-        t.usesMipmaps = true
-        kept[file] = t
-        return t
-    }
-
-    static func texture(_ name: String) -> SKTexture? { texture(file: "fox-" + (stands[name] ?? name)) }
-    static func guest(_ name: String) -> SKTexture? { texture(file: "guest-" + name) }
-
-    static let poses = ["sit", "wave", "run", "lift", "stretch", "sleep"]
-    static let guests = PetVisitor.allCases.filter { $0 != .star }.map(\.rawValue) + ["foam"]
-    static let blinks: Set<String> = ["sit", "wave", "run", "lift"]
-    /// Acts that have no picture of their own, and the one that stands for each.
-    static let stands = ["jump": "wave", "drink": "sit-glad", "heart": "sit-glad"]
-    /// Drawn facing left, where the rest face the reader.
-    static let leftward: Set<String> = ["run", "run-glad"]
-
     static let softSpot: SKTexture = {
         let s = CGSize(width: 96, height: 24)
         return SKTexture(image: UIGraphicsImageRenderer(size: s).image { ctx in
@@ -51,81 +20,6 @@ enum NamiArt {
     }()
 }
 
-/// One visitor, drawn: a single picture of it, always facing right, made to move the way it would.
-private final class GuestNode: SKNode {
-    private let main = SKSpriteNode()
-    let shadow = SKSpriteNode(texture: NamiArt.softSpot)
-    /// How wide each is, close up.
-    private static let widths: [PetVisitor: CGFloat] = [.momo: 34, .yume: 34, .zephy: 34, .sakura: 34, .oro: 36, .nova: 44, .hana: 40, .kiko: 42, .taro: 38, .pippa: 24,
-                                                        .mochi: 42, .kai: 52, .pyra: 62, .astra: 66, .aeri: 64, .fruit: 12]
-    let wide: CGFloat
-    /// The wind as it meets it.
-    private let blow = SKUniform(name: "u_blow", float: 0)
-
-    init(_ g: PetGuest, _ clock: PaintedShader.Clock) {
-        wide = GuestNode.widths[g.who] ?? 34
-        super.init()
-        addChild(main)
-        if g.kind == .star {
-            main.texture = PaintedScenery.lightSpot
-            main.color = UIColor(red: 1, green: 0.91, blue: 0.62, alpha: 1); main.colorBlendFactor = 1
-            main.size = CGSize(width: 74, height: 3.5)
-        } else if let t = NamiArt.guest(g.who.rawValue) {
-            main.texture = t
-            main.size = CGSize(width: wide, height: wide * t.size().height / max(1, t.size().width))
-        }
-        if [.runner, .stroller, .bird].contains(g.kind) { main.anchorPoint = CGPoint(x: 0.5, y: 0.03) }
-        if g.kind != .star, g.kind != .fruit { main.shader = PaintedShader.fur(clock, blow: blow) }
-        shadow.isHidden = [.leaper, .star, .soarer].contains(g.kind)
-    }
-
-    required init?(coder: NSCoder) { nil }
-
-    func draw(_ g: PetGuest, size: CGFloat, dt: Double, wind: Double) {
-        let way = CGFloat(g.facing), t = g.age
-        // Going fast is a wind of its own.
-        blow.floatValue = Float(max(-1.2, min(1.2, wind - g.vx / 130)) * g.facing)
-        var x: CGFloat = 1, y: CGFloat = 1, turn: CGFloat = 0
-        switch g.kind {
-        case .flutterer:
-            // Shut and opened slowly at rest; a quick uneven beat in the air.
-            let calm = g.mood == .resting || g.mood == .perched
-            x = calm ? 0.86 + 0.14 * CGFloat(sin(t * 2.2)) : 0.74 + 0.26 * CGFloat(sin(t * (g.who == .zephy ? 34 : 19) + sin(t * 3)))
-            y = 2 - x > 1.12 ? 1.06 : 1
-            turn = max(-0.35, min(0.35, CGFloat(g.vy) / 80)) * -way + CGFloat(sin(t * 2.6)) * 0.07
-        case .bird:
-            if g.mood == .resting {
-                let peck = sin(t * 3.1) > 0.8
-                y = peck ? 0.92 : 1 + 0.02 * CGFloat(sin(t * 4)); turn = peck ? -0.22 * way : 0
-            } else { y = 0.93 + 0.12 * CGFloat(sin(t * 17)); turn = CGFloat(sin(t * 3)) * 0.05 }
-        case .runner:
-            if g.mood == .resting { y = 1 + 0.02 * CGFloat(sin(t * 3)) } else {
-                let beat = t * (g.mood == .fleeing ? 9.5 : 6.5)
-                y = 0.94 + 0.12 * CGFloat(abs(sin(beat))); x = 2 - y
-                turn = CGFloat(cos(beat * 2)) * 0.10 * way
-            }
-        case .stroller:
-            y = 1 + 0.016 * CGFloat(sin(t * 2.4))
-            if g.mood != .resting { turn = CGFloat(sin(t * 6)) * 0.05 }
-        case .leaper: turn = CGFloat(atan2(g.vh, abs(g.vx) * 3.4)) * 0.62 * way
-        case .soarer:
-            y = 0.94 + 0.09 * CGFloat(sin(t * 5.2)); turn = CGFloat(g.vh / 13) * 0.12 * way
-        case .fruit: main.zRotation -= CGFloat(g.vx * dt / 6)
-        case .star:
-            turn = CGFloat(atan2(-g.vy, g.vx))
-        }
-        main.xScale = size * x * (g.kind == .star || g.kind == .fruit ? 1 : way)
-        main.yScale = size * y
-        if g.kind != .fruit { main.zRotation = turn }
-        switch g.kind {
-        case .star: alpha = CGFloat(max(0, sin(min(1, t / 0.9) * .pi)))
-        case .fruit: alpha = CGFloat(min(1, max(0, (26 - t) / 1.2)))
-        case .leaper: alpha = 1
-        default: alpha = CGFloat(min(1, t * 3))
-        }
-    }
-}
-
 final class NamiScene: SKScene {
     private var life: PetLife
     /// The picture itself. In the Lab it hangs behind the solid, and Nami in front of it in a scene of its own.
@@ -133,21 +27,15 @@ final class NamiScene: SKScene {
     private let painted: Bool, inhabited: Bool
     /// Seconds the wind has been blowing for. Each scene starts at another moment of it.
     private var airTime = Double.random(in: 100...160)
-    private let blow = SKUniform(name: "u_blow", float: 0)
     /// The height in the picture that the bottom of this view stands at.
     private let foot: CGFloat
     private var unit: CGFloat { size.width / 390 }
 
-    private let holder = SKCropNode()
-    private let body = SKNode()
-    private let skin = SKSpriteNode()
-    private let shadow = SKSpriteNode(texture: NamiArt.softSpot)
+    private let nami = CreatureNode("nami")
     private let foam = SKSpriteNode()
-    /// Everything above the waterline.
-    private let dry = SKSpriteNode(color: .white, size: CGSize(width: 200, height: 200))
-    private var guests: [Int: GuestNode] = [:]
-    /// The side of the square its pictures are drawn in, close up. The creature fills about four fifths.
-    private let side: CGFloat = 62
+    private var animals: [Int: CreatureNode] = [:], things: [Int: ThingNode] = [:]
+    /// How dark it is, and in front of which water someone swims.
+    private let dusk: Double, sea: CGFloat?
 
     var hour: () -> Double = { LumaSky.hour() }
     /// Told how it is being treated.
@@ -158,17 +46,11 @@ final class NamiScene: SKScene {
     private var strokedFor = 0.0
     private var metSession = false
 
-    private var pose = ""
     private var clock = 0.0
     private var last: TimeInterval = 0
-    private var stride = 0.0
-    // Springs: how far it leans, how squashed it is, and how far it cranes to look up.
-    private var lean: CGFloat = 0, leanSpeed: CGFloat = 0, leanTo: CGFloat = 0
-    private var squash: CGFloat = 0, squashSpeed: CGFloat = 0
-    private var crane: CGFloat = 0, tilt: CGFloat = 0, sunk: CGFloat = 0
-    private var blinkIn = 2.0, blinkFor = 0.0
-    private var glanceIn = 3.0, glance: CGFloat = 0
     private var shaking = 0.0
+    /// How long it has been standing about: it sits down once it means to stay.
+    private var idle = 0.0
 
     // The hand.
     private var hand: CGPoint?
@@ -184,6 +66,12 @@ final class NamiScene: SKScene {
         scenery = PaintedScenery(kind, foot: foot, top: top, built: painted)
         life = PetLife(field: kind.field, nature: nature, seed: UInt64(bitPattern: Int64(Date().timeIntervalSince1970 * 1000)))
         self.foot = foot
+        switch kind {
+        case .today, .fuel: dusk = 0; sea = 702
+        case .train: dusk = 0; sea = nil
+        case .sleep: dusk = 0.5; sea = nil
+        case .lab: dusk = 0.42; sea = nil
+        }
         super.init(size: CGSize(width: 390, height: 440))
         scaleMode = .resizeFill
         backgroundColor = .clear
@@ -203,9 +91,10 @@ final class NamiScene: SKScene {
     }
     func show(_ nami: Bool) {
         guard inhabited else { return }
-        for n in [holder, shadow, foam] { n.isHidden = !nami }
+        self.nami.isHidden = !nami
+        foam.isHidden = !nami
         isEmpty = !nami
-        if isEmpty { for n in guests.values { n.shadow.removeFromParent(); n.removeFromParent() }; guests = [:] }
+        if isEmpty { for n in animals.values { n.removeFromParent() }; for n in things.values { n.removeFromParent() }; animals = [:]; things = [:] }
     }
     private var isEmpty = false
     func stir(_ kind: PetThing.Kind) { life.stir(kind) }
@@ -213,19 +102,12 @@ final class NamiScene: SKScene {
     override func didMove(to view: SKView) {
         if painted, scenery.root.parent == nil { addChild(scenery.root) }
         scenery.root.setScale(unit)
-        guard inhabited, holder.parent == nil else { return }
-        skin.shader = PaintedShader.fur(scenery.clock, blow: blow)
-        skin.size = CGSize(width: side, height: side)
-        skin.anchorPoint = CGPoint(x: 0.5, y: 20.7 / 448)
-        dry.anchorPoint = CGPoint(x: 0.5, y: 0)
-        foam.texture = NamiArt.guest("foam")
+        guard inhabited, nami.parent == nil else { return }
+        foam.texture = PaintedArt.image("foam").map { SKTexture(image: $0) }
         foam.size = CGSize(width: 50, height: 17)
         foam.alpha = 0
-        body.addChild(skin)
-        holder.addChild(body)
-        addChild(shadow); addChild(holder); addChild(foam)
-        wear("sit")
-        draw(0)
+        addChild(nami); addChild(foam)
+        draw(0, wind: 0)
     }
 
     private func place(_ s: PetSpot, up: Double = 0) -> CGPoint { CGPoint(x: CGFloat(s.x) * unit, y: (foot - CGFloat(s.y) + CGFloat(up)) * unit) }
@@ -235,30 +117,22 @@ final class NamiScene: SKScene {
 
     // MARK: How it looks
 
-    private func wear(_ name: String) {
-        guard name != pose, let t = NamiArt.texture(name) else { return }
-        let first = pose.isEmpty
-        pose = name
-        skin.texture = t
-        blinkFor = 0
-        // A change of pose is a small jelly wobble, so it reads as the creature moving and not as a
-        // picture being swapped.
-        if !first { squashSpeed += 2.6 }
-    }
-
-    private func dress() {
-        if life.isHeld || life.isFalling { wear("jump"); return }
-        if life.isMoving { wear(life.isChasing && life.pace > 0.5 ? "run-glad" : "run"); return }
+    private var act: CreatureDrive.Act {
+        if life.isHeld { return .held }
+        if life.isFalling { return .fall }
+        // Nose down, creeping up on someone.
+        if life.isMoving { return life.isChasing && life.pace < 0.5 ? .sniff : .stand }
+        if shaking > 0 { return .shake }
+        if life.high > 0 { return .stand }
         switch life.act {
-        case .sit, .wander, .explore, .swim: wear("sit")
-        case .wave: wear("wave")
-        case .hop: wear("jump")
-        case .stretch: wear("stretch")
-        case .lift: wear("lift")
-        case .drink: wear("drink")
-        case .sleep: wear("sleep")
-        case .glad: wear("sit-glad")
-        case .cuddle: wear("heart")
+        case .sit, .wander, .explore, .swim, .hop: return idle < 0.9 ? .stand : .sit
+        case .wave: return .wave
+        case .stretch: return .stretch
+        case .lift: return .lift
+        case .drink: return .drink
+        case .sleep: return .sleep
+        case .glad: return .glad
+        case .cuddle: return .hug
         }
     }
 
@@ -276,45 +150,14 @@ final class NamiScene: SKScene {
         let wind = still ? 0 : PaintedWind.at(airTime, x: life.at.x)
         let on = busy()
         life.step(dt, hour: hour(), busy: on, wind: wind, still: still)
-        // Running makes a wind of its own, and so does being thrown.
-        let rush = life.isHeld ? Double(throwSpeed.dx / unit) / 220 : dt > 0 ? life.stepped.x / dt / 120 : 0
-        blow.floatValue += (Float(max(-1.3, min(1.3, wind - rush)) * life.facing * (pose.hasPrefix("run") ? -1 : 1)) - blow.floatValue) * Float(min(1, dt * 7))
         // It was there for a session: once for each.
         if on, !metSession { felt(.session) }
         metSession = on
         for e in life.happened() { react(e) }
-        dress()
         if let hand, life.isHeld { follow(hand, dt) }
-        glances(dt)
-        blinks(dt)
         shaking = max(0, shaking - dt)
-        if life.isMoving {
-            let rate = 2.1 + 2.0 * life.pace, before = stride
-            stride += dt * rate
-            if stride.rounded(.down) != before.rounded(.down), !life.isWet { squashSpeed += 1.4 }
-        }
-        // Where it looks is where it leans: towards what has its eye, and up at what is overhead.
-        var want = glance, up: CGFloat = 0
-        if let g = life.gaze, !life.isMoving {
-            want = max(-0.16, min(0.16, CGFloat(g.x - life.at.x) / 420))
-            up = max(0, min(0.075, CGFloat(life.at.y - g.y - 40) / 1400))
-        } else if life.isMoving { want = 0.07 * CGFloat(life.facing) }
-        if !life.isHeld { leanTo = want }
-        crane += (up - crane) * CGFloat(min(1, dt * 5))
-        // Uphill it leans back, downhill it tips forward.
-        let step = life.stepped, going = life.isMoving && (step.x != 0 || step.y != 0)
-        let slope = going ? CGFloat(atan2(-step.y, max(0.4, abs(step.x)))) * 0.34 * CGFloat(life.facing) : 0
-        tilt += (max(-0.42, min(0.42, slope)) - tilt) * CGFloat(min(1, dt * 7))
-        // Springs, in small steps so that a slow frame cannot throw them.
-        for _ in 0..<2 {
-            let h = CGFloat(dt / 2)
-            leanSpeed += ((leanTo - lean) * 95 - leanSpeed * 9) * h
-            lean += leanSpeed * h
-            squashSpeed += (-squash * 260 - squashSpeed * 13) * h
-            squash += squashSpeed * h
-        }
-        lean = min(0.6, max(-0.6, lean)); squash = min(0.35, max(-0.35, squash))
-        draw(dt)
+        idle = life.isMoving || life.isHeld || life.isFalling || life.high > 0 ? 0 : idle + dt
+        draw(dt, wind: wind)
         drawGuests(dt)
     }
 
@@ -322,124 +165,71 @@ final class NamiScene: SKScene {
         switch e {
         case .splash(let s): splash(s)
         case .shake: shaking = 0.8; splash(life.at, drops: 5)
-        case .pounce: squashSpeed -= 5; leanSpeed += 3 * CGFloat(life.facing)
-        case .landed(let hit):
-            squashSpeed += min(8, CGFloat(hit) / 38)
-            if hit > 170 { if held.isEmpty { LumaHaptics.tap() }; dust() }
-        // It pricks up, or shoots off.
-        case .caughtEye: squashSpeed -= 3.2
-        case .startled: squashSpeed += 4
+        case .landed(let hit): if hit > 170 { if held.isEmpty { LumaHaptics.tap() }; dust() }
+        case .pounce, .caughtEye, .startled: break
         }
     }
 
-    private func glances(_ dt: Double) {
-        guard pose == "sit", life.gaze == nil, hand == nil else { glance = 0; return }
-        glanceIn -= dt
-        guard glanceIn <= 0 else { return }
-        glanceIn = Double.random(in: 1.6...4.5) * (1.5 - life.pace)
-        glance = [0, 0.09, -0.09, 0.05, -0.05].randomElement() ?? 0
+    private func draw(_ dt: Double, wind: Double) {
+        let k = life.field.size(life.at.y), own = k * nami.length
+        var d = CreatureDrive()
+        d.act = act
+        d.heading = life.heading
+        d.high = life.high / own
+        d.pace = life.pace
+        if life.act != .sleep, let s = life.sight { d.sight = (s.x / nami.length, s.up / nami.length, s.z / nami.length) }
+        d.wind = wind
+        d.afloat = life.afloat
+        d.happy = max(0, (life.mind.warmth - 0.3) / 0.7)
+        let wet = life.afloat > 0.5
+        nami.zPosition = (wet ? sea : nil) ?? CGFloat(life.at.y)
+        nami.show(d, spot: life.at, size: k, unit: unit, place: place(life.at), up: life.high, dusk: dusk, shade: wet ? 0 : 0.5, dt: dt, busy: life.isMoving || life.isHeld || life.isFalling || life.high > 0 || shaking > 0)
+        // The water it lies in closes round it.
+        let at = place(life.at), big = CGFloat(k) * unit
+        foam.position = CGPoint(x: at.x, y: at.y - big)
+        foam.zPosition = nami.zPosition + 0.5
+        let lap: CGFloat = LumaMotion.reduced ? 0 : 0.05 * CGFloat(sin(clock * 3))
+        foam.setScale(big * (1 + lap))
+        foam.alpha += (CGFloat(life.afloat) * 0.9 - foam.alpha) * CGFloat(min(1, dt * 6))
     }
-
-    private func blinks(_ dt: Double) {
-        guard NamiArt.blinks.contains(pose) else { return }
-        if blinkFor > 0 {
-            blinkFor -= dt
-            if blinkFor <= 0, let t = NamiArt.texture(pose) { skin.texture = t }
-            return
-        }
-        blinkIn -= dt
-        guard blinkIn <= 0 else { return }
-        // Sometimes twice in a row.
-        blinkIn = Double.random(in: 0...1) < 0.22 ? 0.16 : Double.random(in: 1.8...5.5)
-        blinkFor = 0.13
-        if let t = NamiArt.texture(pose + "-blink") { skin.texture = t }
-    }
-
-    /// Puts it where it is and bends it: a breath that fills the middle, a lean that grows with height,
-    /// and the squash of whatever just happened to it.
-    private func draw(_ dt: Double) {
-        let asleep = pose == "sleep", still = LumaMotion.reduced
-        let big = CGFloat(life.field.size(life.at.y)) * unit
-        let rate = asleep ? 0.21 : pose == "lift" ? 0.8 : 0.36
-        let breath = still ? 0 : CGFloat(sin(clock * rate * 2 * .pi)) * (asleep ? 0.030 : 0.017)
-        // On land it bounds along; in the water it bobs, and only what is above the surface shows.
-        let bound: CGFloat = life.isMoving && !life.isWet && life.high <= 0 ? abs(sin(stride * .pi)) * CGFloat(3 + 6 * life.pace) : 0
-        let bob: CGFloat = life.isWet && !still ? CGFloat(sin(clock * 2.1)) * 1.6 : 0
-        let deep: CGFloat = life.isWet && life.high <= 0 && !life.isHeld ? (asleep ? 0.12 : pose.hasPrefix("run") ? 0.30 : 0.24) : 0
-        sunk += (deep - sunk) * CGFloat(min(1, dt * 8 + (dt == 0 ? 1 : 0)))
-        var at = place(life.at, up: life.high)
-        at.y += (bound + bob) * big
-        holder.position = at
-        holder.zPosition = CGFloat(life.at.y)
-        body.setScale(big)
-        body.position = CGPoint(x: 0, y: -sunk * side * big)
-        if sunk > 0.02 {
-            dry.position = CGPoint(x: 0, y: 1)
-            if holder.maskNode == nil { holder.maskNode = dry }
-        } else if holder.maskNode != nil { holder.maskNode = nil }
-        foam.position = CGPoint(x: at.x, y: at.y + 1)
-        foam.zPosition = holder.zPosition + 0.5
-        foam.setScale(big * (1 + 0.05 * CGFloat(sin(clock * 3))))
-        foam.alpha = min(1, sunk * 7)
-
-        let facing = CGFloat(life.facing), way = NamiArt.leftward.contains(pose) ? -facing : facing
-        skin.xScale = way
-        // Working at the dumbbell and drinking have a rhythm of their own.
-        let rhythm: CGFloat = still ? 0 : pose == "lift" ? CGFloat(sin(clock * 5.2)) * 0.035 : life.act == .drink ? CGFloat(sin(clock * 7)) * 0.012 : pose == "wave" ? CGFloat(sin(clock * 11)) * 0.02 : 0
-        var sway: CGFloat = still ? 0 : pose == "wave" || pose == "heart" || pose == "sit-glad" ? CGFloat(sin(clock * 3.6)) * 0.05 : 0
-        if shaking > 0 { sway += CGFloat(sin(clock * 46)) * 0.16 * CGFloat(shaking) }
-        let tall = 1 + breath - squash + rhythm + crane, wide = 1 - breath * 0.4 + squash * 0.75 - rhythm * 0.5 - crane * 0.4
-        let bend = (lean + sway) * way
-        var to: [SIMD2<Float>] = []
-        for r in 0...4 {
-            let v = CGFloat(r) / 4
-            for c in 0...3 {
-                let u = CGFloat(c) / 3
-                // The belly takes most of the breath; the feet stay where they are.
-                let belly = sin(min(1, v * 1.35) * .pi) * breath * 0.9
-                let nx = 0.5 + (u - 0.5) * (wide + belly) + bend * v * v
-                let foot: CGFloat = 0.0462
-                let ny = foot + (v - foot) * tall - abs(bend) * v * v * 0.25
-                to.append(SIMD2(Float(nx), Float(ny)))
-            }
-        }
-        skin.warpGeometry = SKWarpGeometryGrid(columns: 3, rows: 4, sourcePositions: NamiScene.rest, destinationPositions: to)
-        skin.zRotation = life.isHeld || life.isFalling ? -lean * 0.5 : tilt
-        let up = min(1, CGFloat(life.high) / 70)
-        shadow.position = place(life.at)
-        shadow.zPosition = holder.zPosition - 0.5
-        shadow.size = CGSize(width: side * 0.72 * big * (1 - up * 0.5) * (1 + squash * 0.5), height: 9 * big)
-        shadow.alpha = life.isWet ? 0 : 0.5 * (1 - up * 0.75)
-    }
-
-    private static let rest: [SIMD2<Float>] = (0...4).flatMap { r in (0...3).map { SIMD2(Float($0) / 3, Float(r) / 4) } }
 
     private func drawGuests(_ dt: Double) {
         var here = Set<Int>()
+        let still = LumaMotion.reduced
         for g in life.guests {
             here.insert(g.id)
-            let n: GuestNode
-            if let old = guests[g.id] { n = old } else {
-                n = GuestNode(g, scenery.clock)
-                guests[g.id] = n
-                addChild(n); addChild(n.shadow)
-            }
-            let big = CGFloat(g.kind == .star ? 1 : g.kind == .soarer ? 0.8 : life.field.size(g.at.y)) * unit
-            n.position = place(g.at, up: g.high)
             // The great ones pass behind everything on the ground.
-            n.zPosition = g.kind == .soarer || g.kind == .star ? 5 : CGFloat(g.at.y) + (g.mood == .perched ? 1 : 0)
-            n.draw(g, size: big, dt: dt, wind: LumaMotion.reduced ? 0 : PaintedWind.at(airTime, x: g.at.x))
-            let up = min(1, CGFloat(g.high) / 120)
-            n.shadow.position = place(g.at)
-            n.shadow.zPosition = n.zPosition - 0.6
-            n.shadow.size = CGSize(width: n.wide * 0.7 * big * (1 - up * 0.4), height: 5 * big)
-            n.shadow.alpha = g.mood == .perched || life.field.isWet(g.at) ? 0 : 0.42 * (1 - up * 0.8) * n.alpha
+            let aloft = g.kind == .soarer || g.kind == .star
+            let z: CGFloat = aloft ? 5 : CGFloat(g.at.y) + (g.mood == .perched ? 1 : 0)
+            let k: Double = g.kind == .star ? 1 : aloft ? 0.85 : life.field.size(g.at.y)
+            guard g.hasBody else {
+                let n = things[g.id] ?? ThingNode(g)
+                if n.parent == nil { addChild(n); things[g.id] = n }
+                n.position = place(g.at); n.zPosition = z
+                n.draw(g, size: CGFloat(k) * unit, unit: unit, dt: dt)
+                continue
+            }
+            let n = animals[g.id] ?? CreatureNode(g.who.rawValue)
+            if n.parent == nil { addChild(n); animals[g.id] = n }
+            n.zPosition = g.kind == .leaper ? sea ?? z : z
+            let own = k * n.length, act = g.act
+            var d = CreatureDrive()
+            d.act = act
+            d.heading = g.heading
+            // Settled, it is not flying, however high it sits.
+            d.high = act == .sit || act == .peck ? min(0.2, g.high / own) : max(act == .fly ? 0.4 : 0, g.high / own)
+            d.pace = g.mood == .fleeing ? 1 : 0.4
+            d.wind = still ? 0 : PaintedWind.at(airTime, x: g.at.x)
+            // Now and then it looks at Nami, too.
+            if act != .peck, act != .sniff, g.at.far(life.at) < 150, Int(g.age / 3 + Double(g.id)) % 2 == 0 {
+                d.sight = ((life.at.x - g.at.x) / own, (life.high + 24 * life.field.size(life.at.y) - g.high) / own, (life.at.y - g.at.y) / PetField.lean / own)
+            }
+            let flat = g.kind == .leaper || g.kind == .soarer || g.mood == .perched || life.field.isWet(g.at)
+            n.show(d, spot: g.at, size: k, unit: unit, place: place(g.at), up: g.high, dusk: dusk, shade: flat ? 0 : 0.42, dt: dt, busy: act != .sit)
+            n.alpha = g.kind == .leaper ? 1 : CGFloat(min(1, g.age * 3))
         }
-        for (id, n) in guests where !here.contains(id) {
-            n.shadow.removeFromParent()
-            n.removeFromParent()
-            guests[id] = nil
-        }
+        for (id, n) in animals where !here.contains(id) { n.removeFromParent(); animals[id] = nil }
+        for (id, n) in things where !here.contains(id) { n.removeFromParent(); things[id] = nil }
     }
 
     // MARK: Water and dust
@@ -460,7 +250,7 @@ final class NamiScene: SKScene {
         let big = CGFloat(life.field.size(s.y)) * unit, at = place(s)
         for i in 0..<drops {
             let a = CGFloat(i) / CGFloat(max(1, drops - 1)) * 2 - 1
-            let p = bead(CGFloat.random(in: 1.1...2.6) * big, CGPoint(x: at.x + a * 9 * big, y: at.y + 3 * big), CGFloat(s.y) + 2)
+            let p = bead(CGFloat.random(in: 1.1...2.6) * big, CGPoint(x: at.x + a * 9 * big, y: at.y + 3 * big), life.field.isWet(s) ? sea.map { $0 + 1 } ?? CGFloat(s.y) + 2 : CGFloat(s.y) + 2)
             addChild(p)
             let up = CGFloat.random(in: 9...22) * big * (1.2 - abs(a) * 0.6), out = a * CGFloat.random(in: 8...18) * big
             let rise = SKAction.moveBy(x: out * 0.5, y: up, duration: 0.22), drop = SKAction.moveBy(x: out * 0.5, y: -up * 1.25, duration: 0.30)
@@ -500,11 +290,14 @@ final class NamiScene: SKScene {
 
     // MARK: The hand
 
+    /// Where its feet are on the screen.
+    private var shown: CGPoint { place(life.at, up: life.high) }
+
     /// Whether a point of the view is on the creature. It is smaller than a fingertip, so the place that
     /// answers is a little larger than it is.
     func isOn(_ p: CGPoint) -> Bool {
         guard inhabited, !isEmpty else { return false }
-        let at = holder.position, big = CGFloat(life.field.size(life.at.y)) * unit
+        let at = shown, big = CGFloat(life.field.size(life.at.y)) * unit
         return abs(p.x - at.x) < max(22, 26 * big) && p.y > at.y - 10 && p.y < at.y + max(38, 54 * big)
     }
 
@@ -517,7 +310,6 @@ final class NamiScene: SKScene {
         handMoved = 0
         lastStroke = clock
         guard onIt else { return }
-        squashSpeed += 1.6
         // A hand on Nami is not a hand on the page.
         var v: UIView? = view
         while let up = v?.superview {
@@ -533,14 +325,13 @@ final class NamiScene: SKScene {
         hand = p
         guard onIt, !life.isHeld else { return }
         // Held for a moment and then moved, or pulled well up: it is lifted. Rubbed: it is stroked.
-        if (clock - handAt > 0.28 && handMoved < 14 + far) || p.y > holder.position.y + 72 {
+        if (clock - handAt > 0.28 && handMoved < 14 + far) || p.y > shown.y + 72 {
             throwSpeed = .zero
             life.carry(to: life.at)
             LumaHaptics.select()
             return
         }
         guard handMoved > 10 else { return }
-        leanTo = min(0.22, max(-0.22, (p.x - holder.position.x) / 88))
         let long = min(0.2, clock - lastStroke)
         lastStroke = clock
         strokedFor += long
@@ -548,13 +339,12 @@ final class NamiScene: SKScene {
     }
 
     private func follow(_ h: CGPoint, _ dt: Double) {
-        let was = holder.position
+        let was = shown
         // It hangs from the hand by the scruff.
-        let want = CGPoint(x: h.x, y: h.y - side * 0.62 * unit), k = CGFloat(min(1, dt * 16))
+        let want = CGPoint(x: h.x, y: h.y - CGFloat(1.05 * nami.length * life.field.size(life.at.y)) * unit), k = CGFloat(min(1, dt * 16))
         let next = CGPoint(x: was.x + (want.x - was.x) * k, y: max(0, was.y + (want.y - was.y) * k))
         throwSpeed = CGVector(dx: throwSpeed.dx * 0.6 + (next.x - was.x) / CGFloat(dt) * 0.4, dy: throwSpeed.dy * 0.6 + (next.y - was.y) / CGFloat(dt) * 0.4)
         life.carry(to: spot(next))
-        leanTo = min(0.4, max(-0.4, -throwSpeed.dx / 900)) + CGFloat(sin(clock * 5)) * 0.04
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { letGo(tap: true) }
@@ -657,19 +447,23 @@ struct NamiField: UIViewRepresentable {
     }
 }
 
-/// Development only: every pose and every visitor, to check the cutting-out.
+/// Development only: every animal, and all that Nami does.
 struct DevNamiSheet: View {
+    private let acts: [CreatureDrive.Act] = [.stand, .sit, .wave, .stretch, .lift, .drink, .sleep, .glad, .hug]
+
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4), spacing: 14) {
-            ForEach(NamiArt.poses + ["sit-blink", "sit-glad", "run-glad"], id: \.self) { n in cell(n, NamiArt.image(n)) }
-            ForEach(NamiArt.guests, id: \.self) { n in cell(n, NamiArt.guest(n).map { UIImage(cgImage: $0.cgImage()) }) }
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 10) {
+            ForEach(acts, id: \.self) { a in cell("\(a)", CreatureBodies.still("nami", a)) }
+            ForEach(PetVisitor.allCases.filter { $0 != .fruit && $0 != .star }, id: \.self) { g in
+                cell(g.rawValue, CreatureBodies.still(g.rawValue, [.leaper, .soarer, .flutterer].contains(g.kind) ? .fly : .sit))
+            }
         }
         .padding(.horizontal, 16)
     }
 
-    private func cell(_ name: String, _ image: UIImage?) -> some View {
+    private func cell(_ name: String, _ image: CGImage?) -> some View {
         VStack(spacing: 2) {
-            if let image { Image(uiImage: image).resizable().scaledToFit().frame(height: 70) } else { Text("missing") }
+            if let image { Image(decorative: image, scale: 2).resizable().scaledToFit().frame(height: 110) } else { Text("missing") }
             Text(name).font(LumaFont.label(10)).foregroundStyle(Luma.mist)
         }
     }

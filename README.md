@@ -43,16 +43,18 @@ stars come out.
 
 ## Nami
 
-<img src="docs/luma/friends.webp" alt="Nami the green fox with a wave for a tail, and friends: a butterfly, a rabbit, a red panda, a turtle, an otter, a sea horse, a phoenix and a winged horse" width="100%">
+<img src="docs/luma/friends.webp" alt="Nami the green fox with a wave for a tail, and fifteen friends: a red panda, a rabbit, an otter, a turtle, a ladybird, two owls, two butterflies, a songbird, a hummingbird, a sea horse, a dragon, a winged horse and a phoenix" width="100%">
 
 Nami is a small fox with a wave for a tail, and lives inside the pictures: roaming the hills, swimming, going to look at
 whatever catches its eye, and playing with the friends who pass through. Tap the picture and it comes to see. Nami never speaks
 and never nags. If you would rather have the hills to yourself, there is a switch in Settings.
 
-**Coming next:** a Nami with a body of its own, that walks on its own four feet, turns, sits, and grows smaller as it goes away.
+Every one of them is a body in the round with a skeleton of its own, made after drawings by the athlete Luma was made for. They walk on
+their own feet, turn to go another way, sit, sleep, swim and shake themselves dry. Ears flop, tails sway and wings beat, and they grow
+smaller as they go up the hills.
 
 <p align="center">
-  <img src="docs/luma/nami-3d.webp" alt="Moving picture: Nami as a three-dimensional fox trots up a winding path from the far hills, growing as it comes, and sits down" width="86%">
+  <img src="docs/luma/nami-3d.webp" alt="Moving picture: Nami chases a red panda round a tree, waves, swims, shakes itself dry and hugs a heart, while a rabbit, a turtle and a butterfly go about their day" width="86%">
 </p>
 
 ## The Lab
