@@ -49,7 +49,7 @@ Nami is a small fox with a wave for a tail, and lives inside the pictures: roami
 whatever catches its eye, and playing with the friends who pass through. Tap the picture and it comes to see. Nami never speaks
 and never nags. If you would rather have the hills to yourself, there is a switch in Settings.
 
-Every one of them is a body in the round with a skeleton of its own, made after drawings by the athlete Luma was made for. They walk on
+Every one of them is a body in the round with a skeleton of its own, made after the athlete's own pictures of them. They walk on
 their own feet, turn to go another way, sit, sleep, swim and shake themselves dry. Ears flop, tails sway and wings beat, and they grow
 smaller as they go up the hills.
 
