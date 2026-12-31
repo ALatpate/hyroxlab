@@ -65,6 +65,9 @@ final class LumaBridge: ObservableObject, LumaDeviceControl {
     private var traceHeadline: String?
 
     init(model: AppModel, health: HealthKitBridge, liveActivity: LiveActivityController) {
+        // Before the first figure is worked out: the calculations are asked of the Blood engine where it is part
+        // of the build and passes its check, and of Swift otherwise.
+        LumaEngine.start()
         self.model = model
         self.health = health
         self.liveActivity = liveActivity

@@ -1,3 +1,4 @@
+import CLumaEngine
 import Foundation
 
 // MARK: - Run samples
@@ -110,6 +111,10 @@ public struct HXZones: Codable, Equatable, Sendable {
     /// Seconds in zones 1…5 from heart-rate readings `spacing` seconds apart. Time under the first
     /// zone is not counted, so the five can sum to less than the session.
     public func seconds(from points: [LHRPoint], spacing: Double) -> [Double] {
+        if LumaEngine.on {
+            let v = points.map { $0.bpm }
+            if let a = LumaEngine.fill(5, { luma_zone_seconds(v, v.count, bounds, bounds.count, spacing, $0, $1) }) { return a }
+        }
         var out = [Double](repeating: 0, count: 5)
         let floor: Double = bounds.first ?? 0
         for p in points where p.bpm >= floor { out[zone(for: p.bpm) - 1] += spacing }
@@ -120,8 +125,18 @@ public struct HXZones: Codable, Equatable, Sendable {
 // MARK: - Run analytics
 
 public enum RunAnalytics {
+    /// A run as the engine takes it: seconds, metres and heart rate with its gaps. Nil when the engine is not asked.
+    private static func columns(_ s: [RunSample]) -> (t: [Double], d: [Double], hr: [Double])? {
+        LumaEngine.gaps(s.map { $0.hr }).map { (s.map { $0.tS }, s.map { $0.distanceM }, $0) }
+    }
+
     /// Auto-laps at `lapM` from cumulative samples; the final partial lap is flagged.
     public static func laps(_ samples: [RunSample], lapM: Double = 1000) -> [RunLap] {
+        if let c = columns(samples), let a = LumaEngine.list(samples.count + 1, each: 5, { luma_laps(c.t, c.t.count, c.d, c.d.count, c.hr, c.hr.count, lapM, $0, $1) }) {
+            return stride(from: 0, to: a.count, by: 5).map { i in
+                RunLap(index: i / 5 + 1, distanceM: a[i], seconds: a[i + 1], paceSPerKm: a[i + 2], avgHR: a[i + 3].isNaN ? nil : a[i + 3], isPartial: a[i + 4] == 1)
+            }
+        }
         guard samples.count >= 2, lapM > 0 else { return [] }
         var laps: [RunLap] = []
         var lapStartT = samples[0].tS, lapStartD = samples[0].distanceM
@@ -153,6 +168,10 @@ public enum RunAnalytics {
 
     /// Fastest contiguous window covering `distanceM`, via two pointers over cumulative samples.
     public static func fastest(_ samples: [RunSample], distanceM: Double) -> Double? {
+        if LumaEngine.on {
+            let t = samples.map { $0.tS }, d = samples.map { $0.distanceM }
+            if let a = LumaEngine.ask(1, { luma_fastest(t, t.count, d, d.count, distanceM, $0, $1) }) { return a?[0] }
+        }
         guard samples.count >= 2, let last = samples.last, last.distanceM >= distanceM else { return nil }
         var best = Double.infinity
         var j = 0
@@ -177,6 +196,9 @@ public enum RunAnalytics {
 
     /// Time in each HR zone from 1 Hz-ish samples.
     public static func zoneShares(_ samples: [RunSample], zones: HXZones) -> [HRZoneShare] {
+        if let c = columns(samples), let a = LumaEngine.fill(10, { luma_zone_shares(c.t, c.t.count, c.hr, c.hr.count, zones.bounds, zones.bounds.count, $0, $1) }) {
+            return (0..<5).map { HRZoneShare(zone: $0 + 1, seconds: a[$0], fraction: a[5 + $0]) }
+        }
         var secs = [Double](repeating: 0, count: 5)
         var prev: RunSample? = nil
         for s in samples {
@@ -190,6 +212,8 @@ public enum RunAnalytics {
     /// Aerobic decoupling: (pace/HR efficiency first half) vs second half, as a percent. >5 % suggests
     /// the run was beyond current aerobic fitness or conditions were hard. nil when HR is missing.
     public static func decouplingPercent(_ samples: [RunSample]) -> Double? {
+        if let c = columns(samples), zip(c.d, c.d.dropFirst()).allSatisfy({ $0 <= $1 }),
+           let a = LumaEngine.ask(1, { luma_decoupling(c.t, c.t.count, c.d, c.d.count, c.hr, c.hr.count, $0, $1) }) { return a?[0] }
         guard let last = samples.last, last.distanceM > 1000 else { return nil }
         let half = last.distanceM / 2
         let a = samples.filter { $0.distanceM <= half }, b = samples.filter { $0.distanceM > half }
@@ -208,6 +232,10 @@ public enum RunAnalytics {
 
     /// Elevation gain from altitude samples with a 3 m hysteresis to ignore GPS jitter.
     public static func elevationGainM(_ samples: [RunSample]) -> Double {
+        if LumaEngine.on {
+            let h = samples.compactMap { $0.altitudeM }
+            if let a = LumaEngine.one({ luma_climb(h, h.count) }) { return a }
+        }
         var gain = 0.0
         var ref: Double? = nil
         for s in samples {
@@ -224,7 +252,8 @@ public enum RunAnalytics {
 public enum RunPredictor {
     /// Riegel: t2 = t1 × (d2/d1)^k. k defaults to 1.06; `fitExponent` personalises it from ≥2 PBs.
     public static func predict(fromDistanceM d1: Double, timeS t1: Double, toDistanceM d2: Double, exponent k: Double = 1.06) -> Double {
-        t1 * pow(d2 / d1, k)
+        if let a = LumaEngine.one({ luma_riegel(d1, t1, d2, k) }) { return a }
+        return t1 * pow(d2 / d1, k)
     }
 
     /// Fits k from personal bests (log-log least squares); clamped to a plausible 1.02…1.15.

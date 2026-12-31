@@ -1,3 +1,4 @@
+import CLumaEngine
 import Foundation
 
 // MARK: - Session load
@@ -5,6 +6,7 @@ import Foundation
 public enum SessionLoad {
     /// Banister training impulse from average heart rate: minutes × ΔHR ratio × sex-specific weighting.
     public static func trimp(minutes: Double, avgHR: Double, restHR: Double, maxHR: Double, sex: Sex) -> Double? {
+        if let a = LumaEngine.ask(1, { luma_trimp(minutes, avgHR, restHR, maxHR, sex == .female ? 1 : 0, $0, $1) }) { return a?[0] }
         guard minutes > 0, maxHR > restHR + 20, avgHR > restHR else { return nil }
         let x = LStat.clamp((avgHR - restHR) / (maxHR - restHR), 0, 1)
         let (a, b): (Double, Double) = sex == .female ? (0.86, 1.67) : (0.64, 1.92)
@@ -14,7 +16,8 @@ public enum SessionLoad {
     /// Load from a 0–21 strain score when there is no heart-rate average: strain is log-compressed,
     /// so it is expanded back to a roughly additive scale that lines up with TRIMP.
     public static func fromStrain21(_ s: Double) -> Double {
-        -log(1 - LStat.clamp(s, 0, 20.5) / 21.5) * 100
+        if let a = LumaEngine.one({ luma_load_from_strain(s) }) { return a }
+        return -log(1 - LStat.clamp(s, 0, 20.5) / 21.5) * 100
     }
 
     /// Duration-only fallback, in TRIMP-like points per minute by sport family.
@@ -120,30 +123,14 @@ public enum LoadModel {
         var fitness = 0.0, fatigue = 0.0
         var days: [LoadDay] = []
         days.reserveCapacity(keys.count)
-        for k in keys {
-            let form = fitness - fatigue
-            let l = loads[k] ?? 0
-            fitness += (l - fitness) / fitnessDays
-            fatigue += (l - fatigue) / fatigueDays
-            days.append(LoadDay(day: k, load: l, fitness: fitness, fatigue: fatigue, form: form))
-        }
-        let last7 = days.suffix(7).map { $0.load }
-        let prev7 = days.dropLast(7).suffix(7).map { $0.load }
-        let week = last7.reduce(0, +), prevWeek = prev7.reduce(0, +)
-        var monotony: Double?
-        if last7.count == 7, let m = LStat.mean(last7), let s = LStat.sd(last7), s > 0 { monotony = m / s }
+        let run = series(keys.map { loads[$0] ?? 0 }, fitness: 0, fatigue: 0)
+        for (k, d) in zip(keys, run) { days.append(LoadDay(day: k, load: d.load, fitness: d.fitness, fatigue: d.fatigue, form: d.form)) }
+        if let d = run.last { fitness = d.fitness; fatigue = d.fatigue }
+        let (week, prevWeek, monotony, usual) = weeks(days.map { $0.load })
         let ready = span >= minimumHistory
         let acwr: Double? = fitness > 1 ? fatigue / fitness : nil
         let ramp: Double? = days.count > 7 ? fitness - days[days.count - 8].fitness : nil
 
-        // The usual week: the middle one of up to six whole weeks before this one.
-        var earlier: [Double] = []
-        var rest = Array(days.dropLast(7))
-        while rest.count >= 7, earlier.count < 6 {
-            earlier.append(rest.suffix(7).reduce(0) { $0 + $1.load })
-            rest.removeLast(7)
-        }
-        let usual: Double? = earlier.count >= 3 ? LStat.median(earlier).flatMap { $0 > 0 ? $0 : nil } : nil
         let share: Double? = usual.map { week / $0 }
 
         let status: LoadStatus
@@ -179,6 +166,42 @@ public enum LoadModel {
                          status: status, headline: headline, detail: detail, ready: ready, historyDays: span)
     }
 
+    /// Fitness, fatigue and form over days of load, from what was held before the first.
+    static func series(_ loads: [Double], fitness from: Double, fatigue tired: Double) -> [(load: Double, fitness: Double, fatigue: Double, form: Double)] {
+        let n = loads.count
+        if LumaEngine.on, n > 0 {
+            var a = [Double](repeating: 0, count: n), b = a, c = a
+            luma_load_days(loads, n, from, tired, fitnessDays, fatigueDays, &a, n, &b, n, &c, n)
+            if !LumaEngine.stopped() { return (0..<n).map { (loads[$0], a[$0], b[$0], c[$0]) } }
+        }
+        var fitness = from, fatigue = tired
+        return loads.map { l in
+            let form = fitness - fatigue
+            fitness += (l - fitness) / fitnessDays
+            fatigue += (l - fatigue) / fatigueDays
+            return (l, fitness, fatigue, form)
+        }
+    }
+
+    /// The last seven days' load, the seven before, how alike the last seven are, and the usual week: the middle
+    /// one of up to six whole weeks before this one.
+    static func weeks(_ loads: [Double]) -> (week: Double, before: Double, monotony: Double?, usual: Double?) {
+        if let a = LumaEngine.fill(4, { luma_load_week(loads, loads.count, $0, $1) }) {
+            return (a[0], a[1], a[2] > 0 ? a[2] : nil, a[3] > 0 ? a[3] : nil)
+        }
+        let last7 = Array(loads.suffix(7))
+        var monotony: Double?
+        if last7.count == 7, let m = LStat.mean(last7), let s = LStat.sd(last7), s > 0, m > 0 { monotony = m / s }
+        var earlier: [Double] = []
+        var rest = Array(loads.dropLast(7))
+        while rest.count >= 7, earlier.count < 6 {
+            earlier.append(rest.suffix(7).reduce(0, +))
+            rest.removeLast(7)
+        }
+        let usual: Double? = earlier.count >= 3 ? LStat.median(earlier).flatMap { $0 > 0 ? $0 : nil } : nil
+        return (last7.reduce(0, +), loads.dropLast(7).suffix(7).reduce(0, +), monotony, usual)
+    }
+
     /// Minutes per sport family over a day range, for the weekly mix.
     public static func minutesByKind(workouts: [LWorkout], from: String, to: String) -> [(kind: LSportKind, minutes: Double)] {
         var acc: [LSportKind: Double] = [:]
@@ -198,6 +221,7 @@ public enum LoadModel {
 
     /// Share of training time that was easy (zones 1–2), moderate (zone 3) and hard (zones 4–5).
     public static func polarization(_ zoneSeconds: [Double]) -> (easy: Double, moderate: Double, hard: Double)? {
+        if let a = LumaEngine.ask(3, { luma_polarization(zoneSeconds, zoneSeconds.count, $0, $1) }) { return a.map { ($0[0], $0[1], $0[2]) } }
         let total = zoneSeconds.reduce(0, +)
         guard zoneSeconds.count == 5, total > 600 else { return nil }
         return ((zoneSeconds[0] + zoneSeconds[1]) / total, zoneSeconds[2] / total, (zoneSeconds[3] + zoneSeconds[4]) / total)

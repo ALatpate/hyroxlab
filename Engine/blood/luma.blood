@@ -1,0 +1,115 @@
+namespace luma
+
+/// The phone's own maths library, so that the last digit is the same one Swift gets.
+shareable extern service Maths {
+    fn log(x: f64) -> f64 = "log"
+    fn cos(x: f64) -> f64 = "cos"
+    fn sin(x: f64) -> f64 = "sin"
+    fn exp(x: f64) -> f64 = "exp"
+    fn tanh(x: f64) -> f64 = "tanh"
+    fn lgamma(x: f64) -> f64 = "lgamma"
+    fn erfc(x: f64) -> f64 = "erfc"
+    fn pow(x: f64, y: f64) -> f64 = "pow"
+    fn asin(x: f64) -> f64 = "asin"
+    fn atan2(y: f64, x: f64) -> f64 = "atan2"
+}
+
+/// Which set of calculations this is. LumaCore uses the engine only when the number is the one it expects.
+@export("luma_engine_version")
+pub fn engine_version() -> i32 { 3 }
+
+/// SplitMix64, as `SeededRNG` in LumaCore.
+@overflow(wrap)
+fn next(mut state: u64) -> u64 {
+    state = state + 0x9E3779B97F4A7C15
+    let z = state
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EB
+    z ^ (z >> 31)
+}
+
+fn unit(mut state: u64) -> f64 {
+    (next(mut state) >> 11).to_f64() / 9007199254740992.0
+}
+
+/// Standard normal (Box-Muller).
+fn gauss(mut state: u64) -> f64 needs { Maths } {
+    let u = unit(mut state)
+    if u < 0.000000000001 { u = 0.000000000001 }
+    let v = unit(mut state)
+    std.f64.sqrt(-2.0 * Maths.log(u)) * Maths.cos(6.283185307179586 * v)
+}
+
+/// The races of the Lab's Race odds: one finish time for each place in `totals`.
+@export("luma_race_totals")
+pub fn race_totals(means: [f64], spreads: [f64], day_spread: f64, seed: u64, mut totals: [f64]) {
+    provide { Maths } { race_all(means, spreads, day_spread, seed, mut totals) }
+}
+
+fn race_all(means: [f64], spreads: [f64], day_spread: f64, seed: u64, mut totals: [f64]) needs { Maths } {
+        let state = seed
+        for i in 0..totals.len() {
+            let day = 1.0 + day_spread * gauss(mut state)
+            let sum: f64 = 0.0
+            for p in 0..means.len() {
+                let share = day + spreads[p] * gauss(mut state)
+                if share < 0.6 { share = 0.6 }
+                sum = sum + means[p] * share
+            }
+            totals[i] = sum
+        }
+}
+
+/// The races of the Lab's Race odds, counted. Into `out`: the middle time, where the bars begin, the round
+/// time nearest the middle, and the chance of beating it, one step sooner and one later. Into `bars`: races
+/// in each half minute. Answers how many bars, or 0 when there is not room for them.
+@export("luma_race_odds")
+pub fn race_odds(means: [f64], spreads: [f64], day_spread: f64, seed: u64, races: u64, mut out: [f64], mut bars: [f64]) -> u64 {
+    if races == 0 { return 0 }
+    let ran = Vec.filled<f64>(races, 0.0)
+    provide { Maths } { race_all(means, spreads, day_spread, seed, mut ran) }
+    let t = sorted(ran)
+    let middle = t[races / 2] + 0.0
+    let from = down(t[0] / 30.0) * 30.0
+    let count = count_of((t[races - 1] - from) / 30.0) + 1
+    if count > bars.len() { return 0 }
+    for i in 0..count { bars[i] = 0.0 }
+    let near = round(middle / 300.0) * 300.0
+    let before: u64 = 0
+    let at_: u64 = 0
+    let after: u64 = 0
+    for i in 0..races {
+        let b = smaller(count - 1, count_of((t[i] - from) / 30.0))
+        bars[b] = bars[b] + 1.0
+        if t[i] < near - 300.0 { before = before + 1 }
+        if t[i] < near { at_ = at_ + 1 }
+        if t[i] < near + 300.0 { after = after + 1 }
+    }
+    out[0] = middle
+    out[1] = from
+    out[2] = near
+    out[3] = before.to_f64() / races.to_f64()
+    out[4] = at_.to_f64() / races.to_f64()
+    out[5] = after.to_f64() / races.to_f64()
+    count
+}
+
+/// The wind in the painted scenes, as `PaintedWind.at` in LumaCore.
+@export("luma_wind")
+pub fn wind(t: f64, x: f64) -> f64 {
+    provide { Maths } {
+        let way = Maths.tanh(3.0 * Maths.sin(t * 0.043 + 0.9))
+        let s = t - way * x / 170.0 + 40.0
+        let breeze = 0.20 + 0.08 * Maths.sin(s * 0.53) + 0.05 * Maths.sin(s * 1.31 + 2.0)
+        let turn = s / 11.0
+        let n = std.f64.floor(turn)
+        let p = turn - n
+        let rise = if p < 0.14 { p / 0.14 } else { 1.0 }
+        let past = if p > 0.14 { p - 0.14 } else { 0.0 }
+        let gust = rise * rise * (3.0 - 2.0 * rise) * Maths.exp(-past * 5.0)
+        let size = 0.35 + 0.65 * std.f64.abs(Maths.sin(n * 12.9898 + 4.1))
+        let flutter = 0.10 * gust * Maths.sin(s * 5.3)
+        let w = way * (breeze + 0.72 * gust * size + flutter)
+        if w > 1.0 { 1.0 } else if w < -1.0 { -1.0 } else { w }
+    }
+}

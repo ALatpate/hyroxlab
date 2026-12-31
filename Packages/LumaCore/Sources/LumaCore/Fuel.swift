@@ -1,3 +1,4 @@
+import CLumaEngine
 import Foundation
 
 // MARK: - Log entries
@@ -171,7 +172,8 @@ public struct FuelTargets: Equatable, Sendable {
 public enum FuelPlanner {
     /// Mifflin–St Jeor resting energy, kcal per day.
     public static func restingEnergy(massKg: Double, heightCm: Double, age: Int, sex: Sex) -> Double {
-        10 * massKg + 6.25 * heightCm - 5 * Double(age) + (sex == .male ? 5 : -161)
+        if let a = LumaEngine.one({ luma_resting_energy(massKg, heightCm, Double(age), sex == .male ? 1 : 0) }) { return a }
+        return 10 * massKg + 6.25 * heightCm - 5 * Double(age) + (sex == .male ? 5 : -161)
     }
 
     /// Classifies the day for fuelling from what is planned or already done.

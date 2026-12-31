@@ -1,3 +1,4 @@
+import CLumaEngine
 import Foundation
 
 /// A stretch of time with heart-rate readings in it and no hole longer than the bridging tolerance.
@@ -92,6 +93,7 @@ public enum RecordCheck {
     /// stands for, so a stretch ends `spacing` after its last reading.
     public static func stretches(readingsAt times: [Double], spacing: Double,
                                  bridge: Double = bridgeSeconds) -> [RecordStretch] {
+                                     if let a = LumaEngine.list(times.count, each: 2, { luma_record_stretches(times, times.count, spacing, bridge, $0, $1) }) { return pairs(a) }
         let sorted = times.sorted()
         var out: [RecordStretch] = []
         for t in sorted {
@@ -104,10 +106,18 @@ public enum RecordCheck {
         return out
     }
 
+    private static func pairs(_ a: [Double]) -> [RecordStretch] {
+        stride(from: 0, to: a.count, by: 2).map { RecordStretch(start: a[$0], end: a[$0 + 1]) }
+    }
+
     /// Seconds of record in each of the `hours` clock hours ending with the hour that contains `end`,
     /// oldest first. `hourStart` is the unix time each hour begins.
     public static func hourly(_ stretches: [RecordStretch], endingAt end: Double, hours: Int) -> [(hourStart: Double, seconds: Double)] {
         let lastHour: Double = (end / 3600).rounded(.down) * 3600
+        let starts = stretches.map { $0.start }, ends = stretches.map { $0.end }
+        if let a = LumaEngine.fill(hours, { luma_record_hours(starts, starts.count, ends, ends.count, end, $0, $1) }) {
+            return a.enumerated().map { (hourStart: lastHour - Double(hours - 1 - $0) * 3600, seconds: $1) }
+        }
         var out: [(hourStart: Double, seconds: Double)] = []
         for i in stride(from: hours - 1, through: 0, by: -1) {
             let from: Double = lastHour - Double(i) * 3600
@@ -145,6 +155,8 @@ public enum RecordCheck {
 
     /// Holes in the record between `from` and `to` that are at least `minimum` seconds long, oldest first.
     public static func gaps(_ stretches: [RecordStretch], from: Double, to: Double, minimum: Double) -> [RecordStretch] {
+        let starts = stretches.map { $0.start }, ends = stretches.map { $0.end }
+        if let a = LumaEngine.list(stretches.count + 1, each: 2, { luma_record_gaps(starts, starts.count, ends, ends.count, from, to, minimum, $0, $1) }) { return pairs(a) }
         var out: [RecordStretch] = []
         var cursor: Double = from
         for s in stretches.sorted(by: { $0.start < $1.start }) where s.end > from && s.start < to {

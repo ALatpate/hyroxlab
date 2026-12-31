@@ -1,3 +1,4 @@
+import CLumaEngine
 import Foundation
 
 // MARK: - A trace from the clasp
@@ -262,6 +263,12 @@ public enum ECGReader {
     /// taken between each packet and the one half its run later, and the middle one of all is kept,
     /// so that packets which arrived in a bunch do not bend it.
     static func perSecond(_ runs: [[(count: Int, at: Double)]]) -> Double? {
+        if LumaEngine.on {
+            let all = runs.flatMap { $0 }, count = all.map { Double($0.count) }, at = all.map { $0.at }
+            var starts = [0.0]
+            for r in runs { starts.append(starts[starts.count - 1] + Double(r.count)) }
+            if let a = LumaEngine.ask(1, { luma_per_second(count, count.count, at, at.count, starts, starts.count, $0, $1) }) { return a?[0] }
+        }
         var slopes: [Double] = []
         for run in runs where run.count >= 8 {
             let half = run.count / 2
@@ -277,6 +284,12 @@ public enum ECGReader {
     /// The stretches of a run that are trace. The zeros a run opens with while the strap settles, and
     /// any later stretch of zeros, are not.
     static func stretches(of run: [Int], zeroRun: Int) -> [Range<Int>] {
+        if LumaEngine.on, zeroRun >= 0 {
+            let v = run.map { Double($0) }
+            if let a = LumaEngine.list(run.count, each: 2, { luma_trace_stretches(v, v.count, UInt64(zeroRun), $0, $1) }) {
+                return stride(from: 0, to: a.count, by: 2).map { LNum.int(a[$0])..<LNum.int(a[$0 + 1]) }
+            }
+        }
         var out: [Range<Int>] = []
         var start: Int?
         let n = run.count
@@ -320,6 +333,8 @@ public enum ECGReader {
     /// which is where a beat stands out whichever way up the trace is. A beat is a place where that
     /// stands highest for a quarter of a second around; its exact moment is the tip of the trace there.
     static func beats(in x: [Double], perSecond fs: Double) -> (at: [Double], stand: Double) {
+        var stands = [0.0]
+        if let a = LumaEngine.list(x.count, { luma_beats(x, x.count, fs, $0, $1, &stands, 1) }) { return (a, stands[0]) }
         let n = x.count
         guard n >= LNum.int(2 * fs), n > 2 else { return ([], 0) }
         let base = movingMean(x, span: max(3, LNum.int((0.2 * fs).rounded())))

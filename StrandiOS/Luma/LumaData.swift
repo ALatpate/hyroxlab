@@ -170,6 +170,7 @@ final class LumaRepoSource: LumaDataSource {
         let stored = "Stored on this phone, last 24 hours"
         // One reading a second is 86,400 a day, so these limits are only reached by a duplicate record.
         let hr: [HRSample] = await repo.hrSamples(from: from, to: now, limit: 120_000)
+        out.append(LFact("Calculations", "Worked out by", LumaEngine.on ? "Blood" : LumaEngine.linked ? "Swift (Blood did not pass its check)" : "Swift"))
         out.append(LFact(stored, "Heart-rate readings", count(hr.count, cap: 120_000)))
         let newest: Int? = hr.map { $0.ts }.max()
         out.append(LFact(stored, "Newest heart-rate reading", newest.map { RecordReport.stamp(Double($0), calendar: calendar) } ?? "none"))

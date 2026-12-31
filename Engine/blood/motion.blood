@@ -1,0 +1,325 @@
+namespace luma
+
+// Repeats counted from the wrist, as `MotionCounter` in LumaCore.
+
+struct Piece {
+    x: Vec<f64>
+    y: Vec<f64>
+    z: Vec<f64>
+    whole: Vec<f64>
+}
+
+struct Beat {
+    moving: bool = false
+    /// Seconds for one repeat, or 0 where no beat is kept.
+    period: f64 = 0.0
+    strength: f64 = 0.0
+    every: u64 = 0
+    signal: Vec<f64>
+}
+
+fn without_slow(v: [f64], span: u64) -> Vec<f64> {
+    if v.len() <= 1 { return v.to_vec() }
+    let out = moving_mean(v, span)
+    for i in 0..v.len() { out[i] = v[i] - out[i] }
+    out
+}
+
+fn smoothed(v: [f64]) -> Vec<f64> {
+    let n = v.len()
+    let out = v.to_vec()
+    if n > 2 {
+        for i in 1..(n - 1) { out[i] = (v[i - 1] + v[i] + v[i + 1]) / 3.0 }
+    }
+    out
+}
+
+fn halved(x: [f32], y: [f32], z: [f32], from: u64, n: u64, longest: f64) -> Piece {
+    let px = Vec.with_capacity<f64>(n)
+    let py = Vec.with_capacity<f64>(n)
+    let pz = Vec.with_capacity<f64>(n)
+    let whole = Vec.with_capacity<f64>(n)
+    for j in 0..n {
+        let a = from + 2 * j
+        let vx = (x[a] + x[a + 1]).to_f64() / 2.0
+        let vy = (y[a] + y[a + 1]).to_f64() / 2.0
+        let vz = (z[a] + z[a + 1]).to_f64() / 2.0
+        px.push(vx)
+        py.push(vy)
+        pz.push(vz)
+        whole.push(root(vx * vx + vy * vy + vz * vz))
+    }
+    let span = larger(3, count_of(round(1.25 * longest * 50.0)))
+    Piece { x: without_slow(px, span), y: without_slow(py, span), z: without_slow(pz, span), whole: without_slow(whole, span) }
+}
+
+fn finest(match_: [f64], lag: u64) -> f64 {
+    let l = match_[lag - 1]
+    let m = match_[lag]
+    let r = match_[lag + 1]
+    let bend = l - 2.0 * m + r
+    if bend < 0.0 { lag.to_f64() + 0.5 * (l - r) / bend } else { lag.to_f64() }
+}
+
+fn energy(p: Piece, a: u64, b: u64) -> f64 {
+    let e: f64 = 0.0
+    for i in a..b { e = e + (p.x[i] * p.x[i] + p.y[i] * p.y[i] + p.z[i] * p.z[i]) }
+    e
+}
+
+fn moved_in(p: Piece, a: u64, b: u64, block: u64) -> u64 {
+    let total: u64 = 0
+    let k = a
+    while k < b {
+        let e = smaller(k + block, b)
+        let s0 = smaller(k, less(e, block))
+        if root(energy(p, s0, e) / (e - s0).to_f64()) >= 0.05 { total = total + (e - k) }
+        k = e
+    }
+    total
+}
+
+fn keeps(s: [f64], a: u64, b: u64, lag: u64) -> bool {
+    let lo = less(a, lag)
+    let hi = smaller(s.len(), b + lag)
+    let m = less(hi, lag + lo)
+    if m < larger(2, lag / 2) { return true }
+    let both: f64 = 0.0
+    let uu: f64 = 0.0
+    let vv: f64 = 0.0
+    for i in lo..(lo + m) {
+        both = both + s[i] * s[i + lag]
+        uu = uu + s[i] * s[i]
+        vv = vv + s[i + lag] * s[i + lag]
+    }
+    if !(uu > 0.0 && vv > 0.0) { return false }
+    both / root(uu * vv) >= 0.35
+}
+
+fn main_line(p: Piece, a: u64, b: u64) -> (f64, f64, f64) {
+    let xx: f64 = 0.0
+    let xy: f64 = 0.0
+    let xz: f64 = 0.0
+    let yy: f64 = 0.0
+    let yz: f64 = 0.0
+    let zz: f64 = 0.0
+    for i in a..b {
+        let x = p.x[i] + 0.0
+        let y = p.y[i] + 0.0
+        let z = p.z[i] + 0.0
+        xx = xx + x * x
+        xy = xy + x * y
+        xz = xz + x * z
+        yy = yy + y * y
+        yz = yz + y * z
+        zz = zz + z * z
+    }
+    let v0: f64 = 0.0
+    let v1: f64 = 0.0
+    let v2: f64 = 1.0
+    if xx >= yy && xx >= zz {
+        v0 = 1.0
+        v2 = 0.0
+    } else if yy >= zz {
+        v1 = 1.0
+        v2 = 0.0
+    }
+    for _ in 0..24u64 {
+        let nx = xx * v0 + xy * v1 + xz * v2
+        let ny = xy * v0 + yy * v1 + yz * v2
+        let nz = xz * v0 + yz * v1 + zz * v2
+        let long = root(nx * nx + ny * ny + nz * nz)
+        if !(long > 0.0) { break }
+        v0 = nx / long
+        v1 = ny / long
+        v2 = nz / long
+    }
+    (v0, v1, v2)
+}
+
+fn listen(p: Piece, w0: u64, length: u64, shortest: f64, longest: f64, footfall: bool) -> Beat {
+    let none = Beat { signal: Vec.new<f64>() }
+    let long = length.to_f64()
+    if !(root(energy(p, w0, w0 + length) / long) >= 0.05) { return none }
+    none.moving = true
+    let raw = Vec.with_capacity<f64>(length)
+    if footfall {
+        for i in 0..length { raw.push(p.whole[w0 + i] + 0.0) }
+    } else {
+        let line = main_line(p, w0, w0 + length)
+        for i in 0..length { raw.push(p.x[w0 + i] * line.0 + p.y[w0 + i] * line.1 + p.z[w0 + i] * line.2) }
+    }
+    let s = smoothed(raw)
+    let squares = Vec.filled<f64>(length + 1, 0.0)
+    for i in 0..length { squares[i + 1] = squares[i] + s[i] * s[i] }
+    if !(root(squares[length] / long) >= 0.025) { return none }
+
+    let first = larger(2, less(count_of(down(shortest * 50.0)), 1))
+    let reach = if footfall { 2.0 * longest } else { longest }
+    let last = smaller(length / 2, count_of(up(reach * 50.0)) + 1)
+    if last <= first + 2 { return none }
+    let same = Vec.filled<f64>(last + 1, 0.0)
+    for lag in first..(last + 1) {
+        let both: f64 = 0.0
+        for i in 0..(length - lag) { both = both + s[i] * s[i + lag] }
+        let a = squares[length - lag] + 0.0
+        let b = squares[length] - squares[lag]
+        if a > 0.0 && b > 0.0 { same[lag] = both / root(a * b) }
+    }
+    let peaks = Vec.new<u64>()
+    let top: f64 = 0.0
+    for lag in (first + 1)..last {
+        if same[lag] > same[lag - 1] && same[lag] >= same[lag + 1] {
+            peaks.push(lag)
+            if same[lag] > top { top = same[lag] + 0.0 }
+        }
+    }
+    none.strength = top
+    if !(top >= 0.5) { return none }
+    let every: u64 = 0
+    for i in 0..peaks.len() {
+        if same[b_at(peaks, i)] >= 0.9 * top {
+            every = b_at(peaks, i)
+            break
+        }
+    }
+    if every == 0 { return none }
+    none.strength = same[every] + 0.0
+    let period = finest(same, every) / 50.0
+    if footfall {
+        let near = larger(2, every / 8)
+        let pace: u64 = 0
+        for i in 0..peaks.len() {
+            let lag = b_at(peaks, i)
+            let off = if 2 * lag > every { 2 * lag - every } else { every - 2 * lag }
+            if off <= near && same[lag] >= 0.5 * same[every] {
+                if pace > 0 && same[pace] >= same[lag] { continue }
+                pace = lag
+            }
+        }
+        if pace > 0 { period = finest(same, pace) / 50.0 } else if period > longest * 1.02 { period = period / 2.0 }
+    }
+    if !(period >= shortest * 0.98 && period <= longest * 1.02) { return none }
+    Beat { moving: true, period: period, strength: same[every] + 0.0, every: every, signal: move s }
+}
+
+/// One stretch of motion between two readings. Into `out`: repeats, readings covered, moving and keeping a
+/// beat. Into `rates`: the pace of each step that kept one. Answers how many paces.
+@export("luma_tally")
+pub fn tally(x: [f32], y: [f32], z: [f32], from: u64, to: u64, slow: f64, fast: f64, footfall: i32, mut out: [f64], mut rates: [f64]) -> u64 {
+    for i in 0..4u64 { out[i] = 0.0 }
+    let shortest = 60.0 / fast
+    let longest = 60.0 / slow
+    let n = (to - from) / 2
+    let p = halved(x, y, z, from, n, longest)
+    let window = count_of(least(most(4.0 * longest, 8.0), 32.0) * 50.0)
+    if n < window {
+        if !(n.to_f64() >= most(8.0, 2.2 * longest) * 50.0) { return 0 }
+        window = n
+    }
+    let hop = larger(1, window / 4)
+    let found: u64 = 0
+    let k: u64 = 0
+    while k < n {
+        let end = smaller(k + hop, n)
+        let w0 = smaller(less(k + hop / 2, window / 2), n - window)
+        let b = listen(p, w0, window, shortest, longest, footfall == 1)
+        out[1] = out[1] + (end - k).to_f64()
+        if b.period > 0.0 {
+            let live = moved_in(p, k, end, larger(50, b.every)).to_f64()
+            out[2] = out[2] + live
+            if live > 0.0 && keeps(b.signal, k - w0, end - w0, b.every) {
+                out[3] = out[3] + live
+                out[0] = out[0] + live / (b.period * 50.0)
+                rates[found] = 60.0 / b.period
+                found = found + 1
+            }
+        } else if b.moving { out[2] = out[2] + moved_in(p, k, end, 50).to_f64() }
+        k = end
+    }
+    found
+}
+
+/// A stretch of motion split into running (0), other work (1) and rest (2). Into `out`: the kind, the start and
+/// the end of each part, in seconds from `begin`'s clock. Answers how many parts.
+@export("luma_motion_parts")
+pub fn motion_parts(x: [f32], y: [f32], z: [f32], from: u64, to: u64, begin: f64, mut out: [f64]) -> u64 {
+    let n = (to - from) / 2
+    let hop: u64 = 200
+    let window: u64 = 400
+    if n < window { return 0 }
+    let p = halved(x, y, z, from, n, 6.0)
+    let kinds = Vec.new<u64>()
+    let k: u64 = 0
+    while k + hop <= n {
+        let w0 = smaller(less(k + hop / 2, window / 2), n - window)
+        let landing: f64 = 0.0
+        for i in w0..(w0 + window) { landing = landing + p.whole[i] * p.whole[i] }
+        let moving = root(energy(p, w0, w0 + window) / window.to_f64()) >= 0.05
+        let kind: u64 = if moving { 1 } else { 2 }
+        if moving && root(landing / window.to_f64()) >= 0.2 {
+            let b = listen(p, w0, window, 60.0 / 215.0, 60.0 / 140.0, true)
+            if b.period > 0.0 && b.strength >= 0.55 { kind = 0 }
+        }
+        kinds.push(kind)
+        k = k + hop
+    }
+    // One odd step inside a run is not a station: each step takes the kind most of its neighbours have.
+    let kind_ = Vec.new<f64>()
+    let start = Vec.new<f64>()
+    let end = Vec.new<f64>()
+    let steps = kinds.len()
+    for i in 0..steps {
+        let votes = Vec.filled<u64>(3, 0)
+        for j in less(i, 3)..smaller(steps, i + 4) {
+            let v = b_at(kinds, j)
+            let had = b_at(votes, v)
+            votes[v] = had + 1
+        }
+        let own = b_at(kinds, i)
+        let top = larger(b_at(votes, 0), larger(b_at(votes, 1), b_at(votes, 2)))
+        if b_at(votes, own) < top { own = if b_at(votes, 0) == top { 0 } else if b_at(votes, 1) == top { 1 } else { 2 } }
+        let a = begin + i.to_f64() * 4.0
+        let b = if i == steps - 1 { begin + n.to_f64() / 50.0 } else { a + 4.0 }
+        let last = kind_.len()
+        if last > 0 && kind_[last - 1] == own.to_f64() { end[last - 1] = b } else {
+            kind_.push(own.to_f64())
+            start.push(a)
+            end.push(b)
+        }
+    }
+    // The shortest part is folded into its longer neighbour until none is too short to mean anything.
+    let count = kind_.len()
+    while count > 1 {
+        let i: u64 = 0
+        for j in 0..count {
+            if end[j] - start[j] < end[i] - start[i] { i = j }
+        }
+        if !(end[i] - start[i] < 30.0) { break }
+        let before = if i > 0 { end[i - 1] - start[i - 1] } else { -1.0 }
+        let after = if i + 1 < count { end[i + 1] - start[i + 1] } else { -1.0 }
+        let edge = if before >= after { end[i] + 0.0 } else { start[i] + 0.0 }
+        if before >= after { end[i - 1] = edge } else { start[i + 1] = edge }
+        // Taken out, and two parts of a kind that now touch are one part.
+        let put: u64 = 0
+        for j in 0..count {
+            if j == i { continue }
+            let kj = kind_[j] + 0.0
+            let sj = start[j] + 0.0
+            let ej = end[j] + 0.0
+            if put > 0 && kind_[put - 1] == kj { end[put - 1] = ej } else {
+                kind_[put] = kj
+                start[put] = sj
+                end[put] = ej
+                put = put + 1
+            }
+        }
+        count = put
+    }
+    for i in 0..count {
+        out[3 * i] = kind_[i] + 0.0
+        out[3 * i + 1] = start[i] + 0.0
+        out[3 * i + 2] = end[i] + 0.0
+    }
+    count
+}

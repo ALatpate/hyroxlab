@@ -1,3 +1,4 @@
+import CLumaEngine
 import Foundation
 
 // MARK: - The Lab
@@ -60,6 +61,13 @@ public enum NightCloudModel {
             if let r = row(d) { keys.append(d.day); rows.append(r) }
         }
         guard rows.count >= minimum else { return nil }
+        let flat = rows.flatMap { $0 }, n = rows.count
+        if let a = LumaEngine.ask(4 * n + 14, { luma_cloud(flat, flat.count, point, point.count, $0, $1) }) {
+            return a.map { v in
+                cloud(keys: keys, today: today, zs: (0..<n).map { Array(v[(3 * $0)..<(3 * $0 + 3)]) }, distances: Array(v[(3 * n)..<(4 * n)]),
+                      z: Array(v[(4 * n)..<(4 * n + 3)]), distance: v[4 * n + 3], nearer: v[4 * n + 4], shell: Array(v[(4 * n + 5)...]))
+            }
+        }
         // Middle and spread are the robust ones, so that one feverish week does not widen "usual".
         var mid: [Double] = [], spread: [Double] = []
         for k in 0..<3 {
@@ -84,14 +92,18 @@ public enum NightCloudModel {
             for a in 0..<3 { for b in 0..<3 { sum += z[a] * inverse[a][b] * z[b] } }
             return max(0, sum).squareRoot()
         }
-        let nights = zip(keys, zs).map { NightCloud.Night(day: $0, z: $1, distance: distance($1)) }
-        let z = scaled(point)
-        let last = NightCloud.Night(day: today, z: z, distance: distance(z))
-        let nearer = Double(nights.filter { $0.distance < last.distance }.count) / Double(nights.count)
+        let far = zs.map { distance($0) }, z = scaled(point), mine = distance(z), k = shellSquared.squareRoot()
+        return cloud(keys: keys, today: today, zs: zs, distances: far, z: z, distance: mine,
+                     nearer: Double(far.filter { $0 < mine }.count) / Double(far.count), shell: lower.flatMap { $0.map { $0 * k } })
+    }
+
+    private static func cloud(keys: [String], today: String, zs: [[Double]], distances: [Double], z: [Double], distance: Double,
+                              nearer: Double, shell: [Double]) -> NightCloud {
+        let nights = zip(keys, zip(zs, distances)).map { NightCloud.Night(day: $0, z: $1.0, distance: $1.1) }
+        let last = NightCloud.Night(day: today, z: z, distance: distance)
         let lead = (0..<3).max { abs(z[$0]) < abs(z[$1]) } ?? 0
-        let k = shellSquared.squareRoot()
         let words = say(nearer: nearer, z: z, lead: metrics[lead], count: nights.count)
-        return NightCloud(nights: nights, last: last, shell: lower.flatMap { $0.map { $0 * k } }, fartherThan: nearer,
+        return NightCloud(nights: nights, last: last, shell: shell, fartherThan: nearer,
                           leading: metrics[lead], headline: words.0, detail: words.1)
     }
 
@@ -114,6 +126,10 @@ public enum NightCloudModel {
 
     /// The lower-triangular square root of a small symmetric matrix; nil when it has none.
     static func cholesky(_ m: [[Double]]) -> [[Double]]? {
+        let side = m.count, flat = m.flatMap { $0 }
+        if flat.count == side * side, let a = LumaEngine.ask(side * side, { luma_cholesky(flat, flat.count, UInt64(side), $0, $1) }) {
+            return a.map { v in (0..<side).map { Array(v[($0 * side)..<(($0 + 1) * side)]) } }
+        }
         let n = m.count
         var l = [[Double]](repeating: [Double](repeating: 0, count: n), count: n)
         for i in 0..<n {
@@ -194,6 +210,11 @@ public enum RecoveryLandscapeModel {
 
     static func levelNear(_ nights: [RecoveryLandscape.Night], sleepH: Double, strain21: Double, widths: (Double, Double),
                          leaving out: Int? = nil, support need: Double = support) -> Double? {
+                             if LumaEngine.on {
+                                 let a = nights.map { $0.sleepH }, b = nights.map { $0.strain21 }, c = nights.map { $0.recovery }
+                                 if let r = LumaEngine.ask(1, { luma_level_near(a, a.count, b, b.count, c, c.count, sleepH, strain21, widths.0, widths.1,
+                                                                                out.map { UInt64($0) } ?? .max, need, $0, $1) }) { return r?[0] }
+                             }
         var sum = 0.0, weight = 0.0
         for (i, n) in nights.enumerated() where i != out {
             let a = (n.sleepH - sleepH) / widths.0, b = (n.strain21 - strain21) / widths.1
@@ -222,7 +243,14 @@ public enum RecoveryLandscapeModel {
         let widths = (max(0.15, ws * reach), max(0.4, wt * reach))
         let n = RecoveryLandscape.side
         var grid: [[Double?]] = []
-        for r in 0..<n {
+        var predicted: Double?
+        let recoveries = nights.map { $0.recovery }
+        if let a = LumaEngine.ask(n * n + 1, { luma_landscape(sleeps, sleeps.count, strains, strains.count, recoveries, recoveries.count,
+                                                             s0, s1, t0, t1, widths.0, widths.1, UInt64(n), $0, $1) }), let v = a {
+            grid = (0..<n).map { LumaEngine.gapped(Array(v[($0 * n)..<(($0 + 1) * n)])) }
+            predicted = v[n * n]
+        }
+        for r in 0..<n where predicted == nil {
             let h = s0 + (s1 - s0) * Double(r) / Double(n - 1)
             grid.append((0..<n).map { c in
                 levelNear(nights, sleepH: h, strain21: t0 + (t1 - t0) * Double(c) / Double(n - 1), widths: widths)
@@ -230,7 +258,7 @@ public enum RecoveryLandscapeModel {
         }
         let mean = LStat.mean(nights.map { $0.recovery }) ?? 0
         var press = 0.0, total = 0.0
-        for (i, x) in nights.enumerated() {
+        for (i, x) in nights.enumerated() where predicted == nil {
             let others = Double(nights.count - 1)
             let averageOfOthers = (mean * Double(nights.count) - x.recovery) / others
             let guess = levelNear(nights, sleepH: x.sleepH, strain21: x.strain21, widths: widths, leaving: i, support: 0.5) ?? averageOfOthers
@@ -242,7 +270,7 @@ public enum RecoveryLandscapeModel {
             return LStat.linearFit(part.map { $0.sleepH }, part.map { $0.recovery })?.slope
         }
         let cut = LStat.median(strains) ?? 10
-        return RecoveryLandscape(grid: grid, sleep: s0...s1, strain: t0...t1, nights: nights, leftOutR2: total > 0 ? 1 - press / total : 0,
+        return RecoveryLandscape(grid: grid, sleep: s0...s1, strain: t0...t1, nights: nights, leftOutR2: predicted ?? (total > 0 ? 1 - press / total : 0),
                                  hourAfterHard: hour(nights.filter { $0.strain21 > cut }), hourAfterEasy: hour(nights.filter { $0.strain21 <= cut }),
                                  widths: widths)
     }
@@ -310,16 +338,13 @@ public enum FormOutlookModel {
     public static func project(_ load: LoadState, plan: FormOutlook.Plan, calendar: Calendar = LDate.calendar) -> FormOutlook? {
         guard load.ready, let now = load.today, now.fitness > 1 else { return nil }
         let usual = usualLoads(load.days, calendar: calendar)
-        var fitness = now.fitness, fatigue = now.fatigue
         var out: [FormOutlook.Day] = []
-        for i in 0..<ahead {
-            let key = LDate.adding(i + 1, to: now.day, calendar: calendar)
-            let form = fitness - fatigue
-            let l = (usual[LDate.weekday(key, calendar: calendar)] ?? 0) * plan.share(i)
-            fitness += (l - fitness) / LoadModel.fitnessDays
-            fatigue += (l - fatigue) / LoadModel.fatigueDays
-            out.append(.init(day: key, load: l, fitness: fitness, fatigue: fatigue, form: form))
+        let keys = (0..<ahead).map { LDate.adding($0 + 1, to: now.day, calendar: calendar) }
+        let loads = keys.enumerated().map { (usual[LDate.weekday($1, calendar: calendar)] ?? 0) * plan.share($0) }
+        for (key, d) in zip(keys, LoadModel.series(loads, fitness: now.fitness, fatigue: now.fatigue)) {
+            out.append(.init(day: key, load: d.load, fitness: d.fitness, fatigue: d.fatigue, form: d.form))
         }
+        let fitness = out.last?.fitness ?? now.fitness
         guard let peak = out.max(by: { $0.form < $1.form }) else { return nil }
         return FormOutlook(plan: plan, days: out, freshOn: out.first { $0.form > 0 }?.day, peak: peak, fitnessCost: (now.fitness - fitness) / now.fitness)
     }
@@ -375,6 +400,7 @@ public enum TurningPointModel {
 
     /// The latest step in a series, with how likely shuffled blocks of it are to give one as large.
     static func step(_ x: [Double]) -> (at: Int, p: Double)? {
+        if let a = LumaEngine.ask(2, { luma_step(x, x.count, $0, $1) }) { return a.map { (LNum.int($0[0]), $0[1]) } }
         guard let found = best(x) else { return nil }
         var rng = SeededRNG(seed: 0x5455_524E)
         var blocks: [[Double]] = []
@@ -436,18 +462,23 @@ public enum BodyClockModel {
 
     /// `points` are half-hour averages; readings inside a session are left out by the caller.
     public static func read(_ points: [LHRPoint], calendar: Calendar = LDate.calendar) -> BodyClock? {
-        var y: [Double] = [], rows: [[Double]] = [], dates: Set<String> = []
+        var y: [Double] = [], rows: [[Double]] = [], minutes: [Double] = [], dates: Set<String> = []
         var byHour = [[Double]](repeating: [], count: 24)
         for p in points where p.bpm > 25 {
             let date = Date(timeIntervalSince1970: p.t)
             let c = calendar.dateComponents([.hour, .minute], from: date)
             let minute = Double((c.hour ?? 0) * 60 + (c.minute ?? 0))
             let w = 2 * Double.pi * minute / 1440
-            y.append(p.bpm); rows.append([cos(w), sin(w)])
+            y.append(p.bpm); minutes.append(minute); rows.append([cos(w), sin(w)])
             dates.insert(LDate.key(date, calendar: calendar))
             byHour[min(23, max(0, c.hour ?? 0))].append(p.bpm)
         }
-        guard dates.count >= minimumDays, byHour.filter({ !$0.isEmpty }).count >= 18, let r = LStat.regress(y: y, rows: rows) else { return nil }
+        guard dates.count >= minimumDays, byHour.filter({ !$0.isEmpty }).count >= 18 else { return nil }
+        if let a = LumaEngine.ask(5, { luma_clock(minutes, minutes.count, y, y.count, $0, $1) }) {
+            return a.map { BodyClock(lowAt: $0[2], highAt: $0[1], swing: $0[0], middle: $0[3], fit: $0[4], days: dates.count,
+                                     hours: byHour.map { LStat.mean($0) }, shift: nil) }
+        }
+        guard let r = LStat.regress(y: y, rows: rows) else { return nil }
         let a = r.coefficients[1], b = r.coefficients[2]
         let swing = (a * a + b * b).squareRoot()
         guard r.r2 >= minimumFit, swing >= 2 else { return nil }
@@ -538,19 +569,46 @@ public enum RaceOddsModel {
             }
         }
         guard parts.count >= 16 else { return nil }
-        var rng = SeededRNG(seed: 0x4859_524F)
+        let means = parts.map { $0.mean }, spreads = parts.map { $0.spread }
+        var seen: (middle: Double, from: Double, bars: [Int], marks: [RaceOdds.Mark])?
+        var figures = [Double](repeating: 0, count: 6)
+        if let counted = LumaEngine.list(4096, { luma_race_odds(means, means.count, spreads, spreads.count, daySpread, seed, UInt64(races), &figures, 6, $0, $1) }),
+           !counted.isEmpty {
+            let near = figures[2]
+            seen = (figures[0], figures[1], counted.map { LNum.int($0) },
+                    [-300.0, 0, 300].enumerated().map { .init(seconds: near + $1, chance: figures[3 + $0]) })
+        }
+        let odds = seen ?? raced(means, spreads)
+        var levers: [RaceOdds.Lever] = []
+        func lever(_ title: String, _ station: Station?, _ ids: [Int]) {
+            let t = ids.compactMap { targets[$0] }.reduce(0, +)
+            if t > 0 { levers.append(.init(title: title, station: station, seconds: t, saved: t * 0.05)) }
+        }
+        lever("The eight runs", nil, plan.filter { $0.kind == .run }.map { $0.id })
+        lever("Roxzone", nil, plan.filter { $0.kind == .roxzone }.map { $0.id })
+        for s in Station.allCases { lever(s.title, s, plan.filter { $0.station == s && $0.kind == .station }.map { $0.id }) }
+        return RaceOdds(races: races, middle: odds.middle, from: odds.from, width: width, bars: odds.bars, marks: odds.marks,
+                        levers: levers.sorted { $0.saved > $1.saved })
+    }
+
+    static let seed: UInt64 = 0x4859_524F
+    /// Seconds in a bar.
+    static let width = 30.0
+
+    /// The races themselves, and how they fall.
+    private static func raced(_ means: [Double], _ spreads: [Double]) -> (middle: Double, from: Double, bars: [Int], marks: [RaceOdds.Mark]) {
+        var rng = SeededRNG(seed: seed)
         var totals: [Double] = []
         totals.reserveCapacity(races)
         for _ in 0..<races {
             let day = 1 + daySpread * rng.gauss()
             var sum = 0.0
-            for p in parts { sum += p.mean * max(0.6, day + p.spread * rng.gauss()) }
+            for (mean, spread) in zip(means, spreads) { sum += mean * max(0.6, day + spread * rng.gauss()) }
             totals.append(sum)
         }
         totals.sort()
         let middle = totals[races / 2]
         let from = (totals[0] / 30).rounded(.down) * 30
-        let width = 30.0
         var bars = [Int](repeating: 0, count: LNum.int((totals[races - 1] - from) / width) + 1)
         for t in totals { bars[min(bars.count - 1, LNum.int((t - from) / width))] += 1 }
 
@@ -560,15 +618,7 @@ public enum RaceOddsModel {
             let s = near + d
             return .init(seconds: s, chance: Double(totals.filter { $0 < s }.count) / Double(races))
         }
-        var levers: [RaceOdds.Lever] = []
-        func lever(_ title: String, _ station: Station?, _ ids: [Int]) {
-            let t = ids.compactMap { targets[$0] }.reduce(0, +)
-            if t > 0 { levers.append(.init(title: title, station: station, seconds: t, saved: t * 0.05)) }
-        }
-        lever("The eight runs", nil, plan.filter { $0.kind == .run }.map { $0.id })
-        lever("Roxzone", nil, plan.filter { $0.kind == .roxzone }.map { $0.id })
-        for s in Station.allCases { lever(s.title, s, plan.filter { $0.station == s && $0.kind == .station }.map { $0.id }) }
-        return RaceOdds(races: races, middle: middle, from: from, width: width, bars: bars, marks: marks, levers: levers.sorted { $0.saved > $1.saved })
+        return (middle, from, bars, marks)
     }
 
     /// How much a station has varied across the athlete's own full simulations, once there are three.

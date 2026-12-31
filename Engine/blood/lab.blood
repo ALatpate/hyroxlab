@@ -1,0 +1,253 @@
+namespace luma
+
+// The Lab: the cloud of nights, the recovery landscape and turning points.
+
+@export("luma_cholesky")
+pub fn cholesky(m: [f64], n: u64, mut l: [f64]) -> i32 { lower_root(m, n, mut l) }
+
+fn lower_root(m: [f64], n: u64, mut l: [f64]) -> i32 {
+    for i in 0..(n * n) { l[i] = 0.0 }
+    for i in 0..n {
+        for j in 0..(i + 1) {
+            let sum = m[i * n + j] + 0.0
+            for k in 0..j { sum = sum - l[i * n + k] * l[j * n + k] }
+            if i == j {
+                if !(sum > 1e-9) { return 0 }
+                l[i * n + i] = root(sum)
+            } else {
+                l[i * n + j] = sum / l[j * n + j]
+            }
+        }
+    }
+    1
+}
+
+/// Recovery near one combination of sleep and strain. `skip` names a night to leave out, or none when past the end.
+@export("luma_level_near")
+pub fn level_near(sleep: [f64], strain: [f64], recovery: [f64], h: f64, s: f64, wide: f64, tall: f64, skip: u64, need: f64, mut out: [f64]) -> i32 {
+    provide { Maths } { level(sleep, strain, recovery, h, s, wide, tall, skip, need, mut out) }
+}
+
+fn level(sleep: [f64], strain: [f64], recovery: [f64], h: f64, s: f64, wide: f64, tall: f64, skip: u64, need: f64, mut out: [f64]) -> i32 needs { Maths } {
+    let sum: f64 = 0.0
+    let weight: f64 = 0.0
+    for i in 0..sleep.len() {
+        if i == skip { continue }
+        let a = (sleep[i] - h) / wide
+        let b = (strain[i] - s) / tall
+        let w = Maths.exp(-0.5 * (a * a + b * b))
+        sum = sum + w * recovery[i]
+        weight = weight + w
+    }
+    if !(weight >= need) { return 0 }
+    out[0] = sum / weight
+    1
+}
+
+/// The split that separates two sides best: where it is and how well, or 0 where there is none.
+fn best(x: [f64], edge: u64) -> (u64, f64) {
+    let n = x.len()
+    if n < 2 * edge { return (0, 0.0) }
+    let s = Vec.filled<f64>(n + 1, 0.0)
+    let q = Vec.filled<f64>(n + 1, 0.0)
+    for i in 0..n {
+        s[i + 1] = s[i] + x[i]
+        q[i + 1] = q[i] + x[i] * x[i]
+    }
+    let at: u64 = 0
+    let top: f64 = 0.0
+    for k in edge..(n - edge + 1) {
+        let a = k.to_f64()
+        let b = (n - k).to_f64()
+        let ma = s[k] / a
+        let mb = (s[n] - s[k]) / b
+        let va = most(0.0, q[k] / a - ma * ma) * a / (a - 1.0)
+        let vb = most(0.0, (q[n] - q[k]) / b - mb * mb) * b / (b - 1.0)
+        let se = root(va / a + vb / b)
+        if !(se > 1e-9) { continue }
+        let t = size(ma - mb) / se
+        if t > top {
+            at = k
+            top = t
+        }
+    }
+    (at, top)
+}
+
+/// A whole number under `n`, as Swift draws one from the same generator.
+@overflow(wrap)
+fn under(mut state: u64, n: u64) -> u64 {
+    let r = next(mut state)
+    if r * n < n {
+        let t = (0 - n) % n
+        while r * n < t { r = next(mut state) }
+    }
+    ((r >> 32) * n + (((r & 0xFFFFFFFF) * n) >> 32)) >> 32
+}
+
+/// The latest step in a series: where it is, and how often shuffled weeks give one as large.
+@export("luma_step")
+pub fn step(x: [f64], mut out: [f64]) -> i32 { newest_step(x, mut out) }
+
+fn newest_step(x: [f64], mut out: [f64]) -> i32 {
+    let n = x.len()
+    let found = best(x, 10)
+    if found.0 == 0 { return 0 }
+    let state: u64 = 0x5455524E
+    let count = (n + 6) / 7
+    let blocks = Vec.filled<u64>(count, 0)
+    for i in 0..count { blocks[i] = i }
+    let mixed = Vec.filled<f64>(n, 0.0)
+    let bigger: u64 = 0
+    for _ in 0..199u64 {
+        let amount = count
+        let i: u64 = 0
+        while amount > 1 {
+            let j = i + under(mut state, amount)
+            amount = amount - 1
+            let a = b_at(blocks, i)
+            let b = b_at(blocks, j)
+            blocks[i] = b
+            blocks[j] = a
+            i = i + 1
+        }
+        let at: u64 = 0
+        for b in 0..count {
+            let from = b_at(blocks, b) * 7
+            for k in from..smaller(from + 7, n) {
+                mixed[at] = x[k]
+                at = at + 1
+            }
+        }
+        let other = best(mixed, 10)
+        if other.0 > 0 && other.1 >= found.1 { bigger = bigger + 1 }
+    }
+    let p = (bigger + 1).to_f64() / 200.0
+    if p > 0.02 { return 0 }
+    // A later step after this one is the one that describes now.
+    if n - found.0 >= 24 && newest_step(x[found.0..n], mut out) == 1 {
+        out[0] = out[0] + found.0.to_f64()
+        return 1
+    }
+    out[0] = found.0.to_f64()
+    out[1] = p
+    1
+}
+
+/// The whole cloud of nights. `rows` holds three figures a night, `point` last night's three. Into `out`: three
+/// scaled figures for each night, each night's distance, last night's three and its distance, the share of
+/// nights nearer than it, and the nine terms of the shell.
+@export("luma_cloud")
+pub fn cloud(rows: [f64], point: [f64], mut out: [f64]) -> i32 {
+    let n = rows.len() / 3
+    if n == 0 { return 0 }
+    let mid = Vec.new<f64>()
+    let wide = Vec.new<f64>()
+    for k in 0..3u64 {
+        let column = Vec.with_capacity<f64>(n)
+        for i in 0..n { column.push(rows[i * 3 + k] + 0.0) }
+        let s = robust(column)
+        if !(s > 1e-6) { return 0 }
+        mid.push(median(column))
+        wide.push(s)
+    }
+    let z = Vec.filled<f64>(3 * n + 3, 0.0)
+    for i in 0..n {
+        for k in 0..3u64 { z[i * 3 + k] = held((rows[i * 3 + k] - mid[k]) / wide[k], -6.0, 6.0) }
+    }
+    for k in 0..3u64 { z[3 * n + k] = held((point[k] - mid[k]) / wide[k], -6.0, 6.0) }
+    let cov = Vec.filled<f64>(9, 0.0)
+    for a in 0..3u64 {
+        for b in 0..3u64 {
+            let sum: f64 = 0.0
+            for i in 0..n { sum = sum + held(z[i * 3 + a], -3.0, 3.0) * held(z[i * 3 + b], -3.0, 3.0) }
+            cov[a * 3 + b] = sum / n.to_f64() * (if a == b { 1.0 } else { 1.0 - 0.1 })
+        }
+    }
+    let inverse = Vec.filled<f64>(9, 0.0)
+    if turned(cov, 3, mut inverse) == 0 { return 0 }
+    let lower = Vec.filled<f64>(9, 0.0)
+    if lower_root(cov, 3, mut lower) == 0 { return 0 }
+    let far = Vec.filled<f64>(n + 1, 0.0)
+    for i in 0..(n + 1) {
+        let sum: f64 = 0.0
+        for a in 0..3u64 {
+            for b in 0..3u64 { sum = sum + z[i * 3 + a] * inverse[a * 3 + b] * z[i * 3 + b] }
+        }
+        far[i] = root(most(0.0, sum))
+    }
+    let nearer: u64 = 0
+    for i in 0..n {
+        for k in 0..3u64 { out[i * 3 + k] = z[i * 3 + k] }
+        out[3 * n + i] = far[i]
+        if far[i] < far[n] { nearer = nearer + 1 }
+    }
+    for k in 0..3u64 { out[4 * n + k] = z[3 * n + k] }
+    out[4 * n + 3] = far[n]
+    out[4 * n + 4] = nearer.to_f64() / n.to_f64()
+    let shell = root(6.251)
+    for i in 0..9u64 { out[4 * n + 5 + i] = lower[i] * shell }
+    1
+}
+
+/// The ground of the recovery landscape, `side` rows of sleep by `side` columns of strain, a gap where there
+/// were too few nights; and after it how well each night is predicted by the others.
+@export("luma_landscape")
+pub fn landscape(sleep: [f64], strain: [f64], recovery: [f64], s0: f64, s1: f64, t0: f64, t1: f64, wide: f64, tall: f64, side: u64, mut out: [f64]) -> i32 {
+    if sleep.len() < 2 || side < 2 { return 0 }
+    provide { Maths } { ground(sleep, strain, recovery, s0, s1, t0, t1, wide, tall, side, mut out) }
+    1
+}
+
+fn ground(sleep: [f64], strain: [f64], recovery: [f64], s0: f64, s1: f64, t0: f64, t1: f64, wide: f64, tall: f64, side: u64, mut out: [f64]) needs { Maths } {
+    let n = sleep.len()
+    let one = Vec.filled<f64>(1, 0.0)
+    let steps = (side - 1).to_f64()
+    for r in 0..side {
+        let h = s0 + (s1 - s0) * r.to_f64() / steps
+        for c in 0..side {
+            let got = level(sleep, strain, recovery, h, t0 + (t1 - t0) * c.to_f64() / steps, wide, tall, n, 2.5, mut one)
+            out[r * side + c] = if got == 1 { one[0] + 0.0 } else { nothing() }
+        }
+    }
+    let m = mean(recovery)
+    let press: f64 = 0.0
+    let total: f64 = 0.0
+    for i in 0..n {
+        let others = (m * n.to_f64() - recovery[i]) / (n - 1).to_f64()
+        let guess = if level(sleep, strain, recovery, sleep[i], strain[i], wide, tall, i, 0.5, mut one) == 1 { one[0] + 0.0 } else { others }
+        press = press + (recovery[i] - guess) * (recovery[i] - guess)
+        total = total + (recovery[i] - others) * (recovery[i] - others)
+    }
+    out[side * side] = if total > 0.0 { 1.0 - press / total } else { 0.0 }
+}
+
+/// The body clock from minutes of the day and the heart rate at each: swing, when it peaks, when it bottoms
+/// out, the middle, and how much of the variation a plain daily wave accounts for.
+@export("luma_clock")
+pub fn clock(minutes: [f64], bpm: [f64], mut out: [f64]) -> i32 { provide { Maths } { wave(minutes, bpm, mut out) } }
+
+fn wave(minutes: [f64], bpm: [f64], mut out: [f64]) -> i32 needs { Maths } {
+    let rows = Vec.with_capacity<f64>(2 * minutes.len())
+    for i in 0..minutes.len() {
+        let w = 6.283185307179586 * minutes[i] / 1440.0
+        rows.push(Maths.cos(w))
+        rows.push(Maths.sin(w))
+    }
+    let r = Vec.filled<f64>(12, 0.0)
+    if fit(bpm, rows, 2, mut r) == 0 { return 0 }
+    let a = r[1] + 0.0
+    let b = r[2] + 0.0
+    let swing = root(a * a + b * b)
+    if !(r[9] >= 0.25 && swing >= 2.0) { return 0 }
+    let high = Maths.atan2(b, a) / 6.283185307179586 * 1440.0
+    if high < 0.0 { high = high + 1440.0 }
+    let low = high + 720.0
+    if low >= 1440.0 { low = low - 1440.0 }
+    out[0] = swing
+    out[1] = high
+    out[2] = low
+    out[3] = r[0] + 0.0
+    out[4] = r[9] + 0.0
+    1
+}

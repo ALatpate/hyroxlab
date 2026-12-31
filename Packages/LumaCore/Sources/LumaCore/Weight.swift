@@ -1,3 +1,4 @@
+import CLumaEngine
 import Foundation
 
 // MARK: - Body weight
@@ -96,7 +97,7 @@ public enum BodyWeight {
             if let v = LStat.mean(byDay[day] ?? []) {
                 value = v
                 let gap = Double(max(1, LDate.daysBetween(lastDay, day, calendar: calendar)))
-                trend += (1 - exp(-gap / smoothingDays)) * (v - trend)
+                trend = LumaEngine.one { luma_weight_trend(trend, v, gap, smoothingDays) } ?? trend + (1 - exp(-gap / smoothingDays)) * (v - trend)
                 lastDay = day
             }
             if day >= from { points.append(WeightPoint(day: day, kg: value, trend: trend)) }
@@ -176,10 +177,13 @@ public enum EnergyModel {
         let slope = line.kgPerDay
         let range = (low: line.low, high: line.high)
         let middle = (kcalPerKg.lowerBound + kcalPerKg.upperBound) / 2
-        let burn = intake - slope * middle
+        var burn = intake - slope * middle
         var corners: [Double] = []
         for s in [range.low, range.high] { for k in [kcalPerKg.lowerBound, kcalPerKg.upperBound] { corners.append(intake - s * k) } }
-        let low = corners.min() ?? burn, high = corners.max() ?? burn
+        var low = corners.min() ?? burn, high = corners.max() ?? burn
+        if let a = LumaEngine.fill(3, { luma_energy(intake, slope, range.low, range.high, kcalPerKg.lowerBound, kcalPerKg.upperBound, $0, $1) }) {
+            burn = a[0]; low = a[1]; high = a[2]
+        }
         func ten(_ v: Double) -> Double { (v / 10).rounded() * 10 }
 
         // A long shortfall, said only when the whole range sits under intake and the body shows it too.

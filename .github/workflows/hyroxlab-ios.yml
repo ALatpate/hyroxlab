@@ -70,13 +70,36 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
+      # The calculations written in Blood (Engine/README.md). The library is made, judged and kept by the
+      # "Luma engine" workflow; it is taken only when it was made from exactly this commit's sources. Without
+      # it the build is whole all the same: the same calculations are in the app in Swift.
+      - name: Take the engine made from these sources
+        run: |
+          set -euo pipefail
+          key=$(git rev-parse HEAD:Engine/blood)
+          at="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/engine-lib/$key"
+          mkdir -p build/engine
+          if curl -fsSL --retry 3 -o build/engine/libluma_engine.a "$at/libluma_engine.a" && curl -fsSL --retry 3 -o build/engine/SHA256 "$at/SHA256" \
+             && [ "$(shasum -a 256 build/engine/libluma_engine.a | cut -d' ' -f1)" = "$(cat build/engine/SHA256)" ]; then
+            echo "ENGINE=-force_load $PWD/build/engine/libluma_engine.a" >> "$GITHUB_ENV"
+          else
+            echo "::warning::no engine for $key: this build works everything out in Swift"
+          fi
+
       - name: Build NOOPiOS (device, unsigned, Release)
         run: >-
           xcodebuild -scheme NOOPiOS -configuration Release -destination 'generic/platform=iOS'
           -derivedDataPath build/dd
           CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
           CURRENT_PROJECT_VERSION=${{ github.run_number }}
+          "LUMA_ENGINE_LDFLAGS=${ENGINE:-}"
           build
+
+      - name: The engine is in the app when it was taken
+        if: env.ENGINE != ''
+        run: |
+          sym=$(find build/dd/Build/Products/Release-iphoneos -path '*.app.dSYM/Contents/Resources/DWARF/*' -type f | head -1)
+          xcrun nm "$sym" | grep -q blood_last_trap_msg || { echo "::error::the engine was taken but is not in the app"; exit 1; }
 
       - name: Package sideload .ipa
         id: pkg
@@ -235,3 +258,17 @@ jobs:
           if [ "$n" -gt 12 ]; then echo "::warning::no build after 12 attempts"; exit 0; fi
           echo "attempt $n, on $next"
           gh workflow run "HYROX Lab iOS" --repo "${GITHUB_REPOSITORY}" --ref main -f attempt="$n" -f runner="$next" -f avoid="$avoid"
+
+  # A build asked for again by the job above is started with the workflow's own token, and the end of such a run
+  # does not start another workflow. So it is told.
+  testflight:
+    needs: [ios]
+    if: github.event_name == 'workflow_dispatch' && needs.ios.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - name: Send this build on to TestFlight
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run "Luma TestFlight" --repo "$GITHUB_REPOSITORY" --ref main

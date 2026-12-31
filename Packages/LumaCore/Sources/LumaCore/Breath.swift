@@ -1,3 +1,4 @@
+import CLumaEngine
 import Foundation
 
 // MARK: - Breathing paces
@@ -134,6 +135,7 @@ public struct LiveHRV: Equatable, Sendable {
     }
 
     public static func rmssd(_ intervals: [Double], minBeats: Int = 20) -> Double? {
+        if minBeats >= 0, let a = LumaEngine.ask(1, { luma_rmssd(intervals, intervals.count, UInt64(minBeats), $0, $1) }) { return a?[0] }
         let clean = intervals.filter(plausible)
         guard clean.count >= max(2, minBeats) else { return nil }
         var squares: [Double] = []

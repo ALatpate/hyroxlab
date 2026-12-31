@@ -1,0 +1,282 @@
+namespace luma
+
+// Beats, breathing, load and running.
+
+@export("luma_rmssd")
+pub fn rmssd(intervals: [f64], min_beats: u64, mut out: [f64]) -> i32 {
+    let clean = Vec.with_capacity<f64>(intervals.len())
+    for i in 0..intervals.len() {
+        if intervals[i] >= 300.0 && intervals[i] <= 2000.0 { clean.push(intervals[i] + 0.0) }
+    }
+    if clean.len() < larger(2, min_beats) { return 0 }
+    let sum: f64 = 0.0
+    let n: u64 = 0
+    for i in 1..clean.len() {
+        let a = clean[i - 1]
+        let b = clean[i]
+        if !(size(b - a) <= 0.2 * a) { continue }
+        sum = sum + (b - a) * (b - a)
+        n = n + 1
+    }
+    if n < larger(1, min_beats / 2) { return 0 }
+    out[0] = root(sum / n.to_f64())
+    1
+}
+
+@export("luma_trimp")
+pub fn trimp(minutes: f64, avg: f64, rest: f64, top: f64, female: i32, mut out: [f64]) -> i32 {
+    if !(minutes > 0.0 && top > rest + 20.0 && avg > rest) { return 0 }
+    let x = held((avg - rest) / (top - rest), 0.0, 1.0)
+    let a = if female == 1 { 0.86 } else { 0.64 }
+    let b = if female == 1 { 1.67 } else { 1.92 }
+    provide { Maths } { out[0] = minutes * x * a * Maths.exp(b * x) }
+    1
+}
+
+@export("luma_load_from_strain")
+pub fn load_from_strain(s: f64) -> f64 { provide { Maths } { -Maths.log(1.0 - held(s, 0.0, 20.5) / 21.5) * 100.0 } }
+
+@export("luma_riegel")
+pub fn riegel(d1: f64, t1: f64, d2: f64, k: f64) -> f64 { provide { Maths } { t1 * Maths.pow(d2 / d1, k) } }
+
+@export("luma_metres")
+pub fn metres(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
+    provide { Maths } {
+        let rad = 3.141592653589793 / 180.0
+        let dlat = (lat2 - lat1) * rad
+        let dlon = (lon2 - lon1) * rad
+        let h = Maths.sin(dlat / 2.0) * Maths.sin(dlat / 2.0) + Maths.cos(lat1 * rad) * Maths.cos(lat2 * rad) * Maths.sin(dlon / 2.0) * Maths.sin(dlon / 2.0)
+        12742000.0 * Maths.asin(least(1.0, root(h)))
+    }
+}
+
+/// The least time over a distance, from cumulative seconds and metres.
+@export("luma_fastest")
+pub fn fastest(t: [f64], d: [f64], distance: f64, mut out: [f64]) -> i32 {
+    let n = t.len()
+    if n < 2 { return 0 }
+    if !(d[n - 1] >= distance) { return 0 }
+    let found = false
+    let quickest: f64 = 0.0
+    let j: u64 = 0
+    for i in 0..n {
+        while j < n && d[j] - d[i] < distance { j = j + 1 }
+        if j >= n { break }
+        let need = d[i] + distance
+        let share = (need - d[j - 1]) / most(1e-6, d[j] - d[j - 1])
+        let cross = t[j - 1] + share * (t[j] - t[j - 1])
+        let took = cross - t[i]
+        if !found || took < quickest { quickest = took }
+        found = true
+    }
+    if !found { return 0 }
+    out[0] = quickest
+    1
+}
+
+/// Climb with three metres of play, so that a position that wavers is not a hill.
+@export("luma_climb")
+pub fn climb(altitude: [f64]) -> f64 {
+    if altitude.len() == 0 { return 0.0 }
+    let gain: f64 = 0.0
+    let from = altitude[0] + 0.0
+    for i in 1..altitude.len() {
+        let a = altitude[i] + 0.0
+        if a - from >= 3.0 {
+            gain = gain + (a - from)
+            from = a
+        } else if from - a >= 3.0 { from = a }
+    }
+    gain
+}
+
+/// VO2max from one steady run.
+@export("luma_vo2max")
+pub fn vo2max(distance: f64, seconds: f64, avg: f64, rest: f64, top: f64, mut out: [f64]) -> i32 {
+    if !(seconds >= 720.0 && distance >= 2000.0 && top > rest + 30.0) { return 0 }
+    let pace = seconds / (distance / 1000.0)
+    if !(pace >= 170.0 && pace <= 480.0) { return 0 }
+    let reserve = (avg - rest) / (top - rest)
+    if !(reserve >= 0.55 && reserve <= 0.95) { return 0 }
+    let cost = 0.2 * (distance / (seconds / 60.0)) + 3.5
+    out[0] = held(3.5 + (cost - 3.5) / reserve, 20.0, 85.0)
+    1
+}
+
+@export("luma_vo2max_resting")
+pub fn vo2max_resting(rest: f64, top: f64, mut out: [f64]) -> i32 {
+    if !(rest > 30.0 && top > rest) { return 0 }
+    out[0] = held(15.3 * top / rest, 20.0, 85.0)
+    1
+}
+
+/// Critical speed and the reserve above it, from times and distances. `most_` is the largest reserve given.
+@export("luma_critical_speed")
+pub fn critical_speed(t: [f64], d: [f64], most_: f64, mut out: [f64]) -> i32 {
+    let n = t.len()
+    if n < 2 { return 0 }
+    let slope: f64 = 0.0
+    let rest: f64 = 0.0
+    if n == 2 {
+        if t[1] == t[0] { return 0 }
+        slope = (d[1] - d[0]) / (t[1] - t[0])
+        rest = d[0] - slope * t[0]
+    } else {
+        let line = Vec.filled<f64>(3, 0.0)
+        if straight(t, d, mut line) == 0 { return 0 }
+        slope = line[0] + 0.0
+        rest = line[1] + 0.0
+    }
+    if !(slope > 1.5 && slope < 7.5) { return 0 }
+    out[0] = slope
+    out[1] = least(most_, most(0.0, rest))
+    1
+}
+
+/// Laps from cumulative seconds and metres, with a gap in `hr` where no heart rate was read. Into `out`: metres,
+/// seconds, pace, heart rate or a gap, and 1 for a part lap. Answers how many, or one past the room there is.
+@export("luma_laps")
+pub fn laps(t: [f64], d: [f64], hr: [f64], lap: f64, mut out: [f64]) -> u64 {
+    let n = t.len()
+    let room = out.len() / 5
+    if n < 2 || !(lap > 0.0) { return 0 }
+    let count: u64 = 0
+    let start_t = t[0] + 0.0
+    let start_d = d[0] + 0.0
+    let next_ = start_d + lap
+    let sum: f64 = 0.0
+    let beats_: u64 = 0
+    for i in 1..n {
+        if !missing(hr[i]) {
+            sum = sum + hr[i]
+            beats_ = beats_ + 1
+        }
+        while d[i] >= next_ {
+            if count >= room { return room + 1 }
+            let share = (next_ - d[i - 1]) / most(1e-6, d[i] - d[i - 1])
+            let cross = t[i - 1] + share * (t[i] - t[i - 1])
+            let took = cross - start_t
+            out[5 * count] = lap
+            out[5 * count + 1] = took
+            out[5 * count + 2] = took / (lap / 1000.0)
+            out[5 * count + 3] = if beats_ > 0 { sum / beats_.to_f64() } else { nothing() }
+            out[5 * count + 4] = 0.0
+            count = count + 1
+            start_t = cross
+            start_d = next_
+            next_ = next_ + lap
+            sum = 0.0
+            beats_ = 0
+        }
+    }
+    let left = d[n - 1] - start_d
+    if left > 50.0 {
+        if count >= room { return room + 1 }
+        let took = t[n - 1] - start_t
+        out[5 * count] = left
+        out[5 * count + 1] = took
+        out[5 * count + 2] = took / (left / 1000.0)
+        out[5 * count + 3] = if beats_ > 0 { sum / beats_.to_f64() } else { nothing() }
+        out[5 * count + 4] = 1.0
+        count = count + 1
+    }
+    count
+}
+
+fn zone_of(bounds: [f64], hr: f64) -> u64 {
+    let z: u64 = 1
+    for i in 0..bounds.len() {
+        if hr >= bounds[i] { z = i + 1 }
+    }
+    smaller(5, z)
+}
+
+/// Seconds in each of five zones, by the time between samples; then the share of each.
+@export("luma_zone_shares")
+pub fn zone_shares(t: [f64], hr: [f64], bounds: [f64], mut out: [f64]) {
+    for i in 0..10u64 { out[i] = 0.0 }
+    for i in 1..larger(1, t.len()) {
+        if !missing(hr[i]) {
+            let z = zone_of(bounds, hr[i]) - 1
+            out[z] = out[z] + most(0.0, t[i] - t[i - 1])
+        }
+    }
+    let total: f64 = 0.0
+    for i in 0..5u64 { total = total + out[i] }
+    for i in 0..5u64 { out[5 + i] = if total > 0.0 { out[i] / total } else { 0.0 } }
+}
+
+/// Seconds in each of five zones from readings `spacing` apart; under the first zone nothing is counted.
+@export("luma_zone_seconds")
+pub fn zone_seconds(bpm: [f64], bounds: [f64], spacing: f64, mut out: [f64]) {
+    for i in 0..5u64 { out[i] = 0.0 }
+    let floor: f64 = 0.0
+    if bounds.len() > 0 { floor = bounds[0] + 0.0 }
+    for i in 0..bpm.len() {
+        if bpm[i] >= floor {
+            let z = zone_of(bounds, bpm[i]) - 1
+            out[z] = out[z] + spacing
+        }
+    }
+}
+
+/// Speed for each heartbeat over samples `a` to `b`, or a gap.
+fn thrift(t: [f64], d: [f64], hr: [f64], a: u64, b: u64) -> f64 {
+    if b <= a { return nothing() }
+    if !(t[b - 1] > t[a] + 60.0) { return nothing() }
+    let sum: f64 = 0.0
+    let n: u64 = 0
+    for i in a..b {
+        if !missing(hr[i]) {
+            sum = sum + hr[i]
+            n = n + 1
+        }
+    }
+    if n == 0 { return nothing() }
+    let m = sum / n.to_f64()
+    if !(m > 60.0) { return nothing() }
+    (d[b - 1] - d[a]) / (t[b - 1] - t[a]) / m
+}
+
+/// How much speed for each heartbeat fell between the halves of a run whose distance only grows, in percent.
+@export("luma_decoupling")
+pub fn decoupling(t: [f64], d: [f64], hr: [f64], mut out: [f64]) -> i32 {
+    let n = t.len()
+    if n == 0 { return 0 }
+    if !(d[n - 1] > 1000.0) { return 0 }
+    let half = d[n - 1] / 2.0
+    let cut: u64 = 0
+    while cut < n && d[cut] <= half { cut = cut + 1 }
+    let a = thrift(t, d, hr, 0, cut)
+    let b = thrift(t, d, hr, cut, n)
+    if missing(a) || missing(b) || !(a > 0.0) { return 0 }
+    out[0] = (a - b) / a * 100.0
+    1
+}
+
+/// The late runs against the early ones, the first run it stays above the line from (0 for none), then each
+/// run's cost against the early ones.
+@export("luma_durability")
+pub fn durability(costs: [f64], line: f64, mut out: [f64]) -> i32 {
+    let n = costs.len()
+    if n < 4 { return 0 }
+    let first: u64 = if n >= 6 { 1 } else { 0 }
+    let late_at = if n >= 6 { n - 3 } else { n - 2 }
+    let early = mean(costs[first..(first + 2)])
+    if !(early > 0.0) { return 0 }
+    let late = mean(costs[late_at..(late_at + 2)])
+    for i in 0..n { out[2 + i] = costs[i] / early }
+    out[0] = late / early
+    out[1] = 0.0
+    for i in (first + 2)..n {
+        let stays = true
+        for j in i..n {
+            if !(out[2 + j] > line) { stays = false }
+        }
+        if stays {
+            out[1] = (i + 1).to_f64()
+            break
+        }
+    }
+    1
+}

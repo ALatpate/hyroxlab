@@ -1,3 +1,4 @@
+import CLumaEngine
 import Foundation
 
 // MARK: - Baselines
@@ -214,6 +215,7 @@ public enum SleepModel {
     /// Sleep need for a night: a base need, plus extra for a hard day, plus a share of the debt carried.
     public static func need(baseMin: Double, priorStrain: Double?, debtMin: Double, napMin: Double = 0) -> Double {
         let strain21 = priorStrain.map(LScale.strain21) ?? 0
+        if let a = LumaEngine.one({ luma_sleep_need(baseMin, strain21, debtMin, napMin) }) { return a }
         let strainAdd = LStat.clamp((strain21 - 8) * 4.5, 0, 55)
         let debtAdd = LStat.clamp(debtMin * 0.2, 0, 45)
         return max(300, baseMin + strainAdd + debtAdd - napMin)
@@ -322,6 +324,7 @@ public enum SleepModel {
     /// and how efficiently. The split into stages is left out: a wrist strap agrees with a sleep lab on
     /// the stage of a given half minute only about six times in ten, which is too rough to score by.
     public static func composite(asleep: Double, need: Double, efficiency: Double?) -> Double? {
+        if let e = LumaEngine.gaps([efficiency])?.first, let a = LumaEngine.ask(1, { luma_sleep_score(asleep, need, e, $0, $1) }) { return a?[0] }
         guard need > 0, asleep > 0 else { return nil }
         let sufficiency = LStat.clamp(asleep / need, 0, 1)
         let eff = efficiency.map { LStat.clamp(($0 - 70) / 25, 0, 1) }
@@ -427,6 +430,7 @@ public enum StressModel {
     /// history strip; today's hour-by-hour curve comes from the strap's beat-to-beat data.
     public static func daily(day d: LDay, baselines b: LBaselines) -> Double? {
         guard let rhr = d.restingHR, let hrv = d.hrv, let br = b.restingHR, let bh = b.hrv else { return nil }
+        if let a = LumaEngine.one({ luma_stress(rhr, br.center, br.spread, hrv, bh.center, bh.spread) }) { return a }
         return LStat.clamp(1.2 + 0.45 * (br.z(rhr) - bh.z(hrv)), 0, 3)
     }
 }

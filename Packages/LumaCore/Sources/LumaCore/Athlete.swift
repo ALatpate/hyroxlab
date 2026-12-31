@@ -1,3 +1,4 @@
+import CLumaEngine
 import Foundation
 
 // MARK: - Profile
@@ -748,7 +749,10 @@ public enum LiftMath {
     public static let maxRepsForEstimate = 12
 
     /// Estimated one-rep max (Epley). A single is its own max.
-    public static func e1RM(kg: Double, reps: Int) -> Double { reps <= 1 ? kg : kg * (1 + Double(reps) / 30) }
+    public static func e1RM(kg: Double, reps: Int) -> Double {
+        if let a = LumaEngine.one({ luma_one_rep_max(kg, Double(reps)) }) { return a }
+        return reps <= 1 ? kg : kg * (1 + Double(reps) / 30)
+    }
 
     /// The one-rep max a done set stands for, or nil when it says nothing about one: no reps, more
     /// than `maxRepsForEstimate`, or no load. A lift that moves the body as well (a pull-up, a dip)

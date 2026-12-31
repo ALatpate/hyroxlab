@@ -1,3 +1,4 @@
+import CLumaEngine
 import Foundation
 
 // MARK: - A route as a GPX file
@@ -54,6 +55,7 @@ public enum GPX {
 
     /// Metres between two positions over the ground, near enough for a run.
     static func metres(_ a: LCoord, _ b: LCoord) -> Double {
+        if let m = LumaEngine.one({ luma_metres(a.lat, a.lon, b.lat, b.lon) }) { return m }
         let rad = Double.pi / 180
         let dLat = (b.lat - a.lat) * rad, dLon = (b.lon - a.lon) * rad
         let h = sin(dLat / 2) * sin(dLat / 2) + cos(a.lat * rad) * cos(b.lat * rad) * sin(dLon / 2) * sin(dLon / 2)

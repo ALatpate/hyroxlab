@@ -1,3 +1,4 @@
+import CLumaEngine
 import Foundation
 
 // MARK: - Heart rate at the easy pace
@@ -151,6 +152,7 @@ public enum CriticalSpeedEfforts {
         let sorted = use.sorted { $0.seconds < $1.seconds }
         guard sorted.count >= 2, let first = sorted.first, let last = sorted.last, last.seconds - first.seconds >= 60 else { return nil }
         let t = sorted.map { $0.seconds }, d = sorted.map { $0.distanceM }
+        if let a = LumaEngine.ask(2, { luma_critical_speed(t, t.count, d, d.count, 600, $0, $1) }) { return a.map { ($0[0], $0[1]) } }
         let slope: Double, intercept: Double
         if sorted.count == 2 {
             slope = (d[1] - d[0]) / (t[1] - t[0])
@@ -219,10 +221,15 @@ public enum Durability {
         let earlyRange = n >= 6 ? 1...2 : 0...1
         let lateRange = n >= 6 ? (n - 3)...(n - 2) : (n - 2)...(n - 1)
         guard let early = LStat.mean(Array(costs[earlyRange])), early > 0, let late = LStat.mean(Array(costs[lateRange])) else { return nil }
-        let perRun = costs.map { $0 / early }
-        let ratio = late / early
+        var perRun = costs.map { $0 / early }
+        var ratio = late / early
         var onset: Int?
-        for i in (earlyRange.upperBound + 1)..<n where perRun[i...].allSatisfy({ $0 > onsetLine }) {
+        let asked = LumaEngine.ask(n + 2) { luma_durability(costs, n, onsetLine, $0, $1) }.flatMap { $0 }
+        if let a = asked {
+            ratio = a[0]; perRun = Array(a[2...])
+            onset = a[1] > 0 ? LNum.int(a[1]) : nil
+        }
+        for i in (earlyRange.upperBound + 1)..<n where asked == nil && perRun[i...].allSatisfy({ $0 > onsetLine }) {
             onset = i + 1
             break
         }

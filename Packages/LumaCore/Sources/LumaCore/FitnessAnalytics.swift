@@ -1,3 +1,4 @@
+import CLumaEngine
 import Foundation
 
 public struct LDatedValue: Equatable, Sendable, Identifiable {
@@ -87,6 +88,7 @@ public enum FitnessModel {
     /// VO₂max from one steady run: oxygen cost of the pace (ACSM level-running equation), scaled up by
     /// how much of the heart-rate reserve the run used. Only trusted between 55 and 95 % of reserve.
     public static func vo2max(distanceM: Double, seconds: Double, avgHR: Double, restHR: Double, maxHR: Double) -> Double? {
+        if let a = LumaEngine.ask(1, { luma_vo2max(distanceM, seconds, avgHR, restHR, maxHR, $0, $1) }) { return a?[0] }
         guard seconds >= 720, distanceM >= 2000, maxHR > restHR + 30 else { return nil }
         let pace = seconds / (distanceM / 1000)
         guard pace >= 170, pace <= 480 else { return nil }
@@ -98,6 +100,7 @@ public enum FitnessModel {
 
     /// Resting estimate (Uth et al.): 15.3 × max HR ÷ resting HR. Coarse; used until runs exist.
     public static func vo2maxResting(restHR: Double, maxHR: Double) -> Double? {
+        if let a = LumaEngine.ask(1, { luma_vo2max_resting(restHR, maxHR, $0, $1) }) { return a?[0] }
         guard restHR > 30, maxHR > restHR else { return nil }
         return LStat.clamp(15.3 * maxHR / restHR, 20, 85)
     }
@@ -115,6 +118,7 @@ public enum FitnessModel {
         let usable = pbs.filter { $0.seconds >= 120 && $0.seconds <= 1900 }
         guard usable.count >= 2 else { return nil }
         let t = usable.map { $0.seconds }, d = usable.map { $0.distanceM }
+        if let a = LumaEngine.ask(2, { luma_critical_speed(t, t.count, d, d.count, .infinity, $0, $1) }) { return a.map { ($0[0], $0[1]) } }
         if usable.count == 2 {
             guard t[1] != t[0] else { return nil }
             let cs = (d[1] - d[0]) / (t[1] - t[0])

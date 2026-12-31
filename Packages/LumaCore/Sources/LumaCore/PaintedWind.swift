@@ -1,3 +1,4 @@
+import CLumaEngine
 import Foundation
 
 /// The wind in the painted scenes: one wind for everything in them, so that a gust bends the grass, then
@@ -7,6 +8,7 @@ public enum PaintedWind {
     /// left, and never beyond 1 either way.
     public static func at(_ t: Double, x: Double = 195) -> Double {
         guard t.isFinite, x.isFinite else { return 0 }
+        if let a = LumaEngine.one({ luma_wind(t, x) }) { return a }
         // It goes round slowly, about once in two minutes.
         let way = tanh(3 * sin(t * 0.043 + 0.9))
         // What reaches one side reaches the other a couple of seconds later.

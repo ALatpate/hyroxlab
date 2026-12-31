@@ -355,6 +355,8 @@ targets:
         ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: NO
         GENERATE_INFOPLIST_FILE: NO
         TARGETED_DEVICE_FAMILY: "1,2"
+        # The release build passes the Blood engine's library here; without it Swift does the calculations.
+        OTHER_LDFLAGS: "$(inherited) $(LUMA_ENGINE_LDFLAGS)"
         SWIFT_EMIT_LOC_STRINGS: YES
     dependencies:
       - package: WhoopProtocol

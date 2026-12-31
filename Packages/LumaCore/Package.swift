@@ -10,7 +10,9 @@ let package = Package(
     platforms: [.macOS(.v13), .iOS(.v17)],
     products: [.library(name: "LumaCore", targets: ["LumaCore"])],
     targets: [
-        .target(name: "LumaCore"),
+        // The Blood engine's calculations, or stand-ins where it is not linked in. See docs/LUMA.md.
+        .target(name: "CLumaEngine"),
+        .target(name: "LumaCore", dependencies: ["CLumaEngine"]),
         .testTarget(name: "LumaCoreTests", dependencies: ["LumaCore"]),
     ]
 )

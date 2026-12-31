@@ -1,0 +1,142 @@
+# The Blood engine (Engine/README.md): compiled, judged against Swift, and kept for the release build.
+#
+# Blood is a pre-alpha tool from outside. The jobs that run it can read this repository and nothing else: no secret,
+# no token left behind. The one job that writes (`keep`) never runs it. It takes the library the Mac made and puts it
+# on the `engine-lib` branch, under the hash of the sources it was made from.
+name: Luma engine
+
+on:
+  workflow_dispatch:
+    inputs:
+      attempt:
+        description: 'How many times this has been asked for already (set by the workflow itself)'
+        default: '0'
+  push:
+    branches: [main, engine]
+    paths:
+      - 'Engine/**'
+      - 'Packages/LumaCore/**'
+      - 'Tools/luma_engine_header.py'
+      - '.github/workflows/luma-engine.yml'
+
+permissions:
+  contents: read
+
+env:
+  BLOOD_VERSION: 0.0.28
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: The C face is what the engine exports
+        run: python3 Tools/luma_engine_header.py --check
+      - name: Install Blood
+        run: Engine/install.sh
+      - name: Compile
+        run: |
+          cd Engine/blood
+          blood check
+          mkdir -p ../out && blood build . --emit staticlib --emit-header ../out/made.h -o ../out/libluma_engine.a
+          # Both headers in one file: the compiler refuses a function they do not agree on.
+          printf '#include "made.h"\n#include "luma_engine.h"\n' > ../out/both.c
+          cc -fsyntax-only -I../out -I../../Packages/LumaCore/Sources/CLumaEngine/include ../out/both.c
+      - name: Judge
+        run: |
+          cd Engine/judge
+          swift build -c release -Xswiftc -enable-testing -Xlinker --whole-archive -Xlinker ../out/libluma_engine.a -Xlinker --no-whole-archive > b.log 2>&1 || { grep -E "error|undefined|multiple" b.log | head -40; exit 1; }
+          .build/release/judge
+      - name: Every test of LumaCore, with the engine on
+        working-directory: Packages/LumaCore
+        run: |
+          set -o pipefail
+          LUMA_ENGINE=1 swift test -Xlinker --whole-archive -Xlinker ../../Engine/out/libluma_engine.a -Xlinker --no-whole-archive 2>&1 | grep -vE "^Test (Case|Suite) .* (started|passed)|Compiling|^\[" | tail -40
+
+  # Blood runs on Apple-chip Macs only, and GitHub is at times short of them: whichever kind comes first will do.
+  phone:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install Blood
+        run: Engine/install.sh
+      - name: Compile for this Mac and judge
+        run: |
+          mkdir -p Engine/out
+          (cd Engine/blood && blood build . --emit staticlib -o ../out/mac.a)
+          cd Engine/judge
+          swift build -c release -Xswiftc -enable-testing -Xlinker -force_load -Xlinker ../out/mac.a > b.log 2>&1 || { grep -E "error|ndefined|duplicate" b.log | head -40; exit 1; }
+          .build/release/judge
+      - name: Compile for the iPhone
+        run: |
+          export BLOOD_IOS_SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          cd Engine/blood && mkdir -p ../out/phone
+          blood build . --emit staticlib --target ios-arm64 -o ../out/phone/libluma_engine.a
+          cd ../out/phone
+          printf '#include "luma_engine.h"\nint main(void){return luma_engine_version();}\n' > /tmp/t.c
+          C="$GITHUB_WORKSPACE/Packages/LumaCore/Sources/CLumaEngine"
+          xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=17.0 -w -I "$C/include" /tmp/t.c "$C/stand_in.c" -Wl,-force_load,libluma_engine.a -o /tmp/t 2>&1 | grep -v "built for newer" || true
+          xcrun nm /tmp/t | grep -E "luma_engine_version|blood_last_trap_msg"
+          git -C "$GITHUB_WORKSPACE" rev-parse HEAD:Engine/blood > KEY
+          shasum -a 256 libluma_engine.a | cut -d' ' -f1 > SHA256
+          ls -l; cat KEY SHA256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: phone-${{ matrix.os }}
+          path: Engine/out/phone
+          retention-days: 3
+
+  keep:
+    needs: [linux, phone]
+    if: always() && needs.linux.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: phone-*
+          path: made
+      - name: Keep the library under the hash of its sources
+        run: |
+          set -euo pipefail
+          from=$(ls -d made/phone-* 2>/dev/null | head -1 || true)
+          test -n "$from" || { echo "::warning::no Mac made the iPhone library this time"; exit 0; }
+          key=$(git rev-parse HEAD:Engine/blood)
+          test "$(cat "$from/KEY")" = "$key" || { echo "::error::made from other sources"; exit 1; }
+          test "$(sha256sum "$from/libluma_engine.a" | cut -d' ' -f1)" = "$(cat "$from/SHA256")"
+          git config user.name luma-ci; git config user.email luma-ci@users.noreply.github.com
+          if git fetch -q origin engine-lib; then git worktree add -q lib FETCH_HEAD; else git worktree add -q --detach lib; (cd lib && git checkout -q --orphan engine-lib && git rm -rqf .); fi
+          cd lib
+          if [ -f "$key/libluma_engine.a" ]; then echo "already kept"; exit 0; fi
+          mkdir "$key"; cp "../$from/libluma_engine.a" "../$from/SHA256" "$key/"
+          git add "$key"; git commit -qm "The engine from ${key:0:10}, commit ${GITHUB_SHA:0:7}"
+          git push -q origin HEAD:refs/heads/engine-lib
+          echo "kept $key"
+
+  again:
+    needs: [phone, keep]
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: write
+    steps:
+      - name: Ask again when no Mac came
+        env:
+          GH_TOKEN: ${{ github.token }}
+          N: ${{ inputs.attempt || '0' }}
+        run: |
+          how=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" -q '[.jobs[]|select(.name|startswith("phone"))|.conclusion]|unique|join(",")')
+          echo "$how"
+          if [ "$how" = cancelled ] && [ "$N" -lt 12 ]; then gh workflow run "Luma engine" --repo "$GITHUB_REPOSITORY" --ref main -f attempt=$((N + 1)); fi

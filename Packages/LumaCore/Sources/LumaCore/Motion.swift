@@ -1,3 +1,4 @@
+import CLumaEngine
 import Foundation
 
 // MARK: - Counting from wrist motion
@@ -326,6 +327,7 @@ public enum MotionCounter {
         guard let band = kind.band, to > from else { return nil }
         var total = Tally()
         for stretch in track.stretches {
+            if let t = asked(stretch, from: from, to: to, band: band, byFootfall: kind.byFootfall) { total.add(t); continue }
             guard let piece = Piece(stretch, from: from, to: to, longest: 60 / band.lowerBound) else { continue }
             total.add(tally(piece, band: band, byFootfall: kind.byFootfall))
         }
@@ -335,6 +337,23 @@ public enum MotionCounter {
                            perMinute: rates.isEmpty ? nil : rates[rates.count / 2],
                            steady: total.moving > 0 ? min(1, total.beating / total.moving) : 0,
                            coveredS: total.covered / fs)
+    }
+
+    /// The readings of a stretch between two moments, or nil when there are too few to read.
+    static func readings(_ s: MotionStretch, from: Double, to: Double) -> Range<Int>? {
+        let rate = Double(MotionFile.rate)
+        let i0 = max(0, LNum.int(((from - s.start) * rate).rounded()))
+        let i1 = min(s.x.count, LNum.int(((to - s.start) * rate).rounded()))
+        return i1 - i0 >= 2 * LNum.int(fs) ? i0..<i1 : nil
+    }
+
+    /// One stretch counted by the engine; nil when it is not asked.
+    static func asked(_ s: MotionStretch, from: Double, to: Double, band: ClosedRange<Double>, byFootfall: Bool) -> Tally? {
+        guard LumaEngine.on, let part = readings(s, from: from, to: to) else { return nil }
+        var sums = [0.0, 0, 0, 0]
+        guard let rates = LumaEngine.list(part.count, { luma_tally(s.x, s.x.count, s.y, s.y.count, s.z, s.z.count, UInt64(part.lowerBound), UInt64(part.upperBound),
+                                                                  band.lowerBound, band.upperBound, byFootfall ? 1 : 0, &sums, 4, $0, $1) }) else { return nil }
+        return Tally(count: sums[0], covered: sums[1], moving: sums[2], beating: sums[3], rates: rates)
     }
 
     // MARK: The working
@@ -351,11 +370,8 @@ public enum MotionCounter {
         var start: Double
 
         init?(_ s: MotionStretch, from: Double, to: Double, longest: Double) {
-            let rate = Double(MotionFile.rate)
-            let i0 = max(0, LNum.int(((from - s.start) * rate).rounded()))
-            let i1 = min(s.x.count, LNum.int(((to - s.start) * rate).rounded()))
-            guard i1 - i0 >= 2 * LNum.int(MotionCounter.fs) else { return nil }
-            let n = (i1 - i0) / 2
+            guard let part = MotionCounter.readings(s, from: from, to: to) else { return nil }
+            let rate = Double(MotionFile.rate), i0 = part.lowerBound, n = part.count / 2
             var x = [Double](repeating: 0, count: n)
             var y = [Double](repeating: 0, count: n)
             var z = [Double](repeating: 0, count: n)
@@ -631,6 +647,14 @@ public enum MotionSplit {
         guard !track.hasSeams, to > from else { return [] }
         var out: [MotionSpan] = []
         for stretch in track.stretches {
+            if let part = MotionCounter.readings(stretch, from: from, to: to),
+               let a = LumaEngine.list(part.count / 200 + 1, each: 3, { luma_motion_parts(stretch.x, stretch.x.count, stretch.y, stretch.y.count, stretch.z, stretch.z.count,
+                                                                                         UInt64(part.lowerBound), UInt64(part.upperBound),
+                                                                                         stretch.start + Double(part.lowerBound) / Double(MotionFile.rate), $0, $1) }) {
+                let kinds: [MotionKind] = [.run, .work, .rest]
+                out += Swift.stride(from: 0, to: a.count, by: 3).map { MotionSpan(kind: kinds[LNum.int(a[$0])], start: a[$0 + 1], end: a[$0 + 2]) }
+                continue
+            }
             guard let piece = MotionCounter.Piece(stretch, from: from, to: to, longest: slowest) else { continue }
             out += parts(of: piece)
         }

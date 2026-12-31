@@ -1,3 +1,4 @@
+import CLumaEngine
 import Foundation
 
 /// A solid made from the athlete's own figures: corners, the way each faces, its colour, and the
@@ -132,6 +133,9 @@ public enum LMeshes {
 
     /// Readings smoothed a little along the way, wrapping round, with gaps left as gaps.
     public static func eased(_ values: [Double?], over reach: Int, wrap: Bool = true) -> [Double?] {
+        if reach > 0, let v = LumaEngine.gaps(values), let a = LumaEngine.fill(v.count, { luma_eased(v, v.count, UInt64(reach), wrap ? 1 : 0, $0, $1) }) {
+            return LumaEngine.gapped(a)
+        }
         let n = values.count
         guard reach > 0, n > 0 else { return values }
         return (0..<n).map { i -> Double? in

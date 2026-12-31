@@ -1,3 +1,4 @@
+import CLumaEngine
 import Foundation
 
 /// The last twenty-four hours of heart rate in five-minute steps, going back from now: what the ring on
@@ -26,12 +27,14 @@ public struct DayRing: Equatable, Sendable {
         guard now.isFinite else { return nil }
         let end = (now / step).rounded(.up) * step
         var sum = [Double](repeating: 0, count: count), n = [Int](repeating: 0, count: count)
-        for p in points where p.bpm.isFinite && p.bpm > 0 {
+        let at = points.map { $0.t }, bpm = points.map { $0.bpm }
+        let asked = LumaEngine.fill(count) { luma_ring(at, at.count, bpm, bpm.count, end, step, $0, $1) }
+        for p in points where asked == nil && p.bpm.isFinite && p.bpm > 0 {
             let i = LNum.int(((end - p.t - 0.5) / step).rounded(.down))
             guard p.t <= end, i >= 0, i < count else { continue }
             sum[i] += p.bpm; n[i] += 1
         }
-        let raw: [Double?] = (0..<count).map { n[$0] > 0 ? sum[$0] / Double(n[$0]) : nil }
+        let raw: [Double?] = asked.map { LumaEngine.gapped($0) } ?? (0..<count).map { n[$0] > 0 ? sum[$0] / Double(n[$0]) : nil }
         let present = raw.compactMap { $0 }
         guard present.count >= 12, let lo = present.min(), let hi = present.max() else { return nil }
         let moments = (0..<count).map { i -> Moment in

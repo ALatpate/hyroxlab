@@ -1,3 +1,4 @@
+import CLumaEngine
 import Foundation
 
 // MARK: - Quantiles, serial correlation and small regressions
@@ -5,6 +6,7 @@ import Foundation
 extension LStat {
     /// The value a Student's t variable with `df` degrees of freedom stays under with probability `p`.
     public static func studentTQuantile(_ p: Double, df: Double) -> Double {
+        if let a = LumaEngine.one({ luma_student_quantile(p, df) }) { return a }
         guard p > 0, p < 1, df > 0 else { return 0 }
         if p == 0.5 { return 0 }
         if p < 0.5 { return -studentTQuantile(1 - p, df: df) }
@@ -20,6 +22,7 @@ extension LStat {
     /// How closely a series follows itself one step later: 0 when each value is unrelated to the one
     /// before it, towards 1 when values drift slowly. Nil for a short or constant series.
     public static func serialCorrelation(_ x: [Double]) -> Double? {
+        if let a = LumaEngine.ask(1, { luma_serial(x, x.count, $0, $1) }) { return a?[0] }
         guard x.count >= 6, let m = mean(x) else { return nil }
         var num = 0.0, den = 0.0
         for i in x.indices {
@@ -60,6 +63,16 @@ extension LStat {
     /// Ordinary least squares of `y` on the columns of `rows` (one row per observation), with an
     /// intercept. Nil when there are too few rows, or the inputs repeat one another.
     public static func regress(y: [Double], rows: [[Double]]) -> Regression? {
+        let across = rows.first?.count ?? 0
+        if across >= 1, rows.count == y.count, rows.allSatisfy({ $0.count == across }) {
+            let flat = rows.flatMap { $0 }, c = across + 1
+            if let a = LumaEngine.ask(3 * c + 3, { luma_regress(y, y.count, flat, flat.count, UInt64(across), $0, $1) }) {
+                return a.map {
+                    Regression(coefficients: Array($0[0..<c]), standardErrors: Array($0[c..<(2 * c)]), p: Array($0[(2 * c)..<(3 * c)]), n: y.count,
+                               r2: $0[3 * c], leftOutR2: $0[3 * c + 1], residualSD: $0[3 * c + 2])
+                }
+            }
+        }
         let n = y.count
         guard n == rows.count, let width = rows.first?.count, width >= 1, rows.allSatisfy({ $0.count == width }) else { return nil }
         let k = width + 1
@@ -104,6 +117,10 @@ extension LStat {
 
     /// The inverse of a small square matrix (Gauss–Jordan with pivoting); nil when it has none.
     static func invert(_ m: [[Double]]) -> [[Double]]? {
+        let side = m.count, flat = m.flatMap { $0 }
+        if flat.count == side * side, let a = LumaEngine.ask(side * side, { luma_invert(flat, flat.count, UInt64(side), $0, $1) }) {
+            return a.map { v in (0..<side).map { Array(v[($0 * side)..<(($0 + 1) * side)]) } }
+        }
         let n = m.count
         var a = m
         var inv = (0..<n).map { i in (0..<n).map { $0 == i ? 1.0 : 0.0 } }

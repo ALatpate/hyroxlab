@@ -1,0 +1,211 @@
+namespace luma
+
+// Days on end: load, fitness, sleep, food, weight and the heart's ring.
+
+/// Fitness, fatigue and form for each day's load, starting from what was held before the first.
+@export("luma_load_days")
+pub fn load_days(loads: [f64], fitness0: f64, fatigue0: f64, slow: f64, fast: f64, mut fitness: [f64], mut fatigue: [f64], mut form: [f64]) {
+    let a = fitness0
+    let b = fatigue0
+    for i in 0..loads.len() {
+        form[i] = a - b
+        a = a + (loads[i] - a) / slow
+        b = b + (loads[i] - b) / fast
+        fitness[i] = a
+        fatigue[i] = b
+    }
+}
+
+/// This week's load, the week before's, how alike the seven days are (0 for no figure) and the usual week (0 for none).
+@export("luma_load_week")
+pub fn load_week(loads: [f64], mut out: [f64]) {
+    let n = loads.len()
+    let seven = loads[less(n, 7)..n]
+    let rest = less(n, 7)
+    let earlier = loads[less(rest, 7)..rest]
+    let week: f64 = 0.0
+    for i in 0..seven.len() { week = week + seven[i] }
+    let before: f64 = 0.0
+    for i in 0..earlier.len() { before = before + earlier[i] }
+    out[0] = week
+    out[1] = before
+    out[2] = 0.0
+    out[3] = 0.0
+    if seven.len() == 7 {
+        let s = deviation(seven)
+        if s > 0.0 { out[2] = mean(seven) / s }
+    }
+    let weeks = Vec.new<f64>()
+    while rest >= 7 && weeks.len() < 6 {
+        let sum: f64 = 0.0
+        for i in (rest - 7)..rest { sum = sum + loads[i] }
+        weeks.push(sum)
+        rest = rest - 7
+    }
+    if weeks.len() >= 3 { out[3] = most(0.0, median(weeks)) }
+}
+
+/// Easy, moderate and hard shares of five zones' seconds.
+@export("luma_polarization")
+pub fn polarization(z: [f64], mut out: [f64]) -> i32 {
+    if z.len() != 5 { return 0 }
+    let total: f64 = 0.0
+    for i in 0..5u64 { total = total + z[i] }
+    if !(total > 600.0) { return 0 }
+    out[0] = (z[0] + z[1]) / total
+    out[1] = z[2] / total
+    out[2] = (z[3] + z[4]) / total
+    1
+}
+
+@export("luma_sleep_need")
+pub fn sleep_need(base: f64, strain21: f64, debt: f64, nap: f64) -> f64 {
+    most(300.0, base + held((strain21 - 8.0) * 4.5, 0.0, 55.0) + held(debt * 0.2, 0.0, 45.0) - nap)
+}
+
+/// `efficiency` is a gap where it was not measured.
+@export("luma_sleep_score")
+pub fn sleep_score(asleep: f64, need: f64, efficiency: f64, mut out: [f64]) -> i32 {
+    if !(need > 0.0 && asleep > 0.0) { return 0 }
+    let score = held(asleep / need, 0.0, 1.0) * 0.65
+    let weight: f64 = 0.65
+    if !missing(efficiency) {
+        score = score + held((efficiency - 70.0) / 25.0, 0.0, 1.0) * 0.2
+        weight = weight + 0.2
+    }
+    out[0] = score / weight * 100.0
+    1
+}
+
+@export("luma_stress")
+pub fn stress(pulse: f64, pulse_mid: f64, pulse_spread: f64, hrv: f64, hrv_mid: f64, hrv_spread: f64) -> f64 {
+    held(1.2 + 0.45 * ((pulse - pulse_mid) / pulse_spread - (hrv - hrv_mid) / hrv_spread), 0.0, 3.0)
+}
+
+@export("luma_one_rep_max")
+pub fn one_rep_max(kg: f64, reps: f64) -> f64 { if reps <= 1.0 { kg } else { kg * (1.0 + reps / 30.0) } }
+
+@export("luma_resting_energy")
+pub fn resting_energy(kg: f64, cm: f64, age: f64, male: i32) -> f64 {
+    10.0 * kg + 6.25 * cm - 5.0 * age + (if male == 1 { 5.0 } else { -161.0 })
+}
+
+/// The weight trend after a weigh-in that came `gap` days after the last.
+@export("luma_weight_trend")
+pub fn weight_trend(trend_: f64, kg: f64, gap: f64, smoothing: f64) -> f64 {
+    provide { Maths } { trend_ + (1.0 - Maths.exp(-gap / smoothing)) * (kg - trend_) }
+}
+
+/// What is burnt in a day, the least it could be and the most.
+@export("luma_energy")
+pub fn energy_burnt(intake: f64, slope: f64, low: f64, high: f64, kcal_low: f64, kcal_high: f64, mut out: [f64]) {
+    out[0] = intake - slope * ((kcal_low + kcal_high) / 2.0)
+    let a = intake - low * kcal_low
+    let b = intake - low * kcal_high
+    let c = intake - high * kcal_low
+    let d = intake - high * kcal_high
+    out[1] = least(least(least(a, b), c), d)
+    out[2] = most(most(most(a, b), c), d)
+}
+
+/// The mean heart rate in each step going back from `end`, a gap where there was none.
+@export("luma_ring")
+pub fn ring(t: [f64], bpm: [f64], end: f64, step_: f64, mut out: [f64]) {
+    let n = Vec.filled<u64>(out.len(), 0)
+    for i in 0..out.len() { out[i] = 0.0 }
+    for i in 0..t.len() {
+        if !std.f64.is_finite(bpm[i]) || !(bpm[i] > 0.0) || !(t[i] <= end) { continue }
+        let place = down((end - t[i] - 0.5) / step_)
+        if !(place >= 0.0 && place < out.len().to_f64()) { continue }
+        let k = count_of(place)
+        out[k] = out[k] + bpm[i]
+        let had = b_at(n, k)
+        n[k] = had + 1
+    }
+    for k in 0..out.len() {
+        let c = b_at(n, k)
+        out[k] = if c > 0 { out[k] / c.to_f64() } else { nothing() }
+    }
+}
+
+/// Each value eased with those within `reach`, gaps left as gaps.
+@export("luma_eased")
+pub fn eased(x: [f64], reach: u64, wrap: i32, mut out: [f64]) {
+    let n = x.len()
+    for i in 0..n {
+        if missing(x[i]) {
+            out[i] = nothing()
+            continue
+        }
+        let sum: f64 = 0.0
+        let weight: f64 = 0.0
+        for k in 0..(2 * reach + 1) {
+            let j: u64 = 0
+            if wrap == 1 { j = (i + n * (reach / n + 1) + k - reach) % n } else {
+                if i + k < reach { continue }
+                j = i + k - reach
+                if j >= n { continue }
+            }
+            if missing(x[j]) { continue }
+            let w = (reach + 1 - (if k > reach { k - reach } else { reach - k })).to_f64()
+            sum = sum + x[j] * w
+            weight = weight + w
+        }
+        out[i] = if weight > 0.0 { sum / weight } else { nothing() }
+    }
+}
+
+/// Stretches of record from the times of readings: a start and an end for each. Answers how many.
+@export("luma_record_stretches")
+pub fn record_stretches(times: [f64], spacing: f64, bridge: f64, mut out: [f64]) -> u64 {
+    let t = sorted(times)
+    let n: u64 = 0
+    for i in 0..t.len() {
+        if n > 0 && t[i] - out[2 * n - 1] <= bridge { out[2 * n - 1] = most(out[2 * n - 1], t[i] + spacing) } else {
+            out[2 * n] = t[i] + 0.0
+            out[2 * n + 1] = t[i] + spacing
+            n = n + 1
+        }
+    }
+    n
+}
+
+/// Seconds of record in each clock hour, the last being the one that holds `end`.
+@export("luma_record_hours")
+pub fn record_hours(starts: [f64], ends: [f64], end: f64, mut out: [f64]) {
+    let hours = out.len()
+    let last = down(end / 3600.0) * 3600.0
+    for k in 0..hours {
+        let from = last - (hours - 1 - k).to_f64() * 3600.0
+        let to = least(from + 3600.0, end)
+        let sum: f64 = 0.0
+        for i in 0..starts.len() {
+            if ends[i] > from && starts[i] < to { sum = sum + most(0.0, least(ends[i], to) - most(starts[i], from)) }
+        }
+        out[k] = sum
+    }
+}
+
+/// Holes in the record at least `minimum` long: a start and an end for each. Answers how many.
+@export("luma_record_gaps")
+pub fn record_gaps(starts: [f64], ends: [f64], from: f64, to: f64, minimum: f64, mut out: [f64]) -> u64 {
+    let o = order(starts)
+    let n: u64 = 0
+    let at = from
+    for k in 0..starts.len() {
+        let i = b_at(o, k)
+        if !(ends[i] > from && starts[i] < to) { continue }
+        if starts[i] - at >= minimum {
+            out[2 * n] = at
+            out[2 * n + 1] = starts[i] + 0.0
+            n = n + 1
+        }
+        at = most(at, ends[i])
+    }
+    if to - at >= minimum {
+        out[2 * n] = at
+        out[2 * n + 1] = to
+        n = n + 1
+    }
+    n
+}
