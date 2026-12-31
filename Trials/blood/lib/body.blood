@@ -9,7 +9,7 @@ pub fn rmssd(intervals: [f64], min_beats: u64, mut out: [f64]) -> i32 {
         if intervals[i] >= 300.0 && intervals[i] <= 2000.0 { clean.push(intervals[i] + 0.0) }
     }
     if clean.len() < larger(2, min_beats) { return 0 }
-    let sum = 0.0
+    let sum: f64 = 0.0
     let n: u64 = 0
     for i in 1..clean.len() {
         let a = clean[i - 1]
@@ -56,8 +56,8 @@ pub fn fastest(t: [f64], d: [f64], distance: f64, mut out: [f64]) -> i32 {
     let n = t.len()
     if n < 2 { return 0 }
     if !(d[n - 1] >= distance) { return 0 }
-    let found = 0
-    let quickest = 0.0
+    let found = false
+    let quickest: f64 = 0.0
     let j: u64 = 0
     for i in 0..n {
         while j < n && d[j] - d[i] < distance { j = j + 1 }
@@ -66,10 +66,10 @@ pub fn fastest(t: [f64], d: [f64], distance: f64, mut out: [f64]) -> i32 {
         let share = (need - d[j - 1]) / most(1e-6, d[j] - d[j - 1])
         let cross = t[j - 1] + share * (t[j] - t[j - 1])
         let took = cross - t[i]
-        if found == 0 || took < quickest { quickest = took }
-        found = 1
+        if !found || took < quickest { quickest = took }
+        found = true
     }
-    if found == 0 { return 0 }
+    if !found { return 0 }
     out[0] = quickest
     1
 }
@@ -78,7 +78,7 @@ pub fn fastest(t: [f64], d: [f64], distance: f64, mut out: [f64]) -> i32 {
 @export("luma_climb")
 pub fn climb(altitude: [f64]) -> f64 {
     if altitude.len() == 0 { return 0.0 }
-    let gain = 0.0
+    let gain: f64 = 0.0
     let from = altitude[0] + 0.0
     for i in 1..altitude.len() {
         let a = altitude[i] + 0.0

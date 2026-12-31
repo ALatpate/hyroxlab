@@ -27,8 +27,8 @@ pub fn level_near(sleep: [f64], strain: [f64], recovery: [f64], h: f64, s: f64, 
 }
 
 fn level(sleep: [f64], strain: [f64], recovery: [f64], h: f64, s: f64, wide: f64, tall: f64, skip: u64, need: f64, mut out: [f64]) -> i32 needs { Maths } {
-    let sum = 0.0
-    let weight = 0.0
+    let sum: f64 = 0.0
+    let weight: f64 = 0.0
     for i in 0..sleep.len() {
         if i == skip { continue }
         let a = (sleep[i] - h) / wide
@@ -53,7 +53,7 @@ fn best(x: [f64], edge: u64) -> (u64, f64) {
         q[i + 1] = q[i] + x[i] * x[i]
     }
     let at: u64 = 0
-    let top = 0.0
+    let top: f64 = 0.0
     for k in edge..(n - edge + 1) {
         let a = k.to_f64()
         let b = (n - k).to_f64()
@@ -85,7 +85,9 @@ fn under(mut state: u64, n: u64) -> u64 {
 
 /// The latest step in a series: where it is, and how often shuffled weeks give one as large.
 @export("luma_step")
-pub fn step(x: [f64], mut out: [f64]) -> i32 {
+pub fn step(x: [f64], mut out: [f64]) -> i32 { newest_step(x, mut out) }
+
+fn newest_step(x: [f64], mut out: [f64]) -> i32 {
     let n = x.len()
     let found = best(x, 10)
     if found.0 == 0 { return 0 }
@@ -121,7 +123,7 @@ pub fn step(x: [f64], mut out: [f64]) -> i32 {
     let p = (bigger + 1).to_f64() / 200.0
     if p > 0.02 { return 0 }
     // A later step after this one is the one that describes now.
-    if n - found.0 >= 24 && step(x[found.0..n], mut out) == 1 {
+    if n - found.0 >= 24 && newest_step(x[found.0..n], mut out) == 1 {
         out[0] = out[0] + found.0.to_f64()
         return 1
     }

@@ -77,14 +77,14 @@ pub fn mann_kendall(y: [f64], mut out: [f64]) -> i32 {
 fn trend(y: [f64], mut out: [f64]) -> i32 needs { Maths } {
     let n = y.len()
     if n < 6 { return 0 }
-    let s = 0.0
+    let s: f64 = 0.0
     for i in 0..(n - 1) {
         for j in (i + 1)..n {
             if y[j] > y[i] { s = s + 1.0 } else if y[j] < y[i] { s = s - 1.0 }
         }
     }
     let v = sorted(y)
-    let ties = 0.0
+    let ties: f64 = 0.0
     let i: u64 = 0
     while i < n {
         let j = i + 1
@@ -113,9 +113,9 @@ pub fn linear_fit(x: [f64], y: [f64], mut out: [f64]) -> i32 {
     if n < 3 { return 0 }
     let mx = mean(x[0..n])
     let my = mean(y[0..n])
-    let sxx = 0.0
-    let sxy = 0.0
-    let syy = 0.0
+    let sxx: f64 = 0.0
+    let sxy: f64 = 0.0
+    let syy: f64 = 0.0
     for i in 0..n {
         sxx = sxx + (x[i] - mx) * (x[i] - mx)
         sxy = sxy + (x[i] - mx) * (y[i] - my)
@@ -131,7 +131,7 @@ pub fn linear_fit(x: [f64], y: [f64], mut out: [f64]) -> i32 {
 
 fn fraction(x: f64, a: f64, b: f64) -> f64 {
     let tiny = 1e-300
-    let c = 1.0
+    let c: f64 = 1.0
     let d = 1.0 - (a + b) * x / (a + 1.0)
     if size(d) < tiny { d = tiny }
     d = 1.0 / d
@@ -181,8 +181,8 @@ fn quantile(p: f64, df: f64) -> f64 needs { Maths } {
     if !(p > 0.0 && p < 1.0 && df > 0.0) { return 0.0 }
     if p == 0.5 { return 0.0 }
     if p < 0.5 { return -quantile(1.0 - p, df) }
-    let lo = 0.0
-    let hi = 1.0
+    let lo: f64 = 0.0
+    let hi: f64 = 1.0
     while student_under(hi, df) < p && hi < 1e6 { hi = hi * 2.0 }
     for _ in 0..80u64 {
         let mid = (lo + hi) / 2.0
@@ -199,9 +199,9 @@ fn together(x: [f64], y: [f64], mut out: [f64]) -> i32 needs { Maths } {
     if n < 4 { return 0 }
     let mx = mean(x[0..n])
     let my = mean(y[0..n])
-    let sxx = 0.0
-    let sxy = 0.0
-    let syy = 0.0
+    let sxx: f64 = 0.0
+    let sxy: f64 = 0.0
+    let syy: f64 = 0.0
     for i in 0..n {
         sxx = sxx + (x[i] - mx) * (x[i] - mx)
         sxy = sxy + (x[i] - mx) * (y[i] - my)
@@ -289,8 +289,8 @@ pub fn benjamini_hochberg(p: [f64], q: f64, mut keep: [f64]) {
 pub fn serial(x: [f64], mut out: [f64]) -> i32 {
     if x.len() < 6 { return 0 }
     let m = mean(x)
-    let num = 0.0
-    let den = 0.0
+    let num: f64 = 0.0
+    let den: f64 = 0.0
     for i in 0..x.len() {
         den = den + (x[i] - m) * (x[i] - m)
         if i > 0 { num = num + (x[i] - m) * (x[i - 1] - m) }
@@ -302,9 +302,11 @@ pub fn serial(x: [f64], mut out: [f64]) -> i32 {
 
 /// The inverse of a small square matrix laid out row by row.
 @export("luma_invert")
-pub fn invert(m: [f64], n: u64, mut inv: [f64]) -> i32 {
+pub fn invert(m: [f64], n: u64, mut inv: [f64]) -> i32 { turned(m, n, mut inv) }
+
+fn turned(m: [f64], n: u64, mut inv: [f64]) -> i32 {
     let a = m.to_vec()
-    let scale = 0.0
+    let scale: f64 = 0.0
     for i in 0..(n * n) {
         inv[i] = 0.0
         scale = most(scale, size(m[i]))
@@ -370,21 +372,21 @@ fn fit(y: [f64], rows: [f64], width: u64, mut out: [f64]) -> i32 needs { Maths }
         }
     }
     let inv = Vec.filled<f64>(k * k, 0.0)
-    if invert(xtx, k, mut inv) == 0 { return 0 }
+    if turned(xtx, k, mut inv) == 0 { return 0 }
     let beta = Vec.filled<f64>(k, 0.0)
     for a in 0..k {
         for b in 0..k { beta[a] = beta[a] + inv[a * k + b] * xty[b] }
     }
-    let sse = 0.0
-    let sst = 0.0
-    let press = 0.0
+    let sse: f64 = 0.0
+    let sst: f64 = 0.0
+    let press: f64 = 0.0
     for i in 0..n {
-        let guess = 0.0
+        let guess: f64 = 0.0
         for a in 0..k { guess = guess + beta[a] * cell(rows, width, i, a) }
         let e = y[i] - guess
         sse = sse + e * e
         sst = sst + (y[i] - my) * (y[i] - my)
-        let h = 0.0
+        let h: f64 = 0.0
         for a in 0..k {
             for b in 0..k { h = h + cell(rows, width, i, a) * inv[a * k + b] * cell(rows, width, i, b) }
         }

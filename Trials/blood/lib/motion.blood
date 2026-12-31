@@ -62,7 +62,7 @@ fn finest(match_: [f64], lag: u64) -> f64 {
 }
 
 fn energy(p: Piece, a: u64, b: u64) -> f64 {
-    let e = 0.0
+    let e: f64 = 0.0
     for i in a..b { e = e + (p.x[i] * p.x[i] + p.y[i] * p.y[i] + p.z[i] * p.z[i]) }
     e
 }
@@ -84,9 +84,9 @@ fn keeps(s: [f64], a: u64, b: u64, lag: u64) -> bool {
     let hi = smaller(s.len(), b + lag)
     let m = less(hi, lag + lo)
     if m < larger(2, lag / 2) { return true }
-    let both = 0.0
-    let uu = 0.0
-    let vv = 0.0
+    let both: f64 = 0.0
+    let uu: f64 = 0.0
+    let vv: f64 = 0.0
     for i in lo..(lo + m) {
         both = both + s[i] * s[i + lag]
         uu = uu + s[i] * s[i]
@@ -97,12 +97,12 @@ fn keeps(s: [f64], a: u64, b: u64, lag: u64) -> bool {
 }
 
 fn main_line(p: Piece, a: u64, b: u64) -> (f64, f64, f64) {
-    let xx = 0.0
-    let xy = 0.0
-    let xz = 0.0
-    let yy = 0.0
-    let yz = 0.0
-    let zz = 0.0
+    let xx: f64 = 0.0
+    let xy: f64 = 0.0
+    let xz: f64 = 0.0
+    let yy: f64 = 0.0
+    let yz: f64 = 0.0
+    let zz: f64 = 0.0
     for i in a..b {
         let x = p.x[i] + 0.0
         let y = p.y[i] + 0.0
@@ -114,9 +114,9 @@ fn main_line(p: Piece, a: u64, b: u64) -> (f64, f64, f64) {
         yz = yz + y * z
         zz = zz + z * z
     }
-    let v0 = 0.0
-    let v1 = 0.0
-    let v2 = 1.0
+    let v0: f64 = 0.0
+    let v1: f64 = 0.0
+    let v2: f64 = 1.0
     if xx >= yy && xx >= zz {
         v0 = 1.0
         v2 = 0.0
@@ -160,14 +160,14 @@ fn listen(p: Piece, w0: u64, length: u64, shortest: f64, longest: f64, footfall:
     if last <= first + 2 { return none }
     let same = Vec.filled<f64>(last + 1, 0.0)
     for lag in first..(last + 1) {
-        let both = 0.0
+        let both: f64 = 0.0
         for i in 0..(length - lag) { both = both + s[i] * s[i + lag] }
         let a = squares[length - lag] + 0.0
         let b = squares[length] - squares[lag]
         if a > 0.0 && b > 0.0 { same[lag] = both / root(a * b) }
     }
     let peaks = Vec.new<u64>()
-    let top = 0.0
+    let top: f64 = 0.0
     for lag in (first + 1)..last {
         if same[lag] > same[lag - 1] && same[lag] >= same[lag + 1] {
             peaks.push(lag)

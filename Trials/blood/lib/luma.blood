@@ -42,7 +42,7 @@ pub fn race_totals(means: [f64], spreads: [f64], day_spread: f64, seed: u64, mut
         let state = seed
         for i in 0..totals.len() {
             let day = 1.0 + day_spread * gauss(mut state)
-            let sum = 0.0
+            let sum: f64 = 0.0
             for p in 0..means.len() {
                 let share = day + spreads[p] * gauss(mut state)
                 if share < 0.6 { share = 0.6 }

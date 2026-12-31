@@ -26,7 +26,7 @@ fn round(x: f64) -> f64 {
 fn count_of(x: f64) -> u64 { if x > 0.0 { x.to_u64() } else { 0 } }
 
 fn mean(x: [f64]) -> f64 {
-    let sum = 0.0
+    let sum: f64 = 0.0
     for i in 0..x.len() { sum = sum + x[i] }
     sum / x.len().to_f64()
 }
@@ -88,7 +88,7 @@ fn robust(x: [f64]) -> f64 {
 
 fn deviation(x: [f64]) -> f64 {
     let m = mean(x)
-    let sum = 0.0
+    let sum: f64 = 0.0
     for i in 0..x.len() { sum = sum + (x[i] - m) * (x[i] - m) }
     root(sum / (x.len() - 1).to_f64())
 }
