@@ -1,0 +1,131 @@
+namespace luma
+
+// The Lab: the cloud of nights, the recovery landscape and turning points.
+
+@export("luma_cholesky")
+pub fn cholesky(m: [f64], n: u64, mut l: [f64]) -> i32 {
+    for i in 0..(n * n) { l[i] = 0.0 }
+    for i in 0..n {
+        for j in 0..(i + 1) {
+            let sum = m[i * n + j] + 0.0
+            for k in 0..j { sum = sum - l[i * n + k] * l[j * n + k] }
+            if i == j {
+                if !(sum > 1e-9) { return 0 }
+                l[i * n + i] = root(sum)
+            } else {
+                l[i * n + j] = sum / l[j * n + j]
+            }
+        }
+    }
+    1
+}
+
+/// Recovery near one combination of sleep and strain. `skip` names a night to leave out, or none when past the end.
+@export("luma_level_near")
+pub fn level_near(sleep: [f64], strain: [f64], recovery: [f64], h: f64, s: f64, wide: f64, tall: f64, skip: u64, need: f64, mut out: [f64]) -> i32 {
+    provide { Maths } { level(sleep, strain, recovery, h, s, wide, tall, skip, need, mut out) }
+}
+
+fn level(sleep: [f64], strain: [f64], recovery: [f64], h: f64, s: f64, wide: f64, tall: f64, skip: u64, need: f64, mut out: [f64]) -> i32 needs { Maths } {
+    let sum = 0.0
+    let weight = 0.0
+    for i in 0..sleep.len() {
+        if i == skip { continue }
+        let a = (sleep[i] - h) / wide
+        let b = (strain[i] - s) / tall
+        let w = Maths.exp(-0.5 * (a * a + b * b))
+        sum = sum + w * recovery[i]
+        weight = weight + w
+    }
+    if !(weight >= need) { return 0 }
+    out[0] = sum / weight
+    1
+}
+
+/// The split that separates two sides best: where it is and how well, or 0 where there is none.
+fn best(x: [f64], edge: u64) -> (u64, f64) {
+    let n = x.len()
+    if n < 2 * edge { return (0, 0.0) }
+    let s = Vec.filled<f64>(n + 1, 0.0)
+    let q = Vec.filled<f64>(n + 1, 0.0)
+    for i in 0..n {
+        s[i + 1] = s[i] + x[i]
+        q[i + 1] = q[i] + x[i] * x[i]
+    }
+    let at: u64 = 0
+    let top = 0.0
+    for k in edge..(n - edge + 1) {
+        let a = k.to_f64()
+        let b = (n - k).to_f64()
+        let ma = s[k] / a
+        let mb = (s[n] - s[k]) / b
+        let va = most(0.0, q[k] / a - ma * ma) * a / (a - 1.0)
+        let vb = most(0.0, (q[n] - q[k]) / b - mb * mb) * b / (b - 1.0)
+        let se = root(va / a + vb / b)
+        if !(se > 1e-9) { continue }
+        let t = size(ma - mb) / se
+        if t > top {
+            at = k
+            top = t
+        }
+    }
+    (at, top)
+}
+
+/// A whole number under `n`, as Swift draws one from the same generator.
+@overflow(wrap)
+fn under(mut state: u64, n: u64) -> u64 {
+    let r = next(mut state)
+    if r * n < n {
+        let t = (0 - n) % n
+        while r * n < t { r = next(mut state) }
+    }
+    ((r >> 32) * n + (((r & 0xFFFFFFFF) * n) >> 32)) >> 32
+}
+
+/// The latest step in a series: where it is, and how often shuffled weeks give one as large.
+@export("luma_step")
+pub fn step(x: [f64], mut out: [f64]) -> i32 {
+    let n = x.len()
+    let found = best(x, 10)
+    if found.0 == 0 { return 0 }
+    let state: u64 = 0x5455524E
+    let count = (n + 6) / 7
+    let blocks = Vec.filled<u64>(count, 0)
+    for i in 0..count { blocks[i] = i }
+    let mixed = Vec.filled<f64>(n, 0.0)
+    let bigger: u64 = 0
+    for _ in 0..199u64 {
+        let amount = count
+        let i: u64 = 0
+        while amount > 1 {
+            let j = i + under(mut state, amount)
+            amount = amount - 1
+            let a = b_at(blocks, i)
+            let b = b_at(blocks, j)
+            blocks[i] = b
+            blocks[j] = a
+            i = i + 1
+        }
+        let at: u64 = 0
+        for b in 0..count {
+            let from = b_at(blocks, b) * 7
+            for k in from..smaller(from + 7, n) {
+                mixed[at] = x[k]
+                at = at + 1
+            }
+        }
+        let other = best(mixed, 10)
+        if other.0 > 0 && other.1 >= found.1 { bigger = bigger + 1 }
+    }
+    let p = (bigger + 1).to_f64() / 200.0
+    if p > 0.02 { return 0 }
+    // A later step after this one is the one that describes now.
+    if n - found.0 >= 24 && step(x[found.0..n], mut out) == 1 {
+        out[0] = out[0] + found.0.to_f64()
+        return 1
+    }
+    out[0] = found.0.to_f64()
+    out[1] = p
+    1
+}

@@ -1,0 +1,407 @@
+namespace luma
+
+// The statistics of `LStat`. Each export answers 1 when there is a figure and 0 when there is not.
+
+@export("luma_percentile")
+pub fn percentile(x: [f64], p: f64, mut out: [f64]) -> i32 {
+    if x.len() == 0 { return 0 }
+    out[0] = between(sorted(x), p)
+    1
+}
+
+@export("luma_robust_sd")
+pub fn robust_sd(x: [f64], mut out: [f64]) -> i32 {
+    if x.len() == 0 { return 0 }
+    out[0] = robust(x)
+    1
+}
+
+@export("luma_sd")
+pub fn sd(x: [f64], mut out: [f64]) -> i32 {
+    if x.len() < 2 { return 0 }
+    out[0] = deviation(x)
+    1
+}
+
+/// Middle, spread and count.
+@export("luma_baseline")
+pub fn baseline(history: [f64], window: u64, minimum: u64, mut out: [f64]) -> i32 {
+    let recent = history[less(history.len(), window)..history.len()]
+    if recent.len() < minimum || recent.len() == 0 { return 0 }
+    let c = median(recent)
+    let r = robust(recent)
+    let s = if r > 0.0 { r } else if recent.len() >= 2 { deviation(recent) } else { 0.0 }
+    out[0] = c
+    out[1] = if s > 0.0 { s } else { most(size(c) * 0.03, 0.01) }
+    out[2] = recent.len().to_f64()
+    1
+}
+
+@export("luma_ewma")
+pub fn ewma(x: [f64], tau: f64, mut out: [f64]) {
+    if x.len() == 0 { return }
+    if !(tau > 0.0) {
+        for i in 0..x.len() { out[i] = x[i] }
+        return
+    }
+    let y = x[0]
+    for i in 0..x.len() {
+        y = y + (x[i] - y) / tau
+        out[i] = y
+    }
+}
+
+@export("luma_theil_sen")
+pub fn theil_sen(y: [f64], mut out: [f64]) -> i32 {
+    let n = y.len()
+    if n < 3 { return 0 }
+    let slopes = Vec.with_capacity<f64>(n * (n - 1) / 2)
+    for i in 0..(n - 1) {
+        for j in (i + 1)..n { slopes.push((y[j] - y[i]) / (j - i).to_f64()) }
+    }
+    let slope = median(slopes)
+    let rest = Vec.with_capacity<f64>(n)
+    for i in 0..n { rest.push(y[i] - slope * i.to_f64()) }
+    out[0] = slope
+    out[1] = median(rest)
+    1
+}
+
+fn normal_under(z: f64) -> f64 needs { Maths } { 0.5 * Maths.erfc(-z / root(2.0)) }
+
+@export("luma_mann_kendall")
+pub fn mann_kendall(y: [f64], mut out: [f64]) -> i32 {
+    provide { Maths } { trend(y, mut out) }
+}
+
+fn trend(y: [f64], mut out: [f64]) -> i32 needs { Maths } {
+    let n = y.len()
+    if n < 6 { return 0 }
+    let s = 0.0
+    for i in 0..(n - 1) {
+        for j in (i + 1)..n {
+            if y[j] > y[i] { s = s + 1.0 } else if y[j] < y[i] { s = s - 1.0 }
+        }
+    }
+    let v = sorted(y)
+    let ties = 0.0
+    let i: u64 = 0
+    while i < n {
+        let j = i + 1
+        while j < n && v[j] == v[i] { j = j + 1 }
+        let c = j - i
+        ties = ties + (c * (c - 1) * (2 * c + 5)).to_f64()
+        i = j
+    }
+    let spread = ((n * (n - 1) * (2 * n + 5)).to_f64() - ties) / 18.0
+    if !(spread > 0.0) {
+        out[0] = 0.0
+        out[1] = 0.0
+        out[2] = 1.0
+        return 1
+    }
+    let z = if s > 0.0 { (s - 1.0) / root(spread) } else if s < 0.0 { (s + 1.0) / root(spread) } else { 0.0 }
+    out[0] = s / ((n * (n - 1)).to_f64() / 2.0)
+    out[1] = z
+    out[2] = 2.0 * (1.0 - normal_under(size(z)))
+    1
+}
+
+@export("luma_linear_fit")
+pub fn linear_fit(x: [f64], y: [f64], mut out: [f64]) -> i32 {
+    let n = smaller(x.len(), y.len())
+    if n < 3 { return 0 }
+    let mx = mean(x[0..n])
+    let my = mean(y[0..n])
+    let sxx = 0.0
+    let sxy = 0.0
+    let syy = 0.0
+    for i in 0..n {
+        sxx = sxx + (x[i] - mx) * (x[i] - mx)
+        sxy = sxy + (x[i] - mx) * (y[i] - my)
+        syy = syy + (y[i] - my) * (y[i] - my)
+    }
+    if !(sxx > 0.0) { return 0 }
+    let b = sxy / sxx
+    out[0] = b
+    out[1] = my - b * mx
+    out[2] = if syy > 0.0 { (sxy * sxy) / (sxx * syy) } else { 0.0 }
+    1
+}
+
+fn fraction(x: f64, a: f64, b: f64) -> f64 {
+    let tiny = 1e-300
+    let c = 1.0
+    let d = 1.0 - (a + b) * x / (a + 1.0)
+    if size(d) < tiny { d = tiny }
+    d = 1.0 / d
+    let h = d
+    for m in 1..301u64 {
+        let mm = m.to_f64()
+        let num = mm * (b - mm) * x / ((a + 2.0 * mm - 1.0) * (a + 2.0 * mm))
+        d = 1.0 + num * d
+        if size(d) < tiny { d = tiny }
+        c = 1.0 + num / c
+        if size(c) < tiny { c = tiny }
+        d = 1.0 / d
+        h = h * (d * c)
+        num = -(a + mm) * (a + b + mm) * x / ((a + 2.0 * mm) * (a + 2.0 * mm + 1.0))
+        d = 1.0 + num * d
+        if size(d) < tiny { d = tiny }
+        c = 1.0 + num / c
+        if size(c) < tiny { c = tiny }
+        d = 1.0 / d
+        let delta = d * c
+        h = h * delta
+        if size(delta - 1.0) < 1e-12 { break }
+    }
+    h
+}
+
+fn incomplete_beta(x: f64, a: f64, b: f64) -> f64 needs { Maths } {
+    if x <= 0.0 { return 0.0 }
+    if x >= 1.0 { return 1.0 }
+    let ln = Maths.lgamma(a) + Maths.lgamma(b) - Maths.lgamma(a + b)
+    let front = Maths.exp(a * Maths.log(x) + b * Maths.log(1.0 - x) - ln)
+    if x < (a + 1.0) / (a + b + 2.0) { return front * fraction(x, a, b) / a }
+    1.0 - front * fraction(1.0 - x, b, a) / b
+}
+
+fn student_under(t: f64, df: f64) -> f64 needs { Maths } {
+    if !(df > 0.0) { return 0.0 / 0.0 }
+    let x = df / (df + t * t)
+    let tail = 0.5 * incomplete_beta(x, df / 2.0, 0.5)
+    if t >= 0.0 { 1.0 - tail } else { tail }
+}
+
+@export("luma_student_cdf")
+pub fn student_cdf(t: f64, df: f64) -> f64 { provide { Maths } { student_under(t, df) } }
+
+fn quantile(p: f64, df: f64) -> f64 needs { Maths } {
+    if !(p > 0.0 && p < 1.0 && df > 0.0) { return 0.0 }
+    if p == 0.5 { return 0.0 }
+    if p < 0.5 { return -quantile(1.0 - p, df) }
+    let lo = 0.0
+    let hi = 1.0
+    while student_under(hi, df) < p && hi < 1e6 { hi = hi * 2.0 }
+    for _ in 0..80u64 {
+        let mid = (lo + hi) / 2.0
+        if student_under(mid, df) < p { lo = mid } else { hi = mid }
+    }
+    (lo + hi) / 2.0
+}
+
+@export("luma_student_quantile")
+pub fn student_quantile(p: f64, df: f64) -> f64 { provide { Maths } { quantile(p, df) } }
+
+fn together(x: [f64], y: [f64], mut out: [f64]) -> i32 needs { Maths } {
+    let n = smaller(x.len(), y.len())
+    if n < 4 { return 0 }
+    let mx = mean(x[0..n])
+    let my = mean(y[0..n])
+    let sxx = 0.0
+    let sxy = 0.0
+    let syy = 0.0
+    for i in 0..n {
+        sxx = sxx + (x[i] - mx) * (x[i] - mx)
+        sxy = sxy + (x[i] - mx) * (y[i] - my)
+        syy = syy + (y[i] - my) * (y[i] - my)
+    }
+    if !(sxx > 0.0 && syy > 0.0) { return 0 }
+    let r = held(sxy / root(sxx * syy), -1.0, 1.0)
+    let df = (n - 2).to_f64()
+    out[0] = r
+    out[1] = 0.0
+    if size(r) < 1.0 {
+        let t = r * root(df / (1.0 - r * r))
+        if size(t) < 1.7976931348623157e308 { out[1] = 2.0 * (1.0 - student_under(size(t), df)) }
+    }
+    1
+}
+
+@export("luma_pearson")
+pub fn pearson(x: [f64], y: [f64], mut out: [f64]) -> i32 { provide { Maths } { together(x, y, mut out) } }
+
+fn ranks(x: [f64]) -> Vec<f64> {
+    let n = x.len()
+    let o = order(x)
+    let r = Vec.filled<f64>(n, 0.0)
+    let i: u64 = 0
+    while i < n {
+        let j = i
+        while j + 1 < n && x[b_at(o, j + 1)] == x[b_at(o, i)] { j = j + 1 }
+        let mid = (i + j).to_f64() / 2.0 + 1.0
+        for k in i..(j + 1) { r[b_at(o, k)] = mid }
+        i = j + 1
+    }
+    r
+}
+
+@export("luma_spearman")
+pub fn spearman(x: [f64], y: [f64], mut out: [f64]) -> i32 {
+    let n = smaller(x.len(), y.len())
+    provide { Maths } { together(ranks(x[0..n]), ranks(y[0..n]), mut out) }
+}
+
+/// Mean of each, their difference, Hedges' g and p.
+@export("luma_welch")
+pub fn welch(a: [f64], b: [f64], mut out: [f64]) -> i32 { provide { Maths } { apart(a, b, mut out) } }
+
+fn apart(a: [f64], b: [f64], mut out: [f64]) -> i32 needs { Maths } {
+    if a.len() < 3 || b.len() < 3 { return 0 }
+    let ma = mean(a)
+    let mb = mean(b)
+    let sa = deviation(a)
+    let sb = deviation(b)
+    let na = a.len().to_f64()
+    let nb = b.len().to_f64()
+    let va = sa * sa / na
+    let vb = sb * sb / nb
+    let pooled = root(((na - 1.0) * sa * sa + (nb - 1.0) * sb * sb) / (na + nb - 2.0))
+    let d = if pooled > 0.0 { (ma - mb) / pooled } else { 0.0 }
+    out[0] = ma
+    out[1] = mb
+    out[2] = ma - mb
+    out[3] = 0.0
+    out[4] = 1.0
+    if !(va + vb > 0.0) { return 1 }
+    out[3] = d * (1.0 - 3.0 / (4.0 * (na + nb) - 9.0))
+    let t = (ma - mb) / root(va + vb)
+    let df = (va + vb) * (va + vb) / (va * va / (na - 1.0) + vb * vb / (nb - 1.0))
+    out[4] = 2.0 * (1.0 - student_under(size(t), df))
+    1
+}
+
+/// 1 for each hypothesis that survives.
+@export("luma_benjamini_hochberg")
+pub fn benjamini_hochberg(p: [f64], q: f64, mut keep: [f64]) {
+    let m = p.len()
+    let o = order(p)
+    let upto: u64 = 0
+    for k in 0..m {
+        keep[k] = 0.0
+        if p[b_at(o, k)] <= (k + 1).to_f64() / m.to_f64() * q { upto = k + 1 }
+    }
+    for k in 0..upto { keep[b_at(o, k)] = 1.0 }
+}
+
+@export("luma_serial")
+pub fn serial(x: [f64], mut out: [f64]) -> i32 {
+    if x.len() < 6 { return 0 }
+    let m = mean(x)
+    let num = 0.0
+    let den = 0.0
+    for i in 0..x.len() {
+        den = den + (x[i] - m) * (x[i] - m)
+        if i > 0 { num = num + (x[i] - m) * (x[i - 1] - m) }
+    }
+    if !(den > 0.0) { return 0 }
+    out[0] = num / den
+    1
+}
+
+/// The inverse of a small square matrix laid out row by row.
+@export("luma_invert")
+pub fn invert(m: [f64], n: u64, mut inv: [f64]) -> i32 {
+    let a = m.to_vec()
+    let scale = 0.0
+    for i in 0..(n * n) {
+        inv[i] = 0.0
+        scale = most(scale, size(m[i]))
+    }
+    for i in 0..n { inv[i * n + i] = 1.0 }
+    if !(scale > 0.0) { return 0 }
+    for col in 0..n {
+        let pivot = col
+        for r in (col + 1)..larger(col + 1, n) {
+            if size(a[r * n + col]) > size(a[pivot * n + col]) { pivot = r }
+        }
+        if !(size(a[pivot * n + col]) > scale * 1e-10) { return 0 }
+        if pivot != col {
+            for c in 0..n {
+                let t = a[pivot * n + c] + 0.0
+                let w = a[col * n + c] + 0.0
+                a[pivot * n + c] = w
+                a[col * n + c] = t
+                let ti = inv[pivot * n + c] + 0.0
+                let wi = inv[col * n + c] + 0.0
+                inv[pivot * n + c] = wi
+                inv[col * n + c] = ti
+            }
+        }
+        let d = a[col * n + col] + 0.0
+        for c in 0..n {
+            a[col * n + c] = a[col * n + c] / d
+            inv[col * n + c] = inv[col * n + c] / d
+        }
+        for r in 0..n {
+            if r == col { continue }
+            let f = a[r * n + col] + 0.0
+            if f == 0.0 { continue }
+            for c in 0..n {
+                a[r * n + c] = a[r * n + c] - f * a[col * n + c]
+                inv[r * n + c] = inv[r * n + c] - f * inv[col * n + c]
+            }
+        }
+    }
+    1
+}
+
+/// `rows` holds `width` inputs for each `y`. Into `out` go the k = width + 1 coefficients, their k standard
+/// errors, their k p-values, then R², the left-out R² and the residual spread.
+@export("luma_regress")
+pub fn regress(y: [f64], rows: [f64], width: u64, mut out: [f64]) -> i32 { provide { Maths } { fit(y, rows, width, mut out) } }
+
+fn cell(rows: [f64], width: u64, i: u64, a: u64) -> f64 { if a == 0 { 1.0 } else { rows[i * width + a - 1] } }
+
+fn fit(y: [f64], rows: [f64], width: u64, mut out: [f64]) -> i32 needs { Maths } {
+    let n = y.len()
+    if width < 1 || rows.len() != n * width { return 0 }
+    let k = width + 1
+    if n < k + 3 { return 0 }
+    let my = mean(y)
+    let xtx = Vec.filled<f64>(k * k, 0.0)
+    let xty = Vec.filled<f64>(k, 0.0)
+    for i in 0..n {
+        for a in 0..k {
+            let ra = cell(rows, width, i, a)
+            xty[a] = xty[a] + ra * y[i]
+            for b in 0..k { xtx[a * k + b] = xtx[a * k + b] + ra * cell(rows, width, i, b) }
+        }
+    }
+    let inv = Vec.filled<f64>(k * k, 0.0)
+    if invert(xtx, k, mut inv) == 0 { return 0 }
+    let beta = Vec.filled<f64>(k, 0.0)
+    for a in 0..k {
+        for b in 0..k { beta[a] = beta[a] + inv[a * k + b] * xty[b] }
+    }
+    let sse = 0.0
+    let sst = 0.0
+    let press = 0.0
+    for i in 0..n {
+        let guess = 0.0
+        for a in 0..k { guess = guess + beta[a] * cell(rows, width, i, a) }
+        let e = y[i] - guess
+        sse = sse + e * e
+        sst = sst + (y[i] - my) * (y[i] - my)
+        let h = 0.0
+        for a in 0..k {
+            for b in 0..k { h = h + cell(rows, width, i, a) * inv[a * k + b] * cell(rows, width, i, b) }
+        }
+        let left = 1.0 - h
+        press = press + (if left > 1e-9 { (e / left) * (e / left) } else { e * e })
+    }
+    if !(sst > 0.0) { return 0 }
+    let df = (n - k).to_f64()
+    let variance = sse / df
+    for a in 0..k {
+        let s = root(most(0.0, variance * inv[a * k + a]))
+        out[a] = beta[a]
+        out[k + a] = s
+        out[2 * k + a] = if s > 0.0 { 2.0 * (1.0 - student_under(size(beta[a] / s), df)) } else { 1.0 }
+    }
+    out[3 * k] = 1.0 - sse / sst
+    out[3 * k + 1] = 1.0 - press / sst
+    out[3 * k + 2] = root(variance)
+    1
+}

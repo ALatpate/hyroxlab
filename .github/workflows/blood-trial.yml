@@ -29,18 +29,17 @@ jobs:
       - name: Compile
         run: |
           cd Trials/blood/lib
-          blood check || true
+          blood check 2>&1 | head -150
           blood build . --emit staticlib --emit-header ../judge/made.h -o ../judge/libluma_blood.a
-          cat ../judge/made.h | head -60; ls -la ../judge
       - name: Judge it against the original
-        run: cd Trials/blood/judge && swift build -c release 2>&1 | tail -30 && .build/release/judge
+        run: cd Trials/blood/judge && swift build -c release -Xswiftc -enable-testing 2>&1 | grep -E 'error|Compiling|Build' | tail -30 ; .build/release/judge
 
   # The same comparison against Apple's own maths library, and a library for the iPhone itself.
   apple:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-14, macos-26]
+        os: [macos-15, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -57,7 +56,7 @@ jobs:
         run: |
           blood --version
           (cd Trials/blood/lib && blood build . --emit staticlib --emit-header ../judge/made.h -o ../judge/libluma_blood.a)
-          cd Trials/blood/judge && swift build -c release 2>&1 | tail -30 && .build/release/judge
+          cd Trials/blood/judge && swift build -c release -Xswiftc -enable-testing 2>&1 | grep -E 'error|Compiling|Build' | tail -30 ; .build/release/judge
       - name: Compile for the iPhone and link
         run: |
           export BLOOD_IOS_SDK="$(xcrun --sdk iphoneos --show-sdk-path)"

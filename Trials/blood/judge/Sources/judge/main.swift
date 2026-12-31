@@ -51,4 +51,20 @@ func time(_ f: () -> [Double]) -> Double {
 }
 let s = time { original(means, spreads, 0.02, 9, 4000) }, z = time { inBlood(means, spreads, 0.02, 9, 4000) }
 print(String(format: "4,000 races: Swift %.2f ms, Blood %.2f ms", s, z))
-exit(wrong + gusts == 0 ? 0 : 1)
+judgeParts()
+var off = 0
+for (name, m) in table {
+    off += m.different
+    print("\(m.different == 0 ? "same" : "DIFF")  \(name): \(m.compared) compared, \(m.different) different\(m.first.isEmpty ? "" : "  " + m.first)")
+}
+var clock = SeededRNG(seed: 5)
+let long = wrist(seconds: 600, &clock), band = 130.0...220.0
+let piece = { MotionCounter.Piece(long, from: 100, to: 700, longest: 60 / 130)! }
+let s1 = time { let t = MotionCounter.tally(piece(), band: band, byFootfall: true); return [Double](repeating: t.covered, count: 8) }
+let b1 = time { var o = [0.0, 0, 0, 0], q = [Double](repeating: 0, count: 5000); _ = luma_tally(long.x, long.x.count, long.y, long.y.count, long.z, long.z.count, 0, 60000, 130, 220, 1, &o, 4, &q, 5000); return [Double](repeating: o[1], count: 8) }
+print(String(format: "Counting ten minutes of running: Swift %.2f ms, Blood %.2f ms", s1, b1))
+let nights = (0..<120).map { ($0 > 70 ? 2.0 : 0) + clock.gauss() }
+let s2 = time { [Double](repeating: Double(TurningPointModel.step(nights)?.at ?? 1), count: 8) }
+let b2 = time { var o = [1.0, 0]; _ = luma_step(nights, 120, &o, 2); return [Double](repeating: o[0], count: 8) }
+print(String(format: "Finding a turning point: Swift %.2f ms, Blood %.2f ms", s2, b2))
+exit(wrong + gusts + off == 0 ? 0 : 1)

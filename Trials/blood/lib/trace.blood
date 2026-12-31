@@ -1,0 +1,101 @@
+namespace luma
+
+// The ECG trace: each reading's surroundings, and the beats in one unbroken stretch.
+
+fn moving_mean(v: [f64], span: u64) -> Vec<f64> {
+    let n = v.len()
+    let sums = Vec.filled<f64>(n + 1, 0.0)
+    for i in 0..n { sums[i + 1] = sums[i] + v[i] }
+    let half = span / 2
+    let out = Vec.with_capacity<f64>(n)
+    for i in 0..n {
+        let a = less(i, half)
+        let b = smaller(n, i + half + 1)
+        out.push((sums[b] - sums[a]) / (b - a).to_f64())
+    }
+    out
+}
+
+fn upper_middle(v: [f64]) -> f64 {
+    let s = sorted(v)
+    s[v.len() / 2] + 0.0
+}
+
+/// Where each beat is, into `at`, and how far they stand out, into `stand[0]`. Answers how many.
+@export("luma_beats")
+pub fn beats(x: [f64], fs: f64, mut at: [f64], mut stand: [f64]) -> u64 {
+    let n = x.len()
+    stand[0] = 0.0
+    if n < count_of(2.0 * fs) || n <= 2 { return 0 }
+    let base = moving_mean(x, larger(3, count_of(round(0.2 * fs))))
+    let flat = Vec.filled<f64>(n, 0.0)
+    for i in 0..n { flat[i] = x[i] - base[i] }
+    let change = Vec.filled<f64>(n, 0.0)
+    for i in 1..(n - 1) {
+        let d = flat[i + 1] - flat[i - 1]
+        change[i] = d * d
+    }
+    let sharp = moving_mean(change, larger(3, count_of(round(0.12 * fs))))
+    let reach = larger(1, count_of(round(0.25 * fs)) / 2)
+    let candidates = Vec.new<u64>()
+    for i in 1..(n - 1) {
+        if !(sharp[i] > 0.0 && sharp[i] > sharp[i - 1]) { continue }
+        let highest = true
+        for j in less(i, reach)..smaller(n, i + reach + 1) {
+            if sharp[j] > sharp[i] {
+                highest = false
+                break
+            }
+        }
+        if highest { candidates.push(i) }
+    }
+    if candidates.len() < 3 { return 0 }
+    let heights = Vec.with_capacity<f64>(candidates.len())
+    for i in 0..candidates.len() { heights.push(sharp[b_at(candidates, i)] + 0.0) }
+    let ranked = sorted(heights)
+    let tall = ranked[smaller(ranked.len() - 1, count_of(0.9 * ranked.len().to_f64()))] + 0.0
+    let kept = Vec.new<u64>()
+    let levels = Vec.new<f64>()
+    for i in 0..candidates.len() {
+        if heights[i] >= 0.3 * tall {
+            kept.push(b_at(candidates, i))
+            levels.push(heights[i] + 0.0)
+        }
+    }
+    let floor = upper_middle(sharp)
+    let level_ = if levels.len() > 0 { upper_middle(levels) } else { 0.0 }
+    let stands = if floor > 0.0 { least(1000000.0, level_ / floor) } else { 1000000.0 }
+
+    let window = larger(1, count_of(round(0.06 * fs)))
+    let ups: u64 = 0
+    for c in 0..kept.len() {
+        let i = b_at(kept, c)
+        let j = less(i, window)
+        for k in less(i, window)..smaller(n, i + window + 1) {
+            if size(flat[k]) > size(flat[j]) { j = k }
+        }
+        if flat[j] > 0.0 { ups = ups + 1 }
+    }
+    let way = if ups * 2 >= kept.len() { 1.0 } else { -1.0 }
+    let count: u64 = 0
+    for c in 0..kept.len() {
+        let i = b_at(kept, c)
+        let a = larger(1, less(i, window))
+        let b = smaller(n - 1, i + window + 1)
+        if a >= b { continue }
+        let j = a
+        for k in a..b {
+            if way * flat[k] > way * flat[j] { j = k }
+        }
+        let l = way * flat[j - 1]
+        let m = way * flat[j]
+        let r = way * flat[j + 1]
+        let bend = l - 2.0 * m + r
+        let fine = j.to_f64() + (if bend < 0.0 { 0.5 * (l - r) / bend } else { 0.0 })
+        if count > 0 && fine - at[count - 1] < 0.2 * fs { continue }
+        at[count] = fine
+        count = count + 1
+    }
+    stand[0] = stands
+    count
+}

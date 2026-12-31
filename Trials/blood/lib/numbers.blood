@@ -1,0 +1,94 @@
+namespace luma
+
+// Small things the rest is built from. `least` and `most` pick between equals as Swift's min and max do.
+
+fn least(a: f64, b: f64) -> f64 { if b < a { b } else { a } }
+fn most(a: f64, b: f64) -> f64 { if b >= a { b } else { a } }
+fn held(x: f64, lo: f64, hi: f64) -> f64 { least(hi, most(lo, x)) }
+fn root(x: f64) -> f64 { std.f64.sqrt(x) }
+fn size(x: f64) -> f64 { std.f64.abs(x) }
+fn down(x: f64) -> f64 { std.f64.floor(x) }
+fn up(x: f64) -> f64 { -std.f64.floor(-x) }
+fn smaller(a: u64, b: u64) -> u64 { if b < a { b } else { a } }
+fn larger(a: u64, b: u64) -> u64 { if b > a { b } else { a } }
+/// a − b, or nothing when b is the larger.
+fn less(a: u64, b: u64) -> u64 { if a > b { a - b } else { 0 } }
+
+/// To the nearest whole, halves away from nothing.
+fn round(x: f64) -> f64 {
+    let a = size(x)
+    let t = down(a)
+    if a - t >= 0.5 { t = t + 1.0 }
+    if x < 0.0 { -t } else { t }
+}
+
+/// A count from a figure that is never below nothing.
+fn count_of(x: f64) -> u64 { if x > 0.0 { x.to_u64() } else { 0 } }
+
+fn mean(x: [f64]) -> f64 {
+    let sum = 0.0
+    for i in 0..x.len() { sum = sum + x[i] }
+    sum / x.len().to_f64()
+}
+
+/// The places of `x` from its lowest value to its highest; equals keep their order.
+fn order(x: [f64]) -> Vec<u64> {
+    let n = x.len()
+    let a = Vec.filled<u64>(n, 0)
+    let b = Vec.filled<u64>(n, 0)
+    for i in 0..n { a[i] = i }
+    let width: u64 = 1
+    while width < n {
+        let lo: u64 = 0
+        while lo < n {
+            let mid = smaller(lo + width, n)
+            let hi = smaller(lo + 2 * width, n)
+            let i = lo
+            let j = mid
+            for k in lo..hi {
+                let left = i < mid
+                if left && j < hi {
+                    if x[b_at(a, j)] < x[b_at(a, i)] { left = false }
+                }
+                if left { b[k] = b_at(a, i); i = i + 1 } else { b[k] = b_at(a, j); j = j + 1 }
+            }
+            lo = hi
+        }
+        for k in 0..n { a[k] = b_at(b, k) }
+        width = width * 2
+    }
+    a
+}
+
+fn b_at(v: [u64], i: u64) -> u64 { v[i] }
+
+fn sorted(x: [f64]) -> Vec<f64> {
+    let o = order(x)
+    let out = Vec.with_capacity<f64>(x.len())
+    for i in 0..x.len() { out.push(x[b_at(o, i)]) }
+    out
+}
+
+/// A place between the lowest and the highest of values already in order.
+fn between(s: [f64], p: f64) -> f64 {
+    let pos = least(1.0, most(0.0, p)) * (s.len() - 1).to_f64()
+    let lo = count_of(down(pos))
+    let hi = count_of(up(pos))
+    s[lo] + (s[hi] - s[lo]) * (pos - lo.to_f64())
+}
+
+fn median(x: [f64]) -> f64 { between(sorted(x), 0.5) }
+
+fn robust(x: [f64]) -> f64 {
+    let m = median(x)
+    let off = Vec.with_capacity<f64>(x.len())
+    for i in 0..x.len() { off.push(size(x[i] - m)) }
+    median(off) * 1.4826
+}
+
+fn deviation(x: [f64]) -> f64 {
+    let m = mean(x)
+    let sum = 0.0
+    for i in 0..x.len() { sum = sum + (x[i] - m) * (x[i] - m) }
+    root(sum / (x.len() - 1).to_f64())
+}

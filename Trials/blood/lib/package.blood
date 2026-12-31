@@ -1,6 +1,6 @@
 Package {
     name: "luma"
-    version: "0.1.0"
+    version: "0.2.0"
     entry: "luma"
-    ffi: Ffi { symbols: ["luma_*", "log", "cos", "sin", "exp", "tanh"] }
+    ffi: Ffi { symbols: ["luma_*", "log", "cos", "sin", "exp", "tanh", "lgamma", "erfc", "pow", "asin"] }
 }

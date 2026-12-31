@@ -7,6 +7,10 @@ shareable extern service Maths {
     fn sin(x: f64) -> f64 = "sin"
     fn exp(x: f64) -> f64 = "exp"
     fn tanh(x: f64) -> f64 = "tanh"
+    fn lgamma(x: f64) -> f64 = "lgamma"
+    fn erfc(x: f64) -> f64 = "erfc"
+    fn pow(x: f64, y: f64) -> f64 = "pow"
+    fn asin(x: f64) -> f64 = "asin"
 }
 
 /// SplitMix64, as `SeededRNG` in LumaCore.

@@ -1,0 +1,91 @@
+namespace luma
+
+// Beats, breathing, load and running.
+
+@export("luma_rmssd")
+pub fn rmssd(intervals: [f64], min_beats: u64, mut out: [f64]) -> i32 {
+    let clean = Vec.with_capacity<f64>(intervals.len())
+    for i in 0..intervals.len() {
+        if intervals[i] >= 300.0 && intervals[i] <= 2000.0 { clean.push(intervals[i] + 0.0) }
+    }
+    if clean.len() < larger(2, min_beats) { return 0 }
+    let sum = 0.0
+    let n: u64 = 0
+    for i in 1..clean.len() {
+        let a = clean[i - 1]
+        let b = clean[i]
+        if !(size(b - a) <= 0.2 * a) { continue }
+        sum = sum + (b - a) * (b - a)
+        n = n + 1
+    }
+    if n < larger(1, min_beats / 2) { return 0 }
+    out[0] = root(sum / n.to_f64())
+    1
+}
+
+@export("luma_trimp")
+pub fn trimp(minutes: f64, avg: f64, rest: f64, top: f64, female: i32, mut out: [f64]) -> i32 {
+    if !(minutes > 0.0 && top > rest + 20.0 && avg > rest) { return 0 }
+    let x = held((avg - rest) / (top - rest), 0.0, 1.0)
+    let a = if female == 1 { 0.86 } else { 0.64 }
+    let b = if female == 1 { 1.67 } else { 1.92 }
+    provide { Maths } { out[0] = minutes * x * a * Maths.exp(b * x) }
+    1
+}
+
+@export("luma_load_from_strain")
+pub fn load_from_strain(s: f64) -> f64 { provide { Maths } { -Maths.log(1.0 - held(s, 0.0, 20.5) / 21.5) * 100.0 } }
+
+@export("luma_riegel")
+pub fn riegel(d1: f64, t1: f64, d2: f64, k: f64) -> f64 { provide { Maths } { t1 * Maths.pow(d2 / d1, k) } }
+
+@export("luma_metres")
+pub fn metres(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
+    provide { Maths } {
+        let rad = 3.141592653589793 / 180.0
+        let dlat = (lat2 - lat1) * rad
+        let dlon = (lon2 - lon1) * rad
+        let h = Maths.sin(dlat / 2.0) * Maths.sin(dlat / 2.0) + Maths.cos(lat1 * rad) * Maths.cos(lat2 * rad) * Maths.sin(dlon / 2.0) * Maths.sin(dlon / 2.0)
+        12742000.0 * Maths.asin(least(1.0, root(h)))
+    }
+}
+
+/// The least time over a distance, from cumulative seconds and metres.
+@export("luma_fastest")
+pub fn fastest(t: [f64], d: [f64], distance: f64, mut out: [f64]) -> i32 {
+    let n = t.len()
+    if n < 2 { return 0 }
+    if !(d[n - 1] >= distance) { return 0 }
+    let found = 0
+    let quickest = 0.0
+    let j: u64 = 0
+    for i in 0..n {
+        while j < n && d[j] - d[i] < distance { j = j + 1 }
+        if j >= n { break }
+        let need = d[i] + distance
+        let share = (need - d[j - 1]) / most(1e-6, d[j] - d[j - 1])
+        let cross = t[j - 1] + share * (t[j] - t[j - 1])
+        let took = cross - t[i]
+        if found == 0 || took < quickest { quickest = took }
+        found = 1
+    }
+    if found == 0 { return 0 }
+    out[0] = quickest
+    1
+}
+
+/// Climb with three metres of play, so that a position that wavers is not a hill.
+@export("luma_climb")
+pub fn climb(altitude: [f64]) -> f64 {
+    if altitude.len() == 0 { return 0.0 }
+    let gain = 0.0
+    let from = altitude[0] + 0.0
+    for i in 1..altitude.len() {
+        let a = altitude[i] + 0.0
+        if a - from >= 3.0 {
+            gain = gain + (a - from)
+            from = a
+        } else if from - a >= 3.0 { from = a }
+    }
+    gain
+}
