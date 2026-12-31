@@ -7,7 +7,7 @@ import Foundation
 public struct PetSpot: Equatable, Sendable {
     public var x: Double, y: Double
     public init(_ x: Double, _ y: Double) { self.x = x; self.y = y }
-    func far(_ o: PetSpot) -> Double { ((x - o.x) * (x - o.x) + (y - o.y) * (y - o.y)).squareRoot() }
+    public func far(_ o: PetSpot) -> Double { ((x - o.x) * (x - o.x) + (y - o.y) * (y - o.y)).squareRoot() }
 }
 
 /// Something in the picture that Nami can go and see.
@@ -20,8 +20,12 @@ public struct PetThing: Equatable, Sendable {
 
 public struct PetField: Equatable, Sendable {
     public enum Place: String, CaseIterable, Sendable { case today, sleep, train, fuel, lab }
-    /// Something that stands on the ground: it is walked in front of, never through.
-    struct Solid: Equatable, Sendable { let from: Double, to: Double, base: Double }
+    /// Something that stands on the ground: it is walked round, never through. `depth` is how far back it
+    /// reaches; what is narrow can be passed behind.
+    struct Solid: Equatable, Sendable { let from: Double, to: Double, base: Double; var depth = 999.0 }
+
+    /// How far up the picture one step straight away from the reader goes. The reader looks a little down on it all.
+    public static let lean = 0.408
 
     public let place: Place
     /// Every 10 across: where the land begins, how far down one can go, and where the water begins.
@@ -42,8 +46,11 @@ public struct PetField: Equatable, Sendable {
         return t[i] + (t[i + 1] - t[i]) * (f - Double(i))
     }
 
-    func top(_ x: Double) -> Double { PetField.line(skyline, x) + 5 }
+    /// There is ground under the whole of a body, not only under its middle.
+    func top(_ x: Double) -> Double { max(PetField.line(skyline, x - 15), PetField.line(skyline, x), PetField.line(skyline, x + 15)) + 5 }
     func bottom(_ x: Double) -> Double { max(top(x) + 1, PetField.line(floor, x)) }
+    /// 0 on land to 1 where it swims.
+    public func depth(_ s: PetSpot) -> Double { shore.map { min(1, max(0, (s.y - PetField.line($0, s.x)) / 8)) } ?? 0 }
     public func isWet(_ s: PetSpot) -> Bool { shore.map { s.y > PetField.line($0, s.x) + 2 } ?? false }
     func shoreline(_ x: Double) -> Double? { shore.map { PetField.line($0, x) } }
 
@@ -58,8 +65,30 @@ public struct PetField: Equatable, Sendable {
     public func hold(_ s: PetSpot) -> PetSpot {
         let x = min(376, max(14, s.x))
         var y = min(bottom(x), max(top(x), s.y))
-        for o in solids where x > o.from && x < o.to && y < o.base { y = min(bottom(x), o.base) }
+        for o in solids where x > o.from && x < o.to && y < o.base && y > o.base - o.depth {
+            let back = o.base - o.depth
+            y = y < o.base - o.depth / 2 && back > top(x) ? back : min(bottom(x), o.base)
+        }
         return PetSpot(x, y)
+    }
+
+    /// Whether someone standing here would be out of sight.
+    func hides(_ s: PetSpot) -> Bool { solids.contains { s.x > $0.from - 12 && s.x < $0.to + 12 && s.y < $0.base } }
+
+    /// Where to head for on the way from one spot to another: the spot itself, or the corner of what stands between.
+    func way(_ a: PetSpot, _ b: PetSpot) -> PetSpot {
+        for o in solids {
+            let back = o.base - o.depth
+            func isIn(_ s: PetSpot) -> Bool { s.x > o.from && s.x < o.to && s.y < min(bottom(s.x), o.base) - 4 && s.y > back + (o.depth < 99 ? 1 : 0) }
+            guard (1...15).contains(where: { i in let f = Double(i) / 16; return isIn(PetSpot(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f)) }) else { continue }
+            let behind = (a.y + b.y) / 2 < o.base - o.depth / 2 && back - 2 > top((o.from + o.to) / 2), y = behind ? back - 2 : o.base + 2
+            let left = PetSpot(o.from - 6, y), right = PetSpot(o.to + 6, y)
+            func side(_ s: PetSpot) -> PetSpot { (s.x < (o.from + o.to) / 2 && left.x >= 14) || right.x > 376 ? left : right }
+            // First to the corner on this side, then along to the one on the other.
+            let near = hold(side(a)), there = behind ? a.y <= near.y + 3 : a.y >= near.y - 3
+            return there ? hold(side(b)) : near
+        }
+        return b
     }
 
     private static func each(_ make: (Double) -> Double) -> [Double] { (0...39).map { make(Double($0) * 10) } }
@@ -78,7 +107,7 @@ public struct PetField: Equatable, Sendable {
                             things: [PetThing(kind: .firefly, at: PetSpot(195, 290), from: PetSpot(192, 392)), PetThing(kind: .tiles, at: PetSpot(196, 440), from: PetSpot(210, 426)),
                                      PetThing(kind: .tree, at: PetSpot(34, 424), from: PetSpot(56, 446)), PetThing(kind: .fruitTree, at: PetSpot(352, 420), from: PetSpot(328, 446)),
                                      PetThing(kind: .tree, at: PetSpot(332, 330), from: PetSpot(318, 350)), PetThing(kind: .tree, at: PetSpot(64, 336), from: PetSpot(76, 352))],
-                            visitors: [.momo, .momo, .sakura, .oro, .hana, .pippa, .taro, .pyra], fruit: [PetSpot(352, 412)], sizes: (0.56, 1))
+                            visitors: [.momo, .momo, .sakura, .oro, .hana, .pippa, .taro, .pyra], fruit: [PetSpot(352, 412)], sizes: (0.48, 1.04))
         case .sleep:
             let sea: [Double] = [360, 355, 355, 355, 355, 358, 364, 367, 369, 369, 364, 364, 363, 363, 361, 361, 361, 363, 365, 372,
                                  374, 373, 371, 368, 366, 363, 362, 360, 360, 360, 364, 369, 371, 372, 373, 373, 371, 369, 369, 368]
@@ -92,7 +121,7 @@ public struct PetField: Equatable, Sendable {
             return PetField(place: place, skyline: sky, floor: floor, shore: sea.map { $0 + 1 }, solids: [Solid(from: 240, to: 390, base: 418)],
                             things: [PetThing(kind: .door, at: PetSpot(306, 330), from: PetSpot(236, 408)), PetThing(kind: .sky, at: PetSpot(140, 150), from: PetSpot(112, 330)),
                                      PetThing(kind: .tree, at: PetSpot(66, 306), from: PetSpot(74, 330))],
-                            visitors: [.yume, .yume, .nova, .kai, .kai, .mochi, .astra, .star, .star], fruit: [], sizes: (0.62, 1))
+                            visitors: [.yume, .yume, .nova, .kai, .kai, .mochi, .astra, .star, .star], fruit: [], sizes: (0.54, 1.02))
         case .train:
             let sky: [Double] = [258, 246, 246, 244, 239, 239, 238, 238, 238, 238, 238, 244, 244, 253, 259, 266, 274, 284, 296, 311,
                                  310, 305, 293, 282, 274, 267, 257, 256, 248, 248, 247, 244, 244, 244, 244, 245, 247, 247, 253, 256]
@@ -100,7 +129,7 @@ public struct PetField: Equatable, Sendable {
                             things: [PetThing(kind: .runner, at: PetSpot(196, 340), from: PetSpot(138, 420)), PetThing(kind: .runner, at: PetSpot(196, 340), from: PetSpot(250, 424)),
                                      PetThing(kind: .sky, at: PetSpot(300, 180), from: PetSpot(306, 262)), PetThing(kind: .tree, at: PetSpot(54, 376), from: PetSpot(82, 410)),
                                      PetThing(kind: .fruitTree, at: PetSpot(300, 404), from: PetSpot(322, 424)), PetThing(kind: .tiles, at: PetSpot(140, 370), from: PetSpot(136, 372))],
-                            visitors: [.momo, .sakura, .hana, .kiko, .kiko, .aeri, .pippa], fruit: [PetSpot(300, 402)], sizes: (0.46, 1))
+                            visitors: [.momo, .sakura, .hana, .kiko, .kiko, .aeri, .pippa], fruit: [PetSpot(300, 402)], sizes: (0.40, 1.04))
         case .fuel:
             let sky: [Double] = [346, 343, 341, 339, 337, 335, 333, 332, 331, 330, 330, 330, 330, 331, 332, 333, 335, 337, 339, 341,
                                  344, 346, 349, 353, 357, 361, 366, 372, 377, 376, 374, 372, 371, 370, 370, 371, 372, 374, 376, 379]
@@ -108,11 +137,11 @@ public struct PetField: Equatable, Sendable {
                                  465, 467, 472, 472, 478, 481, 481, 479, 476, 476, 470, 466, 466, 466, 466, 471, 471, 471, 471, 471]
             let shore = sea.map { $0 - 4 }
             return PetField(place: place, skyline: sky, floor: shore.map { min(476, $0 + 14) }, shore: shore,
-                            solids: [Solid(from: 84, to: 136, base: 394), Solid(from: 244, to: 390, base: 410)],
+                            solids: [Solid(from: 92, to: 130, base: 394, depth: 12), Solid(from: 244, to: 390, base: 410)],
                             things: [PetThing(kind: .jug, at: PetSpot(318, 340), from: PetSpot(262, 420)), PetThing(kind: .fruitTree, at: PetSpot(110, 260), from: PetSpot(146, 402)),
                                      PetThing(kind: .fruitTree, at: PetSpot(110, 260), from: PetSpot(66, 398)), PetThing(kind: .tree, at: PetSpot(208, 336), from: PetSpot(198, 366))],
                             visitors: [.zephy, .zephy, .taro, .kiko, .mochi, .sakura, .fruit, .fruit], fruit: [PetSpot(58, 176), PetSpot(140, 160), PetSpot(170, 206), PetSpot(74, 276), PetSpot(146, 262)],
-                            sizes: (0.6, 1))
+                            sizes: (0.50, 1.04))
         case .lab:
             // Two low hills at the foot of the frame, and the frame itself between them.
             let sky = each { x in
@@ -121,7 +150,7 @@ public struct PetField: Equatable, Sendable {
             }
             return PetField(place: place, skyline: sky, floor: each { _ in 316 }, shore: nil, solids: [],
                             things: [PetThing(kind: .sky, at: PetSpot(195, 150), from: PetSpot(150, 312)), PetThing(kind: .sky, at: PetSpot(195, 150), from: PetSpot(250, 312))],
-                            visitors: [.yume], fruit: [], sizes: (0.62, 0.78))
+                            visitors: [.yume], fruit: [], sizes: (0.66, 0.84))
         }
     }
 }
@@ -170,6 +199,9 @@ public struct PetGuest: Equatable, Identifiable, Sendable {
     public internal(set) var high: Double
     public internal(set) var mood: Mood = .about
     public internal(set) var facing: Double = 1
+    /// The way its body points: 0 is towards the reader, a quarter turn is to the right.
+    public var heading: Double { stride.heading }
+    var stride = PetStride()
     /// Seconds since it turned up.
     public internal(set) var age = 0.0
     /// How fast it is going: across, down the picture, and up from the ground.
@@ -180,4 +212,72 @@ public struct PetGuest: Equatable, Identifiable, Sendable {
     var stay = 30.0
 
     public var flies: Bool { kind == .flutterer }
+    /// How much ground its body takes up, or nil when it is in the air.
+    var girth: Double? {
+        switch kind {
+        case .runner: return 13
+        case .stroller: return who == .pippa ? 9 : 14
+        case .bird: return high < 3 ? 8 : nil
+        case .flutterer, .leaper, .soarer, .fruit, .star: return nil
+        }
+    }
+}
+
+/// How something with a body gets about: it goes the way it faces, and to go another way it has to turn.
+/// Distances are over the ground, which the picture shows foreshortened.
+public struct PetStride: Equatable, Sendable {
+    public internal(set) var heading = 1.2
+    /// How fast it is going, close up, and how fast it is turning.
+    public internal(set) var speed = 0.0, turning = 0.0
+
+    static func round(_ a: Double) -> Double { atan2(sin(a), cos(a)) }
+    /// How far apart two spots are over the ground.
+    static func gap(_ a: PetSpot, _ b: PetSpot, _ size: Double) -> Double {
+        let x = (a.x - b.x) / size, z = (a.y - b.y) / PetField.lean / size
+        return (x * x + z * z).squareRoot()
+    }
+
+    /// Standing still, it comes round to face something.
+    mutating func face(_ want: Double, _ dt: Double, quick: Double = 2.4) {
+        speed = 0
+        let off = PetStride.round(want - heading), rate = abs(off) < 0.03 ? 0 : max(-quick, min(quick, off * 4))
+        turning += (rate - turning) * min(1, dt * 8)
+        heading = PetStride.round(heading + (abs(turning * dt) > abs(off) && off * turning > 0 ? off : turning * dt))
+    }
+
+    /// One step over the ground of a field. True once it is there, or can get no nearer.
+    mutating func go(_ at: inout PetSpot, to goal: PetSpot, top: Double, in field: PetField, _ dt: Double) -> Bool {
+        let size = field.size(at.y), end = field.hold(goal), left = PetStride.gap(at, end, size)
+        if left < 0.4 { at = end; speed = 0; return true }
+        let to = field.way(at, end), last = to == end
+        let x = (to.x - at.x) / size, z = (to.y - at.y) / PetField.lean / size, d = max(0.01, (x * x + z * z).squareRoot())
+        let off = PetStride.round(atan2(x, z) - heading)
+        let rate = max(-1, min(1, off * 2.4)) * (top > 80 ? 4.2 : top > 45 ? 3.4 : 2.8)
+        turning += (rate - turning) * min(1, dt * 9)
+        // It slows into a turn, and as it comes near.
+        var want = top * max(0.16, cos(min(1.45, abs(off))))
+        if last { want *= min(1, 0.28 + d / 38) }
+        speed += max(-top * 3.4 * dt, min(top * 2.4 * dt, want - speed))
+        var next: PetSpot
+        if last, d < 5 {
+            // The last of it, sideways if need be.
+            let by = min(d, max(6, min(speed, d * 7)) * dt)
+            next = PetSpot(at.x + x / d * by * size, at.y + z / d * by * size * PetField.lean)
+        } else {
+            heading = PetStride.round(heading + turning * dt)
+            next = PetSpot(at.x + sin(heading) * speed * dt * size, at.y + cos(heading) * speed * dt * size * PetField.lean)
+        }
+        let on = field.hold(next), off2 = max(abs(on.x - next.x), abs(on.y - next.y))
+        guard off2 < 4.5 else {
+            // Up against something: it stops, and turns away from it.
+            heading = PetStride.round(heading + turning * dt)
+            speed *= 0.6
+            return abs(off) < 0.3
+        }
+        next = on
+        // Along the foot of the sky, where it can get no nearer.
+        let stuck = last && abs(off) < 0.6 && PetStride.gap(next, at, size) < speed * dt * 0.05 && speed > 4
+        at = next
+        return stuck
+    }
 }

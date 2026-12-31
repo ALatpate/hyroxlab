@@ -19,8 +19,8 @@ let package = Package(
         // licences sit beside them).
         .target(name: "LumaKit", resources: [.process("Fonts")]),
         .target(name: "LumaUI", dependencies: ["LumaKit", .product(name: "LumaCore", package: "LumaCore")],
-                // Nami's six poses, cut from the athlete's own picture, some of them blinking; and the painted
-                // world in layers.
-                resources: [.copy("Fox"), .copy("Painted"), .copy("Solids")]),
+                // The animals' bodies and skins (`Tools/luma_creatures`), made after the athlete's own drawings; and
+                // the painted world in layers.
+                resources: [.copy("Creatures"), .copy("Painted"), .copy("Solids")]),
     ]
 )

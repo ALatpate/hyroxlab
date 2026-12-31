@@ -95,19 +95,6 @@ enum PaintedShader {
          gl_FragColor = col * v_color_mix.a;
         """, [c.t, level])
     }
-
-    /// Fur, feathers, ears, tails and neckerchiefs: they stream with the wind, most at the top and the edges.
-    /// `u_blow` is the wind as this creature faces it.
-    static func fur(_ c: Clock, blow: SKUniform) -> SKShader {
-        make("""
-         float h = smoothstep(0.10, 1.0, p.y);
-         float e = abs(p.x - 0.5) * 2.0;
-         float lift = h * (0.35 + 0.65 * e);
-         p.x -= u_blow * (0.040 * h * h + 0.014 * lift * sin(p.y * 17.0 - u_t * 9.0 + p.x * 5.0));
-         p.y -= abs(u_blow) * 0.011 * lift * sin(p.x * 19.0 - u_t * 10.0);
-         gl_FragColor = texture2D(u_texture, clamp(p, 0.0, 1.0)) * v_color_mix.a;
-        """, [c.t, blow])
-    }
 }
 
 @MainActor
