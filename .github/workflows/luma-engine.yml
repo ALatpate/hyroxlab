@@ -103,34 +103,38 @@ jobs:
           path: Engine/out/phone
           retention-days: 3
 
+  # A library made from these same sources by an earlier run does not wait for another Mac.
+  known:
+    needs: [linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+      - name: Keep the library if it has been made before
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: Engine/keep.sh made
+
   keep:
-    needs: [linux, phone]
+    needs: [linux, phone, known]
     if: always() && needs.linux.result == 'success'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
+        continue-on-error: true
         with:
           pattern: phone-*
           path: made
       - name: Keep the library under the hash of its sources
-        run: |
-          set -euo pipefail
-          from=$(ls -d made/phone-* 2>/dev/null | head -1 || true)
-          test -n "$from" || { echo "::warning::no Mac made the iPhone library this time"; exit 0; }
-          key=$(git rev-parse HEAD:Engine/blood)
-          test "$(cat "$from/KEY")" = "$key" || { echo "::error::made from other sources"; exit 1; }
-          test "$(sha256sum "$from/libluma_engine.a" | cut -d' ' -f1)" = "$(cat "$from/SHA256")"
-          git config user.name luma-ci; git config user.email luma-ci@users.noreply.github.com
-          if git fetch -q origin engine-lib; then git worktree add -q lib FETCH_HEAD; else git worktree add -q --detach lib; (cd lib && git checkout -q --orphan engine-lib && git rm -rqf .); fi
-          cd lib
-          if [ -f "$key/libluma_engine.a" ]; then echo "already kept"; exit 0; fi
-          mkdir "$key"; cp "../$from/libluma_engine.a" "../$from/SHA256" "$key/"
-          git add "$key"; git commit -qm "The engine from ${key:0:10}, commit ${GITHUB_SHA:0:7}"
-          git push -q origin HEAD:refs/heads/engine-lib
-          echo "kept $key"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: Engine/keep.sh made
 
   again:
     needs: [phone, keep]
