@@ -10,6 +10,7 @@ everything described here sits beside it. [`AGENTS.md`](../AGENTS.md) still gove
 | Path | What lives here |
 |---|---|
 | `Packages/LumaCore` | Pure Foundation, no UI, builds and tests on Linux. Models, analysis (recovery, sleep, load, running, fitness, race readiness), the training log with its muscle model and progress read, the body figure's outlines, the food and supplement model, session state machines, and the coach's wire format and tools. |
+| `Engine` | The plain-number calculations of `LumaCore` in the Blood language, and the judge that holds them to the Swift. LumaCore asks the engine first (`LumaEngine`) and has the same calculation in Swift beneath, which answers whenever the engine is not linked in, fails its check at start or is cut short. A change to a calculation is made in both, in one commit. See `Engine/README.md`. |
 | `Packages/LumaUI`, target `LumaKit` | Design tokens (colour, type, motion), the bundled fonts, primitives, the glance snapshot, the queue for things logged from outside the app, and the views for widgets and the Lock Screen card. No dependencies, so the widget extension links it alone. |
 | `Packages/LumaUI`, target `LumaUI` | Every screen, the charts, the environment object (`LumaEnv`), the session controllers and the coach engine. Depends on `LumaCore` and re-exports `LumaKit`. |
 | `LumaGallery/` | A small host app that mounts `LumaUI` over demo data. Used only to build and photograph the screens quickly. |

@@ -56,6 +56,13 @@ jobs:
           set -o pipefail
           LUMA_ENGINE=1 swift test -Xlinker --whole-archive -Xlinker ../../Engine/out/libluma_engine.a -Xlinker --no-whole-archive 2>&1 | grep -vE "^Test (Case|Suite) .* (started|passed)|Compiling|^\[" | tail -40
 
+      - name: And with Swift alone, which is what takes over
+        working-directory: Packages/LumaCore
+        run: |
+          set -o pipefail
+          touch Sources/LumaCore/Engine.swift && rm -rf .build
+          swift test 2>&1 | grep -vE "^Test (Case|Suite) .* (started|passed)|Compiling|^\[|Executed [0-9] test" | tail -12
+
   # Blood runs on Apple-chip Macs only, and GitHub is at times short of them: whichever kind comes first will do.
   phone:
     strategy:

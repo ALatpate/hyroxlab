@@ -123,6 +123,7 @@ Luma is a layer of its own over [NOOP](https://github.com/ryanbr/noop), which ta
 | Part | What it is |
 |---|---|
 | [`Packages/LumaCore`](Packages/LumaCore) | The thinking: recovery reads, load, race model, training log, food, Nami's nature. Plain Swift that is tested without a phone. |
+| [`Engine`](Engine) | Those same calculations in [Blood](https://github.com/anomalyco/blood), a new language, held to the same answer as the Swift bit for bit. The app asks this first and keeps the Swift as its backup. |
 | [`Packages/LumaUI`](Packages/LumaUI) | Every screen, the painted scenes and the charts, in SwiftUI. |
 | [`StrandiOS/Luma`](StrandiOS/Luma) | The bridge from those screens to the strap, the database and Apple Health. |
 | [`LumaGallery`](LumaGallery) | A small app that shows every screen over made-up data, used to take the pictures on this page. |
