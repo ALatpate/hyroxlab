@@ -38,7 +38,7 @@ stars come out.
 
 ## Nami
 
-<img src="docs/luma/friends.webp" alt="Nami the green fox with a wave for a tail, and friends: a butterfly, a rabbit, a red panda, a turtle, an otter, a dragon, a phoenix and a winged horse" width="100%">
+<img src="docs/luma/friends.webp" alt="Nami the green fox with a wave for a tail, and friends: a butterfly, a rabbit, a red panda, a turtle, an otter, a sea horse, a phoenix and a winged horse" width="100%">
 
 Nami is a small fox with a wave for a tail, and lives inside the pictures: roaming the hills, swimming, going to look at
 whatever catches its eye, and playing with the friends who pass through. Tap the picture and it comes to see. Nami never speaks
