@@ -33,10 +33,7 @@ Every picture is a reading. Glance at it and you know how the day stands; scroll
 - **Train** has a sun that climbs as the week's sessions are done.
 - **Fuel** has a jug that fills as you drink.
 
-<p align="center">
-  <img src="docs/luma/train-moving.webp" alt="Moving picture: Nami and a rabbit play around the runner on the Train screen as petals blow by" width="49%">
-  <img src="docs/luma/fuel-moving.webp" alt="Moving picture: water rocks in the jug on the Fuel screen, the tree sways and Nami naps on the hill" width="49%">
-</p>
+<img src="docs/luma/grass.webp" alt="Moving picture: Nami runs through long grass on a hill, leaving a trail of flattened blades that slowly rise; a rabbit hops by, and a finger brushes the grass" width="100%">
 
 One wind runs through all of them. It bends the trees, moves the clouds and lifts the water, and after dark the stars come
 out. The hills are covered in real grass, thousands of blades on each: every one bends in the gusts and swings back, parts
