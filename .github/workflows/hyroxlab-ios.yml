@@ -95,7 +95,7 @@ jobs:
           "LUMA_ENGINE_LDFLAGS=${ENGINE:-}" LD_GENERATE_MAP_FILE=YES
           build
 
-      - name: The engine is in the app when it was taken
+      - name: Say whose calculations are in the app
         if: env.ENGINE != ''
         run: python3 Tools/luma_engine_linked.py build/dd
 
