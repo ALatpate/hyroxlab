@@ -2,5 +2,5 @@ Package {
     name: "luma"
     version: "0.1.0"
     entry: "luma"
-    ffi: Ffi { symbols: ["luma_*", "log", "cos", "sin", "exp", "tanh"], common: Link { libs: ["m"] } }
+    ffi: Ffi { symbols: ["luma_*", "log", "cos", "sin", "exp", "tanh"] }
 }
