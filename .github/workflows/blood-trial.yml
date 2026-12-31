@@ -34,3 +34,31 @@ jobs:
           cat ../judge/made.h | head -60; ls -la ../judge
       - name: Judge it against the original
         run: cd Trials/blood/judge && swift build -c release 2>&1 | tail -30 && .build/release/judge
+
+  # The same comparison against Apple's own maths library, and a library for the iPhone itself.
+  apple:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Install
+        run: |
+          mkdir -p "$RUNNER_TEMP/b" && cd "$RUNNER_TEMP/b"
+          curl -fsSL -o install.sh https://github.com/anomalyco/blood/raw/HEAD/tools/install/install.sh
+          sh install.sh
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+      - name: Compile for this Mac and judge
+        run: |
+          blood --version
+          (cd Trials/blood/lib && blood build . --emit staticlib --emit-header ../judge/made.h -o ../judge/libluma_blood.a)
+          cd Trials/blood/judge && swift build -c release 2>&1 | tail -30 && .build/release/judge
+      - name: Compile for the iPhone and link
+        run: |
+          export BLOOD_IOS_SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+          (cd Trials/blood/lib && blood build . --emit staticlib --target ios-arm64 --emit-header "$RUNNER_TEMP/made.h" -o "$RUNNER_TEMP/phone.a")
+          cd "$RUNNER_TEMP"; ls -l phone.a
+          printf '#include "luma_blood.h"\n#include <stdio.h>\nint main(void){printf("%%f",luma_wind(1,2));return 0;}\n' > t.c
+          xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=17.0 -I "$GITHUB_WORKSPACE/Trials/blood/judge/Sources/CLuma/include" t.c phone.a -o t
+          file t; ls -l t; xcrun vtool -show-build t | head -12
