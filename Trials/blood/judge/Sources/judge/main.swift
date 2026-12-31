@@ -1,6 +1,6 @@
 import CLuma
 import Foundation
-import LumaCore
+@testable import LumaCore
 
 /// The race loop of `RaceOddsModel.run`, on the same generator.
 func original(_ means: [Double], _ spreads: [Double], _ daySpread: Double, _ seed: UInt64, _ races: Int) -> [Double] {
