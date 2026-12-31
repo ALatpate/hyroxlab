@@ -171,6 +171,14 @@ final class PetTests: XCTestCase {
             XCTAssertFalse(at.x > 92 && at.x < 130 && at.y < 393.9 && at.y > 382.1, "through the trunk at \(at)")
         }
         XCTAssertEqual(at, field.hold(to)); XCTAssertLessThan(steps, 60 * 8)
+        // Along the foot of the door in Sleep, whatever the night's sea is like under it.
+        for turn in 0..<12 {
+            let night = PetField.of(.sleep, crests: (0..<96).map { 0.5 + 0.5 * sin(Double($0) / 5 + Double(turn)) })
+            at = night.hold(PetSpot(60, 330)); stride = PetStride(); steps = 0
+            let far = night.hold(PetSpot(350, 440))
+            while steps < 60 * 40, !stride.go(&at, to: far, top: 60, in: night, 1.0 / 60) { steps += 1 }
+            XCTAssertLessThan(at.far(far), 12, "night \(turn): stuck at \(at)")
+        }
         // In the Lab there is ground to either side of it, not only under its middle.
         let lab = PetField.of(.lab)
         for x in stride_(from: 20, to: 370, by: 5) { XCTAssertGreaterThanOrEqual(lab.top(x), max(lab.top(x - 6), lab.top(x + 6)) - 12) }

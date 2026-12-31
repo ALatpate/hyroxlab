@@ -84,9 +84,9 @@ public struct PetField: Equatable, Sendable {
             let behind = (a.y + b.y) / 2 < o.base - o.depth / 2 && back - 2 > top((o.from + o.to) / 2), y = behind ? back - 2 : o.base + 2
             let left = PetSpot(o.from - 6, y), right = PetSpot(o.to + 6, y)
             func side(_ s: PetSpot) -> PetSpot { (s.x < (o.from + o.to) / 2 && left.x >= 14) || right.x > 376 ? left : right }
-            // First to the corner on this side, then along to the one on the other.
+            // First to the corner on this side, then along its foot.
             let near = hold(side(a)), there = behind ? a.y <= near.y + 3 : a.y >= near.y - 3
-            return there ? hold(side(b)) : near
+            return there ? hold(PetSpot(a.x + max(-24, min(24, b.x - a.x)), y)) : near
         }
         return b
     }
