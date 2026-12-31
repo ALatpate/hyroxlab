@@ -34,6 +34,10 @@ final class NamiScene: SKScene {
     private let nami = CreatureNode("nami")
     private let foam = SKSpriteNode()
     private var animals: [Int: CreatureNode] = [:], things: [Int: ThingNode] = [:]
+    private let grass: GrassNode
+    /// Who stands where in the order of things once the grass has made room, and what goes through it.
+    private var places: [(SKNode, CGFloat)] = [], treads: [MeadowTread] = []
+    private var fingerWas: CGPoint?
     /// How dark it is, and in front of which water someone swims.
     private let dusk: Double, sea: CGFloat?
 
@@ -66,6 +70,7 @@ final class NamiScene: SKScene {
         scenery = PaintedScenery(kind, foot: foot, top: top, built: painted)
         life = PetLife(field: kind.field, nature: nature, seed: UInt64(bitPattern: Int64(Date().timeIntervalSince1970 * 1000)))
         self.foot = foot
+        grass = GrassNode(kind.field.place, foot: foot)
         switch kind {
         case .today, .fuel: dusk = 0; sea = 702
         case .train: dusk = 0; sea = nil
@@ -102,6 +107,8 @@ final class NamiScene: SKScene {
     override func didMove(to view: SKView) {
         if painted, scenery.root.parent == nil { addChild(scenery.root) }
         scenery.root.setScale(unit)
+        // In the Lab the animals have a scene of their own, and the grass is with them.
+        if inhabited, grass.parent == nil { addChild(grass) }
         guard inhabited, nami.parent == nil else { return }
         foam.texture = PaintedArt.image("foam").map { SKTexture(image: $0) }
         foam.size = CGSize(width: 50, height: 17)
@@ -146,6 +153,8 @@ final class NamiScene: SKScene {
         let still = LumaMotion.reduced, here = inhabited && !isEmpty
         let tipped = still ? 0 : CGFloat(LumaTilt.shared.lean().x)
         scenery.step(airTime, dt, lean: tipped, someone: here && life.isMoving ? (life.at, life.facing) : nil)
+        places = []; treads = []
+        defer { if inhabited { grow(dt, still) } }
         guard here else { return }
         let wind = still ? 0 : PaintedWind.at(airTime, x: life.at.x)
         let on = busy()
@@ -182,15 +191,39 @@ final class NamiScene: SKScene {
         d.afloat = life.afloat
         d.happy = max(0, (life.mind.warmth - 0.3) / 0.7)
         let wet = life.afloat > 0.5
-        nami.zPosition = (wet ? sea : nil) ?? CGFloat(life.at.y)
+        stand(nami, (wet ? sea : nil) ?? CGFloat(life.at.y))
+        if life.high < 3, life.afloat < 0.3, !life.isHeld { treads.append(tread(life.at, life.heading, own, across: dt > 0 ? life.stepped.x / dt : 0)) }
         nami.show(d, spot: life.at, size: k, unit: unit, place: place(life.at), up: life.high, dusk: dusk, shade: wet ? 0 : 0.5, dt: dt, busy: life.isMoving || life.isHeld || life.isFalling || life.high > 0 || shaking > 0)
         // The water it lies in closes round it.
         let at = place(life.at), big = CGFloat(k) * unit
         foam.position = CGPoint(x: at.x, y: at.y - big)
-        foam.zPosition = nami.zPosition + 0.5
+        foam.zPosition = (wet ? sea : nil).map { $0 + 0.5 } ?? 0.5
         let lap: CGFloat = LumaMotion.reduced ? 0 : 0.05 * CGFloat(sin(clock * 3))
         foam.setScale(big * (1 + lap))
         foam.alpha += (CGFloat(life.afloat) * 0.9 - foam.alpha) * CGFloat(min(1, dt * 6))
+    }
+
+    /// Its place in the order of things: at once while there is no grass, and otherwise when the grass is cut there.
+    private func stand(_ n: SKNode, _ z: CGFloat) { if grass.isUp, n.zPosition != 0 { places.append((n, z)) } else { n.zPosition = z } }
+
+    /// What an animal does to the grass: it lies flat under it, along the way it faces.
+    private func tread(_ at: PetSpot, _ heading: Double, _ own: Double, across: Double) -> MeadowTread {
+        MeadowTread(at: at, wide: own * (0.42 + 0.32 * abs(sin(heading))), deep: own * 0.26, across: across)
+    }
+
+    private func grow(_ dt: Double, _ still: Bool) {
+        // A finger goes through it as well.
+        if let hand, !onIt {
+            let s = spot(hand), was = fingerWas ?? hand
+            treads.append(MeadowTread(at: s, wide: 17, deep: 10, across: dt > 0 ? Double((hand.x - was.x) / unit) / dt : 0, weight: 0.85))
+            fingerWas = hand
+        } else { fingerWas = nil }
+        let now = airTime, places = places
+        grass.grow(dt, wind: { still ? 0 : PaintedWind.at(now, x: $0) }, light: scenery.light, treads: still ? [] : treads, cuts: places.map { Double($0.1) }.filter { $0 < 600 }, unit: unit, still: still) {
+            for (n, z) in places { n.zPosition = z }
+        }
+        // Drawn less often than they move, but never left without a place.
+        for (n, z) in places where n.zPosition == 0 { n.zPosition = z }
     }
 
     private func drawGuests(_ dt: Double) {
@@ -205,14 +238,16 @@ final class NamiScene: SKScene {
             guard g.hasBody else {
                 let n = things[g.id] ?? ThingNode(g)
                 if n.parent == nil { addChild(n); things[g.id] = n }
-                n.position = place(g.at); n.zPosition = z
+                n.position = place(g.at)
+                if g.kind == .fruit { stand(n, z) } else { n.zPosition = z }
                 n.draw(g, size: CGFloat(k) * unit, unit: unit, dt: dt)
                 continue
             }
             let n = animals[g.id] ?? CreatureNode(g.who.rawValue)
             if n.parent == nil { addChild(n); animals[g.id] = n }
-            n.zPosition = g.kind == .leaper ? sea ?? z : z
             let own = k * n.length, act = g.act
+            if g.kind == .leaper || aloft { n.zPosition = g.kind == .leaper ? sea ?? z : z } else { stand(n, z) }
+            if g.high < 3, !aloft, g.kind != .leaper, g.mood != .perched, !life.field.isWet(g.at) { treads.append(tread(g.at, g.heading, own, across: g.vx)) }
             var d = CreatureDrive()
             d.act = act
             d.heading = g.heading

@@ -38,8 +38,9 @@ Every picture is a reading. Glance at it and you know how the day stands; scroll
   <img src="docs/luma/fuel-moving.webp" alt="Moving picture: water rocks in the jug on the Fuel screen, the tree sways and Nami naps on the hill" width="49%">
 </p>
 
-One wind runs through all of them. It bends the trees and the grass, moves the clouds and lifts the water, and after dark the
-stars come out.
+One wind runs through all of them. It bends the trees, moves the clouds and lifts the water, and after dark the stars come
+out. The hills are covered in real grass, thousands of blades on each: every one bends in the gusts and swings back, parts
+round paws and fingers, and slowly rises again behind them.
 
 ## Nami
 
