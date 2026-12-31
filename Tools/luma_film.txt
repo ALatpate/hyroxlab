@@ -1,0 +1,10 @@
+# name|screen|scrollY|seconds|hour   (see Tools/luma_film.sh)
+today|today|0|14|9.5
+night|today.sleep|0|10|23
+train|train|0|14|10
+fuel|fuel|0|14|13
+coach|coach|0|10|18
+lab|lab|0|10|9.5
+land|lab.land|0|8|9.5
+recovery|today.recovery|0|8|9.5
+fox|dev.plum|0|10|9.5

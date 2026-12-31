@@ -1,0 +1,33 @@
+# Films the screens listed in Tools/luma_film.txt, with demo data only, for the moving pictures in
+# README.md. Runs on a push to the `media` branch; the films land on the orphan `films` branch.
+name: Luma media
+
+on:
+  push:
+    branches: [media]
+
+permissions:
+  contents: write
+
+jobs:
+  film:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - run: brew install xcodegen
+      - name: Build LumaGallery (optimised, simulator)
+        run: |
+          (cd LumaGallery && xcodegen generate)
+          xcodebuild -project LumaGallery/LumaGallery.xcodeproj -scheme LumaGallery -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build/gallery SWIFT_OPTIMIZATION_LEVEL=-O \
+            ARCHS=arm64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build > build.log 2>&1 || { grep -E ": error:" build.log | head -40; tail -20 build.log; exit 1; }
+      - name: Film
+        run: Tools/luma_film.sh build/gallery/Build/Products/Debug-iphonesimulator/LumaGallery.app films Tools/luma_film.txt
+      - name: Publish to the films branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd films && echo "$GITHUB_SHA" > COMMIT && git init -q && git checkout -q -b films && git add -A
+          git -c user.name=luma-ci -c user.email=luma-ci@users.noreply.github.com commit -qm "films for ${GITHUB_SHA:0:7}"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" films
