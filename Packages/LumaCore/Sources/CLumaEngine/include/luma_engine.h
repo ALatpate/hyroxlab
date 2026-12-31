@@ -72,4 +72,4 @@ int32_t luma_per_second(const double *count, size_t count_count, const double *a
 uint64_t luma_trace_stretches(const double *run, size_t run_count, uint64_t zeros, double *out, size_t out_count);
 
 /// What stopped the last call on this thread, or 0. A call that was stopped answers 0.
-uint32_t blood_last_trap_code(void);
+int32_t blood_last_trap_code(void);

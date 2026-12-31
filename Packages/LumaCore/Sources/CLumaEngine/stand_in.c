@@ -70,4 +70,4 @@ STAND_IN int32_t luma_plain_line(const double *x, size_t x_count, const double *
 STAND_IN uint64_t luma_beats(const double *x, size_t x_count, double fs, double *at, size_t at_count, double *stand, size_t stand_count) { return 0; }
 STAND_IN int32_t luma_per_second(const double *count, size_t count_count, const double *at, size_t at_count, const double *runs, size_t runs_count, double *out, size_t out_count) { return 0; }
 STAND_IN uint64_t luma_trace_stretches(const double *run, size_t run_count, uint64_t zeros, double *out, size_t out_count) { return 0; }
-STAND_IN uint32_t blood_last_trap_code(void) { return 0; }
+STAND_IN int32_t blood_last_trap_code(void) { return 0; }

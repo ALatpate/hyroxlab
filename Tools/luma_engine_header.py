@@ -45,8 +45,8 @@ def files():
         head.append(d + ";")
         body.append(f"STAND_IN {d} {{ return 0; }}" if ret else f"STAND_IN {d} {{}}")
     head += ["", "/// What stopped the last call on this thread, or 0. A call that was stopped answers 0.",
-             "uint32_t blood_last_trap_code(void);"]
-    body.append("STAND_IN uint32_t blood_last_trap_code(void) { return 0; }")
+             "int32_t blood_last_trap_code(void);"]
+    body.append("STAND_IN int32_t blood_last_trap_code(void) { return 0; }")
     return {OUT / "include/luma_engine.h": "\n".join(head) + "\n", OUT / "stand_in.c": "\n".join(body) + "\n"}
 
 
