@@ -393,6 +393,9 @@ final class PaintedScenery {
 
     // MARK: Every frame
 
+    /// What the land is lit by: seconds, how far the wind has travelled, and the wind.
+    var light: (t: Double, flow: Double, blow: Double) { (Double(clock.t.floatValue), Double(clock.flow.floatValue), Double(clock.wind.floatValue)) }
+
     /// `t` seconds since it was made, `dt` since the last. `someone` is where Nami is and which way it is
     /// going, if it is moving: it brushes past what grows there.
     func step(_ t: Double, _ dt: Double, lean: CGFloat, someone: (PetSpot, Double)?) {

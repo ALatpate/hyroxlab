@@ -217,6 +217,12 @@ bridge implements them:
   picture that `CreatureNode` shows where the animal stands: it can be run and filmed on any computer
   (`look.py`, `stage.py`), and the phone shows the same, pixel for pixel. To change how an animal looks, change
   `animals.py` and build it again; the `.lcr` and `.webp` files are never edited by hand.
+- **The grass is grass.** The hills of the five scenes are sown with blades (`Tools/luma_creatures/meadow.py`, in the
+  colours of the paint under them), and each is a spring: the one wind bends it, it swings back past upright, a paw
+  or a finger presses it flat and pushes its neighbours aside, and it rises again behind them (`Meadow`,
+  `MeadowTests`). `GrassNode` draws it off the main thread in slices, cut at whoever stands in it, so blades stand
+  before an animal's feet and behind its back. An animal on the ground takes its place in the order of things
+  together with the slices, never on its own. When a hill is painted anew, sow it again.
 - **Nami grows, and stays Nami.** Its nature (`PetNature`) shifts a little each day with how it was
   treated (`PetDay`: counts of taps, strokes and the like). With the athlete's key and the switch on,
   Claude imagines its day once a day (`PetDream`): small changes of nature and scenes made only of things

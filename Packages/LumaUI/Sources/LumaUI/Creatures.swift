@@ -31,9 +31,10 @@ enum CreatureBodies {
 
     private static let space = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
 
-    static func image(_ pixels: [UInt8], side: Int) -> CGImage? {
-        guard side > 0, pixels.count == side * side * 4, let from = CGDataProvider(data: Data(pixels) as CFData) else { return nil }
-        return CGImage(width: side, height: side, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: side * 4, space: space, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+    static func image(_ pixels: [UInt8], side: Int) -> CGImage? { image(pixels, wide: side, high: side) }
+    static func image(_ pixels: [UInt8], wide: Int, high: Int) -> CGImage? {
+        guard wide > 0, high > 0, pixels.count == wide * high * 4, let from = CGDataProvider(data: Data(pixels) as CFData) else { return nil }
+        return CGImage(width: wide, height: high, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: wide * 4, space: space, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
                        provider: from, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
     }
 
@@ -77,7 +78,8 @@ final class CreatureNode: SKNode {
         seed = UInt32.random(in: 1...UInt32.max / 2)
         super.init()
         picture.anchorPoint = CGPoint(x: 0.5, y: 0.3)
-        shadow.zPosition = -0.4
+        // On the grass behind it, and under what grows before it.
+        shadow.zPosition = -0.005
         shadow.alpha = 0
         addChild(shadow); addChild(picture)
     }
@@ -150,7 +152,7 @@ final class ThingNode: SKNode {
             main.texture = t
             main.size = CGSize(width: 12, height: 12 * t.size().height / max(1, t.size().width))
         }
-        shadow.zPosition = -0.4
+        shadow.zPosition = -0.005
         addChild(shadow); addChild(main)
     }
 
