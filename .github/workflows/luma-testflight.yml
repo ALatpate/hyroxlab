@@ -119,7 +119,7 @@ jobs:
           PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
           KEY="$RUNNER_TEMP/AuthKey.p8"
           trap 'rm -f "$KEY"' EXIT
           (umask 077; printf '%s\n' "$PRIVATE_KEY" > "$KEY")
@@ -134,7 +134,12 @@ jobs:
           plutil -insert manageAppVersionAndBuildNumber -bool NO "$OPTIONS"
           xcodebuild -exportArchive -archivePath build/Luma.xcarchive -exportPath build/export \
             -exportOptionsPlist "$OPTIONS" -allowProvisioningUpdates \
-            -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID"
+            -authenticationKeyPath "$KEY" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER_ID" && exit 0
+          # Refused: Apple's reason is in Xcode's own logs. Anything as long as a token is cut out of it.
+          find "${TMPDIR:-/tmp}" -name '*.xcdistributionlogs' -maxdepth 2 2>/dev/null | while read -r d; do
+            cat "$d"/IDEDistribution.critical.log "$d"/IDEDistribution.standard.log 2>/dev/null
+          done | grep -iE 'error|fail|denied|agreement|status' | sed -E 's/[A-Za-z0-9_.+/=-]{40,}/<cut>/g' | cut -c1-700 | awk '!seen[$0]++' | head -40
+          exit 1
 
   # GitHub is at times short of Mac runners, and a job none takes within fifteen minutes is dropped.
   # As in the release workflow, the build is then asked for again, on the other kind of runner.
