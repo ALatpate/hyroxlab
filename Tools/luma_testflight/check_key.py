@@ -4,8 +4,10 @@
 Reads KEY_ID, ISSUER_ID, PRIVATE_KEY and TEAM_ID from the environment. Says which one is wrong and in
 what way, and never what any of them is. Needs PyJWT and cryptography.
 """
+import base64
 import json
 import os
+import plistlib
 import re
 import sys
 import time
@@ -13,6 +15,7 @@ import urllib.error
 import urllib.request
 
 BUNDLE = "ie.hyroxlab.noop"
+GROUP = "group.ie.hyroxlab.noop.staging"
 API = "https://api.appstoreconnect.apple.com/v1/"
 UUID = r"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}"
 
@@ -45,11 +48,13 @@ def shapes(key_id, issuer, team, pem):
     return wrong
 
 
-def ask(path, token):
-    request = urllib.request.Request(API + path, headers={"Authorization": "Bearer " + token})
+def ask(path, token, method="GET", send=None):
+    request = urllib.request.Request(API + path, method=method, data=json.dumps(send).encode() if send else None,
+                                     headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(request, timeout=30) as answer:
-            return answer.status, json.load(answer)
+            text = answer.read()
+            return answer.status, json.loads(text) if text else {}
     except urllib.error.HTTPError as error:
         try:
             return error.code, json.load(error)
@@ -59,6 +64,30 @@ def ask(path, token):
 
 def reason(body):
     return "; ".join(f"{e.get('code')}: {e.get('title')}" for e in body.get("errors", []))
+
+
+def groups_of(bundle_ref, token):
+    """The App Groups an App ID is linked to, read out of a profile made for the purpose and removed again.
+
+    The API says whether App Groups is ticked, and not which groups are. None when it cannot be told.
+    """
+    status, body = ask("certificates?limit=50", token)
+    certs = [c for c in body.get("data", []) if "DISTRIBUTION" in str(c["attributes"].get("certificateType"))]
+    print(f"distribution certificates: {len(certs)}")
+    for cert in certs:
+        status, body = ask("profiles", token, "POST", {"data": {
+            "type": "profiles", "attributes": {"name": f"Luma check {int(time.time() * 1000)}", "profileType": "IOS_APP_STORE"},
+            "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bundle_ref}},
+                              "certificates": {"data": [{"type": "certificates", "id": cert["id"]}]}}}})
+        if status != 201:
+            print(f"a profile to look into could not be made: {status} ({reason(body)})")
+            continue
+        made = body["data"]
+        ask("profiles/" + made["id"], token, "DELETE")
+        raw = base64.b64decode(made["attributes"]["profileContent"])
+        inside = plistlib.loads(raw[raw.index(b"<?xml"):raw.index(b"</plist>") + 8])
+        return inside.get("Entitlements", {}).get("com.apple.security.application-groups", [])
+    return None
 
 
 def main():
@@ -95,6 +124,12 @@ def main():
         for need in ["APP_GROUPS"] + (["HEALTHKIT"] if bundle == BUNDLE else []):
             if need not in has:
                 wrong.append(f"{bundle} does not have {need} ticked")
+        ref = next(b["id"] for b in body["data"] if b["attributes"].get("identifier") == bundle)
+        groups = groups_of(ref, token)
+        if groups is not None:
+            print(f"{bundle} is linked to: {', '.join(groups) or 'no group'}")
+            if GROUP not in groups:
+                wrong.append(f"{bundle} is not linked to {GROUP}")
     status, body = ask("users?limit=1", token)
     print(f"reading the team's users, which takes the Admin role: {status}")
     if status == 403:
