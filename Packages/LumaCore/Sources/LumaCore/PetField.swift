@@ -81,17 +81,29 @@ public struct PetField: Equatable, Sendable {
             let back = o.base - o.depth
             func isIn(_ s: PetSpot) -> Bool { s.x > o.from && s.x < o.to && s.y < min(bottom(s.x), o.base) - 4 && s.y > back + (o.depth < 99 ? 1 : 0) }
             guard (1...15).contains(where: { i in let f = Double(i) / 16; return isIn(PetSpot(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f)) }) else { continue }
-            let behind = (a.y + b.y) / 2 < o.base - o.depth / 2 && back - 2 > top((o.from + o.to) / 2), y = behind ? back - 2 : o.base + 2
-            let left = PetSpot(o.from - 6, y), right = PetSpot(o.to + 6, y)
-            func side(_ s: PetSpot) -> PetSpot { (s.x < (o.from + o.to) / 2 && left.x >= 14) || right.x > 376 ? left : right }
-            // First to the corner on this side, then along its foot.
-            let near = hold(side(a)), there = behind ? a.y <= near.y + 3 : a.y >= near.y - 3
-            return there ? hold(PetSpot(a.x + max(-24, min(24, b.x - a.x)), y)) : near
+            // Behind it or in front, whichever is nearer to where this is going.
+            let middle = o.base - o.depth / 2, canPass = back - 2 > top((o.from + o.to) / 2)
+            let behind = canPass && (b.x > o.from && b.x < o.to ? b.y : (a.y + b.y) / 2) < middle, y = behind ? back - 2 : o.base + 2
+            let edge = (a.x < (o.from + o.to) / 2 && o.from - 6 >= 14) || o.to + 6 > 376 ? o.from - 6 : o.to + 6
+            let along = hold(PetSpot(a.x + max(-24, min(24, b.x - a.x)), y))
+            if a.x > o.from - 1, a.x < o.to + 1 {
+                // On the wrong side of it: out at the end first.
+                return (canPass && a.y < middle) == behind ? along : hold(PetSpot(edge, behind ? o.base + 2 : back - 2))
+            }
+            let near = hold(PetSpot(edge, y))
+            return (behind ? a.y <= near.y + 3 : a.y >= near.y - 3) ? along : near
         }
         return b
     }
 
     private static func each(_ make: (Double) -> Double) -> [Double] { (0...39).map { make(Double($0) * 10) } }
+
+    /// The same edge without its cliffs, and never beyond it.
+    private static func gentle(_ t: [Double]) -> [Double] {
+        func near(_ i: Int, _ a: [Double]) -> ArraySlice<Double> { a[max(0, i - 2)...min(a.count - 1, i + 2)] }
+        let low = t.indices.map { near($0, t).min() ?? t[$0] }
+        return low.indices.map { let n = near($0, low); return n.reduce(0, +) / Double(n.count) }
+    }
 
     /// One of the five. `crests` is how high last night stood across the picture, 0 deep to 1 awake; the
     /// sea of Sleep is that high.
@@ -118,7 +130,7 @@ public struct PetField: Equatable, Sendable {
                 let f = min(1, max(0, x / 390)) * Double(crests.count - 1), i = min(crests.count - 2, LNum.int(f.rounded(.down)))
                 return min(444, 458 - 82 * (crests[i] + (crests[i + 1] - crests[i]) * (f - Double(i))) + 13)
             }
-            return PetField(place: place, skyline: sky, floor: floor, shore: sea.map { $0 + 1 }, solids: [Solid(from: 240, to: 390, base: 418)],
+            return PetField(place: place, skyline: sky, floor: gentle(floor), shore: sea.map { $0 + 1 }, solids: [Solid(from: 240, to: 390, base: 418)],
                             things: [PetThing(kind: .door, at: PetSpot(306, 330), from: PetSpot(236, 408)), PetThing(kind: .sky, at: PetSpot(140, 150), from: PetSpot(112, 330)),
                                      PetThing(kind: .tree, at: PetSpot(66, 306), from: PetSpot(74, 330))],
                             visitors: [.yume, .yume, .nova, .kai, .kai, .mochi, .astra, .star, .star], fruit: [], sizes: (0.54, 1.02))
@@ -229,6 +241,8 @@ public struct PetStride: Equatable, Sendable {
     public internal(set) var heading = 1.2
     /// How fast it is going, close up, and how fast it is turning.
     public internal(set) var speed = 0.0, turning = 0.0
+    /// How long it has been getting nowhere.
+    private var held = 0.0
 
     static func round(_ a: Double) -> Double { atan2(sin(a), cos(a)) }
     /// How far apart two spots are over the ground.
@@ -268,15 +282,27 @@ public struct PetStride: Equatable, Sendable {
             next = PetSpot(at.x + sin(heading) * speed * dt * size, at.y + cos(heading) * speed * dt * size * PetField.lean)
         }
         let on = field.hold(next), off2 = max(abs(on.x - next.x), abs(on.y - next.y))
-        guard off2 < 4.5 else {
-            // Up against something: it stops, and turns away from it.
+        guard off2 < 1.8 else {
+            // Something stands there: along its foot, until there is a way on.
+            let by = max(8, speed) * dt * size, along = field.hold(PetSpot(at.x, at.y + max(-by, min(by, on.y - at.y)))), slid = abs(along.y - at.y)
+            if slid > 0.01, slid < 3 { at = along; return false }
             speed *= 0.6
-            return abs(off) < 0.3
+            return tires(dt)
         }
         next = on
         // Along the foot of the sky, where it can get no nearer.
-        let stuck = last && abs(off) < 0.6 && PetStride.gap(next, at, size) < speed * dt * 0.05 && speed > 4
+        let nowhere = last && abs(off) < 0.6 && PetStride.gap(next, at, size) < speed * dt * 0.05
         at = next
-        return stuck
+        if nowhere { return tires(dt) }
+        held = 0
+        return false
+    }
+
+    /// Getting nowhere for half a second, it lets it be: this will do.
+    private mutating func tires(_ dt: Double) -> Bool {
+        held += dt
+        guard held > 0.5 else { return false }
+        held = 0
+        return true
     }
 }

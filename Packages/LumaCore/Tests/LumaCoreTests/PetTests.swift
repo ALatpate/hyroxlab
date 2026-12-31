@@ -151,7 +151,7 @@ final class PetTests: XCTestCase {
                 pet.step(1.0 / 60, hour: 14)
                 XCTAssertLessThan(abs(PetStride.round(pet.heading - heading)), 0.10, "\(place.rawValue): it spins")
                 let x = pet.at.x - was.x, z = (pet.at.y - was.y) / PetField.lean, d = (x * x + z * z).squareRoot()
-                XCTAssertLessThan(abs(x) + abs(pet.at.y - was.y), 7, "\(place.rawValue): it jumps")
+                XCTAssertLessThan(abs(x) + abs(pet.at.y - was.y), 5.5, "\(place.rawValue): it jumps")
                 if d > 0.35 { moved += 1; if cos(atan2(x, z) - pet.heading) < 0.5 { backwards += 1 } }
                 for g in pet.guests { if let girth = g.girth, g.at.x > 20, g.at.x < 370, pet.high < 1, PetStride.gap(g.at, pet.at, field.size(pet.at.y)) < 10 + girth { together += 1 } }
                 was = pet.at; heading = pet.heading
