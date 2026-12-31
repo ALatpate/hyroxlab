@@ -9,7 +9,7 @@ fn lower_root(m: [f64], n: u64, mut l: [f64]) -> i32 {
     for i in 0..(n * n) { l[i] = 0.0 }
     for i in 0..n {
         for j in 0..(i + 1) {
-            let sum = m[i * n + j] + 0.0
+            let sum = f_at(m, i * n + j)
             for k in 0..j { sum = sum - l[i * n + k] * l[j * n + k] }
             if i == j {
                 if !(sum > 1e-9) { return 0 }
@@ -145,7 +145,7 @@ pub fn cloud(rows: [f64], point: [f64], mut out: [f64]) -> i32 {
     let wide = Vec.new<f64>()
     for k in 0..3u64 {
         let column = Vec.with_capacity<f64>(n)
-        for i in 0..n { column.push(rows[i * 3 + k] + 0.0) }
+        for i in 0..n { column.push(f_at(rows, i * 3 + k)) }
         let s = robust(column)
         if !(s > 1e-6) { return 0 }
         mid.push(median(column))
@@ -207,7 +207,7 @@ fn ground(sleep: [f64], strain: [f64], recovery: [f64], s0: f64, s1: f64, t0: f6
         let h = s0 + (s1 - s0) * r.to_f64() / steps
         for c in 0..side {
             let got = level(sleep, strain, recovery, h, t0 + (t1 - t0) * c.to_f64() / steps, wide, tall, n, 2.5, mut one)
-            out[r * side + c] = if got == 1 { one[0] + 0.0 } else { nothing() }
+            out[r * side + c] = if got == 1 { f_at(one, 0) } else { nothing() }
         }
     }
     let m = mean(recovery)
@@ -215,7 +215,7 @@ fn ground(sleep: [f64], strain: [f64], recovery: [f64], s0: f64, s1: f64, t0: f6
     let total: f64 = 0.0
     for i in 0..n {
         let others = (m * n.to_f64() - recovery[i]) / (n - 1).to_f64()
-        let guess = if level(sleep, strain, recovery, sleep[i], strain[i], wide, tall, i, 0.5, mut one) == 1 { one[0] + 0.0 } else { others }
+        let guess = if level(sleep, strain, recovery, sleep[i], strain[i], wide, tall, i, 0.5, mut one) == 1 { f_at(one, 0) } else { others }
         press = press + (recovery[i] - guess) * (recovery[i] - guess)
         total = total + (recovery[i] - others) * (recovery[i] - others)
     }
@@ -236,8 +236,8 @@ fn wave(minutes: [f64], bpm: [f64], mut out: [f64]) -> i32 needs { Maths } {
     }
     let r = Vec.filled<f64>(12, 0.0)
     if fit(bpm, rows, 2, mut r) == 0 { return 0 }
-    let a = r[1] + 0.0
-    let b = r[2] + 0.0
+    let a = f_at(r, 1)
+    let b = f_at(r, 2)
     let swing = root(a * a + b * b)
     if !(r[9] >= 0.25 && swing >= 2.0) { return 0 }
     let high = Maths.atan2(b, a) / 6.283185307179586 * 1440.0
@@ -247,7 +247,7 @@ fn wave(minutes: [f64], bpm: [f64], mut out: [f64]) -> i32 needs { Maths } {
     out[0] = swing
     out[1] = high
     out[2] = low
-    out[3] = r[0] + 0.0
-    out[4] = r[9] + 0.0
+    out[3] = f_at(r, 0)
+    out[4] = f_at(r, 9)
     1
 }

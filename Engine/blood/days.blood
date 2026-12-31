@@ -162,7 +162,7 @@ pub fn record_stretches(times: [f64], spacing: f64, bridge: f64, mut out: [f64])
     let n: u64 = 0
     for i in 0..t.len() {
         if n > 0 && t[i] - out[2 * n - 1] <= bridge { out[2 * n - 1] = most(out[2 * n - 1], t[i] + spacing) } else {
-            out[2 * n] = t[i] + 0.0
+            out[2 * n] = f_at(t, i)
             out[2 * n + 1] = t[i] + spacing
             n = n + 1
         }
@@ -197,7 +197,7 @@ pub fn record_gaps(starts: [f64], ends: [f64], from: f64, to: f64, minimum: f64,
         if !(ends[i] > from && starts[i] < to) { continue }
         if starts[i] - at >= minimum {
             out[2 * n] = at
-            out[2 * n + 1] = starts[i] + 0.0
+            out[2 * n + 1] = f_at(starts, i)
             n = n + 1
         }
         at = most(at, ends[i])

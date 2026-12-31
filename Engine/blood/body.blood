@@ -6,7 +6,7 @@ namespace luma
 pub fn rmssd(intervals: [f64], min_beats: u64, mut out: [f64]) -> i32 {
     let clean = Vec.with_capacity<f64>(intervals.len())
     for i in 0..intervals.len() {
-        if intervals[i] >= 300.0 && intervals[i] <= 2000.0 { clean.push(intervals[i] + 0.0) }
+        if intervals[i] >= 300.0 && intervals[i] <= 2000.0 { clean.push(f_at(intervals, i)) }
     }
     if clean.len() < larger(2, min_beats) { return 0 }
     let sum: f64 = 0.0
@@ -79,9 +79,9 @@ pub fn fastest(t: [f64], d: [f64], distance: f64, mut out: [f64]) -> i32 {
 pub fn climb(altitude: [f64]) -> f64 {
     if altitude.len() == 0 { return 0.0 }
     let gain: f64 = 0.0
-    let from = altitude[0] + 0.0
+    let from = f_at(altitude, 0)
     for i in 1..altitude.len() {
-        let a = altitude[i] + 0.0
+        let a = f_at(altitude, i)
         if a - from >= 3.0 {
             gain = gain + (a - from)
             from = a
@@ -124,8 +124,8 @@ pub fn critical_speed(t: [f64], d: [f64], most_: f64, mut out: [f64]) -> i32 {
     } else {
         let line = Vec.filled<f64>(3, 0.0)
         if straight(t, d, mut line) == 0 { return 0 }
-        slope = line[0] + 0.0
-        rest = line[1] + 0.0
+        slope = f_at(line, 0)
+        rest = f_at(line, 1)
     }
     if !(slope > 1.5 && slope < 7.5) { return 0 }
     out[0] = slope
@@ -141,8 +141,8 @@ pub fn laps(t: [f64], d: [f64], hr: [f64], lap: f64, mut out: [f64]) -> u64 {
     let room = out.len() / 5
     if n < 2 || !(lap > 0.0) { return 0 }
     let count: u64 = 0
-    let start_t = t[0] + 0.0
-    let start_d = d[0] + 0.0
+    let start_t = f_at(t, 0)
+    let start_d = f_at(d, 0)
     let next_ = start_d + lap
     let sum: f64 = 0.0
     let beats_: u64 = 0
@@ -211,7 +211,7 @@ pub fn zone_shares(t: [f64], hr: [f64], bounds: [f64], mut out: [f64]) {
 pub fn zone_seconds(bpm: [f64], bounds: [f64], spacing: f64, mut out: [f64]) {
     for i in 0..5u64 { out[i] = 0.0 }
     let floor: f64 = 0.0
-    if bounds.len() > 0 { floor = bounds[0] + 0.0 }
+    if bounds.len() > 0 { floor = f_at(bounds, 0) }
     for i in 0..bpm.len() {
         if bpm[i] >= floor {
             let z = zone_of(bounds, bpm[i]) - 1

@@ -69,7 +69,7 @@ pub fn race_odds(means: [f64], spreads: [f64], day_spread: f64, seed: u64, races
     let ran = Vec.filled<f64>(races, 0.0)
     provide { Maths } { race_all(means, spreads, day_spread, seed, mut ran) }
     let t = sorted(ran)
-    let middle = t[races / 2] + 0.0
+    let middle = f_at(t, races / 2)
     let from = down(t[0] / 30.0) * 30.0
     let count = count_of((t[races - 1] - from) / 30.0) + 1
     if count > bars.len() { return 0 }

@@ -323,24 +323,24 @@ fn turned(m: [f64], n: u64, mut inv: [f64]) -> i32 {
         if !(size(a[pivot * n + col]) > scale * 1e-10) { return 0 }
         if pivot != col {
             for c in 0..n {
-                let t = a[pivot * n + c] + 0.0
-                let w = a[col * n + c] + 0.0
+                let t = f_at(a, pivot * n + c)
+                let w = f_at(a, col * n + c)
                 a[pivot * n + c] = w
                 a[col * n + c] = t
-                let ti = inv[pivot * n + c] + 0.0
-                let wi = inv[col * n + c] + 0.0
+                let ti = f_at(inv, pivot * n + c)
+                let wi = f_at(inv, col * n + c)
                 inv[pivot * n + c] = wi
                 inv[col * n + c] = ti
             }
         }
-        let d = a[col * n + col] + 0.0
+        let d = f_at(a, col * n + col)
         for c in 0..n {
             a[col * n + c] = a[col * n + c] / d
             inv[col * n + c] = inv[col * n + c] / d
         }
         for r in 0..n {
             if r == col { continue }
-            let f = a[r * n + col] + 0.0
+            let f = f_at(a, r * n + col)
             if f == 0.0 { continue }
             for c in 0..n {
                 a[r * n + c] = a[r * n + c] - f * a[col * n + c]
@@ -429,7 +429,7 @@ pub fn rolling_mean(x: [f64], window: u64, least_: u64, mut out: [f64]) {
 fn plain_middle(x: [f64]) -> f64 {
     let s = sorted(x)
     let n = s.len()
-    if n % 2 == 1 { s[n / 2] + 0.0 } else { (s[n / 2 - 1] + s[n / 2]) / 2.0 }
+    if n % 2 == 1 { f_at(s, n / 2) } else { (s[n / 2 - 1] + s[n / 2]) / 2.0 }
 }
 
 @export("luma_plain_median")

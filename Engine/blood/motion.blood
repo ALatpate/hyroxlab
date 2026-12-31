@@ -104,9 +104,9 @@ fn main_line(p: Piece, a: u64, b: u64) -> (f64, f64, f64) {
     let yz: f64 = 0.0
     let zz: f64 = 0.0
     for i in a..b {
-        let x = p.x[i] + 0.0
-        let y = p.y[i] + 0.0
-        let z = p.z[i] + 0.0
+        let x = f_at(p.x, i)
+        let y = f_at(p.y, i)
+        let z = f_at(p.z, i)
         xx = xx + x * x
         xy = xy + x * y
         xz = xz + x * z
@@ -144,7 +144,7 @@ fn listen(p: Piece, w0: u64, length: u64, shortest: f64, longest: f64, footfall:
     none.moving = true
     let raw = Vec.with_capacity<f64>(length)
     if footfall {
-        for i in 0..length { raw.push(p.whole[w0 + i] + 0.0) }
+        for i in 0..length { raw.push(f_at(p.whole, w0 + i)) }
     } else {
         let line = main_line(p, w0, w0 + length)
         for i in 0..length { raw.push(p.x[w0 + i] * line.0 + p.y[w0 + i] * line.1 + p.z[w0 + i] * line.2) }
@@ -162,7 +162,7 @@ fn listen(p: Piece, w0: u64, length: u64, shortest: f64, longest: f64, footfall:
     for lag in first..(last + 1) {
         let both: f64 = 0.0
         for i in 0..(length - lag) { both = both + s[i] * s[i + lag] }
-        let a = squares[length - lag] + 0.0
+        let a = f_at(squares, length - lag)
         let b = squares[length] - squares[lag]
         if a > 0.0 && b > 0.0 { same[lag] = both / root(a * b) }
     }
@@ -171,7 +171,7 @@ fn listen(p: Piece, w0: u64, length: u64, shortest: f64, longest: f64, footfall:
     for lag in (first + 1)..last {
         if same[lag] > same[lag - 1] && same[lag] >= same[lag + 1] {
             peaks.push(lag)
-            if same[lag] > top { top = same[lag] + 0.0 }
+            if same[lag] > top { top = f_at(same, lag) }
         }
     }
     none.strength = top
@@ -184,7 +184,7 @@ fn listen(p: Piece, w0: u64, length: u64, shortest: f64, longest: f64, footfall:
         }
     }
     if every == 0 { return none }
-    none.strength = same[every] + 0.0
+    none.strength = f_at(same, every)
     let period = finest(same, every) / 50.0
     if footfall {
         let near = larger(2, every / 8)
@@ -200,7 +200,7 @@ fn listen(p: Piece, w0: u64, length: u64, shortest: f64, longest: f64, footfall:
         if pace > 0 { period = finest(same, pace) / 50.0 } else if period > longest * 1.02 { period = period / 2.0 }
     }
     if !(period >= shortest * 0.98 && period <= longest * 1.02) { return none }
-    Beat { moving: true, period: period, strength: same[every] + 0.0, every: every, signal: move s }
+    Beat { moving: true, period: period, strength: f_at(same, every), every: every, signal: move s }
 }
 
 /// One stretch of motion between two readings. Into `out`: repeats, readings covered, moving and keeping a
@@ -298,15 +298,15 @@ pub fn motion_parts(x: [f32], y: [f32], z: [f32], from: u64, to: u64, begin: f64
         if !(end[i] - start[i] < 30.0) { break }
         let before = if i > 0 { end[i - 1] - start[i - 1] } else { -1.0 }
         let after = if i + 1 < count { end[i + 1] - start[i + 1] } else { -1.0 }
-        let edge = if before >= after { end[i] + 0.0 } else { start[i] + 0.0 }
+        let edge = if before >= after { f_at(end, i) } else { f_at(start, i) }
         if before >= after { end[i - 1] = edge } else { start[i + 1] = edge }
         // Taken out, and two parts of a kind that now touch are one part.
         let put: u64 = 0
         for j in 0..count {
             if j == i { continue }
-            let kj = kind_[j] + 0.0
-            let sj = start[j] + 0.0
-            let ej = end[j] + 0.0
+            let kj = f_at(kind_, j)
+            let sj = f_at(start, j)
+            let ej = f_at(end, j)
             if put > 0 && kind_[put - 1] == kj { end[put - 1] = ej } else {
                 kind_[put] = kj
                 start[put] = sj
@@ -317,9 +317,9 @@ pub fn motion_parts(x: [f32], y: [f32], z: [f32], from: u64, to: u64, begin: f64
         count = put
     }
     for i in 0..count {
-        out[3 * i] = kind_[i] + 0.0
-        out[3 * i + 1] = start[i] + 0.0
-        out[3 * i + 2] = end[i] + 0.0
+        out[3 * i] = f_at(kind_, i)
+        out[3 * i + 1] = f_at(start, i)
+        out[3 * i + 2] = f_at(end, i)
     }
     count
 }

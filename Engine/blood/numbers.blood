@@ -62,6 +62,9 @@ fn order(x: [f64]) -> Vec<u64> {
 
 fn b_at(v: [u64], i: u64) -> u64 { v[i] }
 
+/// One value, copied out as it is.
+fn f_at(v: [f64], i: u64) -> f64 { v[i] }
+
 fn sorted(x: [f64]) -> Vec<f64> {
     let o = order(x)
     let out = Vec.with_capacity<f64>(x.len())

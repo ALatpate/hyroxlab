@@ -18,7 +18,7 @@ fn moving_mean(v: [f64], span: u64) -> Vec<f64> {
 
 fn upper_middle(v: [f64]) -> f64 {
     let s = sorted(v)
-    s[v.len() / 2] + 0.0
+    f_at(s, v.len() / 2)
 }
 
 /// Where each beat is, into `at`, and how far they stand out, into `stand[0]`. Answers how many.
@@ -51,15 +51,15 @@ pub fn beats(x: [f64], fs: f64, mut at: [f64], mut stand: [f64]) -> u64 {
     }
     if candidates.len() < 3 { return 0 }
     let heights = Vec.with_capacity<f64>(candidates.len())
-    for i in 0..candidates.len() { heights.push(sharp[b_at(candidates, i)] + 0.0) }
+    for i in 0..candidates.len() { heights.push(f_at(sharp, b_at(candidates, i))) }
     let ranked = sorted(heights)
-    let tall = ranked[smaller(ranked.len() - 1, count_of(0.9 * ranked.len().to_f64()))] + 0.0
+    let tall = f_at(ranked, smaller(ranked.len() - 1, count_of(0.9 * ranked.len().to_f64())))
     let kept = Vec.new<u64>()
     let levels = Vec.new<f64>()
     for i in 0..candidates.len() {
         if heights[i] >= 0.3 * tall {
             kept.push(b_at(candidates, i))
-            levels.push(heights[i] + 0.0)
+            levels.push(f_at(heights, i))
         }
     }
     let floor = upper_middle(sharp)
