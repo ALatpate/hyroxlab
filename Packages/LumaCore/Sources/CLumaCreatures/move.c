@@ -221,7 +221,7 @@ static void legs(lc_pet *p, const lc_drive *d, float dt) {
     float hy = p->headYaw, hp = p->headPitch, asleep = d->act == LC_SLEEP ? Lie : 0;
     set(p, m->neck, qeul(pitch * 0.3f * (1 - U) + hp * 0.35f + 0.42f * p->sniff + run * 0.12f + 0.95f * asleep + 0.10f * Lie, yaw + hy * 0.42f, 0));
     set(p, m->head, qeul(hp + 0.03f * go * sinf(2 * c2 + 0.4f) + 0.05f * sinf(t * 13) * p->sniff * (d->act == LC_DRINK ? 1.4f : 0.5f) + hop * go * -0.12f * sinf(2 * PI * (ch - 0.80f)), yaw + hy,
-                        sinf(t * 0.7f) * 0.03f - hy * 0.08f + p->glad * 0.10f * sinf(t * 2.2f) + 0.16f * asleep + 0.55f * p->shake * sinf(t * 44 - 0.9f)));
+                        sinf(t * 0.7f) * 0.03f - hy * 0.08f + p->glad * 0.10f * sinf(t * 2.2f) - 0.10f * p->wave * (sinf(yaw) > 0 ? 1.0f : -1.0f) + 0.16f * asleep + 0.55f * p->shake * sinf(t * 44 - 0.9f)));
 
     // Legs, from the ground up.
     for (int i = 0; i < p->nlegs; i++) {
@@ -242,13 +242,13 @@ static void legs(lc_pet *p, const lc_drive *d, float dt) {
             v3 side = across(yaw), fc = rot(cq, V(0, 0, 1)), uc = rot(cq, V(0, 1, 0)); (void)uc;
             if (U > 0.01f) { // Sitting up, with its hands free.
                 v3 rest_ = mad(mad(mad(C, ahead(yaw), 0.30f * g), side, q->side * 0.13f * g), V(0, 1, 0), -0.10f * g + 0.01f * sinf(t * 2 + i));
-                v3 hold = mad(mad(mad(C, ahead(yaw), 0.335f * g), side, q->side * 0.075f * g), V(0, 1, 0), (0.035f + 0.02f * sinf(t * 3)) * g);
-                float pump = 0.5f - 0.5f * cosf(t * 4.6f); v3 weights = mad(mad(mad(C, ahead(yaw), 0.16f * g), side, q->side * (0.42f - 0.06f * pump) * g), V(0, 1, 0), (0.0f + 0.34f * pump) * g);
+                v3 hold = mad(mad(mad(C, ahead(yaw), 0.335f * g), side, q->side * (0.075f + 0.075f * p->hug) * g), V(0, 1, 0), (0.035f + 0.02f * sinf(t * 3)) * g);
+                float pump = 0.5f - 0.5f * cosf(t * 4.6f); v3 weights = mad(mad(mad(C, ahead(yaw), 0.30f * g), side, q->side * (0.36f + 0.02f * pump) * g), V(0, 1, 0), (-0.10f + 0.34f * pump) * g);
                 v3 k = mix3(mix3(rest_, hold, fmaxf(p->hug, m->k[K_UPRIGHT] > 0.5f && p->lift < 0.1f ? 1 : 0)), weights, p->lift);
                 paw = mix3(paw, k, U);
             }
             if (p->wave > 0.01f && q->side * sinf(yaw) <= 0.0001f + 0.2f * (q->side > 0)) {
-                float w = sinf(t * 8.5f) * p->wave; v3 k = mad(mad(mad(C, ahead(yaw), 0.20f * g), side, q->side * (0.37f + 0.09f * w) * g), V(0, 1, 0), (0.27f + 0.04f * fabsf(w)) * g);
+float w = sinf(t * 8.5f) * p->wave; v3 k = mad(mad(mad(C, ahead(yaw), 0.12f * g), side, q->side * (0.56f + 0.06f * w) * g), V(0, 1, 0), (0.17f - 0.10f * w) * g);
                 paw = mix3(paw, k, p->wave * p->wave * (3 - 2 * p->wave));
             }
             (void)fc;
@@ -367,7 +367,7 @@ void lc_step(lc_pet *p, const lc_drive *in, float dt) {
     int moving = p->speed > 0.16f, up_ = 0; float sit = 0, lie = 0, up = 0, bow = 0, wave = 0, sniff = 0, glad = 0, lift = 0, hug = 0, tall = m->k[K_UPRIGHT];
     switch (d.act) {
         case LC_SIT: sit = 1; up = tall; break;
-        case LC_WAVE: sit = 1; wave = 1; glad = 0.3f; break;
+        case LC_WAVE: sit = 1; up = 0.92f; wave = 1; glad = 0.3f; break;
         case LC_GLAD: sit = 1; up = tall; glad = 1; break;
         case LC_SLEEP: lie = 1; break;
         case LC_STRETCH: bow = 1; break;

@@ -207,10 +207,16 @@ bridge implements them:
   hour and at random; a session being recorded is the one thing it joins in with. It lives in the
   painted scenes and nowhere else, and can be sent away in Settings. `PetField` holds the ground, the water
   and the sights of each scene, measured from its art: change a layer's outline and its lines there change
-  with it. `PetLife` is its legs and eyes: it goes to look at things, swims, comes to a tap, and watches,
+  with it. `PetLife` is its will: it goes to look at things, swims, comes to a tap, and watches,
   stalks and chases the visitors (`PetVisitor`: fifteen friends, falling fruit, shooting stars), of
-  whom there are never more than two and none ever caught. Its pictures are cut from the athlete's own
-  picture, and the friends from the athlete's pictures of them. No third-party artwork.
+  whom there are never more than two and none ever caught.
+- **The animals are bodies, not pictures.** Every one has a skeleton (`Tools/luma_creatures`, made after the
+  athlete's own drawings; no third-party artwork). It goes the way it faces and turns to go another
+  (`PetStride`), walks round what stands there, and makes room for the others. A foot that is down stays
+  down (`CreatureTests`). `CLumaCreatures` moves and draws them in plain C, off the main thread, into a small
+  picture that `CreatureNode` shows where the animal stands: it can be run and filmed on any computer
+  (`look.py`, `stage.py`), and the phone shows the same, pixel for pixel. To change how an animal looks, change
+  `animals.py` and build it again; the `.lcr` and `.webp` files are never edited by hand.
 - **Nami grows, and stays Nami.** Its nature (`PetNature`) shifts a little each day with how it was
   treated (`PetDay`: counts of taps, strokes and the like). With the athlete's key and the switch on,
   Claude imagines its day once a day (`PetDream`): small changes of nature and scenes made only of things
@@ -455,7 +461,7 @@ one as well: the gallery opens the form on a race made up for it (`sheet.race.fi
 known from a phone. The weekly review is a coach request too; the gallery shows one worded from the
 demo week's own figures.
 
-How Nami moves is tested as numbers (`PetTests`); how it looks doing it, and how it answers a hand, is only seen on a phone; the gallery shows its poses (`dev.plum`).
+How the animals move is tested as numbers (`PetTests`, `CreatureTests`); how they look doing it can be filmed on a computer (`Tools/luma_creatures/stage.py`); how Nami answers a hand is only felt on a phone. The gallery shows them all (`dev.plum`).
 Notifications, Siri phrases and the widget's water button are likewise only exercised on a phone. A change is not verified on hardware until someone says
 what they tried.
 

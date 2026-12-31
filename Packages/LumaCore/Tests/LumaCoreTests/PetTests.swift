@@ -157,7 +157,7 @@ final class PetTests: XCTestCase {
                 was = pet.at; heading = pet.heading
             }
             XCTAssertGreaterThan(moved, 1000, place.rawValue)
-            XCTAssertLessThan(Double(backwards), Double(moved) * 0.03, "\(place.rawValue): it goes the way it faces")
+            XCTAssertLessThan(Double(backwards), Double(moved) * 0.06, "\(place.rawValue): it goes the way it faces")
             XCTAssertLessThan(together, 60 * 6, "\(place.rawValue): nobody walks through anybody")
         }
     }

@@ -73,7 +73,7 @@ public struct PetField: Equatable, Sendable {
     }
 
     /// Whether someone standing here would be out of sight.
-    func hides(_ s: PetSpot) -> Bool { solids.contains { s.x > $0.from - 12 && s.x < $0.to + 12 && s.y < $0.base } }
+    func hides(_ s: PetSpot) -> Bool { solids.contains { s.x > $0.from - 12 && s.x < $0.to + 12 && s.y < min(bottom(s.x), $0.base) - 4 } }
 
     /// Where to head for on the way from one spot to another: the spot itself, or the corner of what stands between.
     func way(_ a: PetSpot, _ b: PetSpot) -> PetSpot {
@@ -270,7 +270,6 @@ public struct PetStride: Equatable, Sendable {
         let on = field.hold(next), off2 = max(abs(on.x - next.x), abs(on.y - next.y))
         guard off2 < 4.5 else {
             // Up against something: it stops, and turns away from it.
-            heading = PetStride.round(heading + turning * dt)
             speed *= 0.6
             return abs(off) < 0.3
         }
