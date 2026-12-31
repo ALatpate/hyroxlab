@@ -33,7 +33,10 @@ while IFS='|' read -r name screen scroll seconds hour || [ -n "${name:-}" ]; do
   xcrun simctl io "$UDID" recordVideo --codec=h264 --force "$OUT/$name.mov" >/dev/null 2>&1 &
   P=$!
   sleep "$((${seconds:-8} + 2))"
-  kill -INT $P; wait $P 2>/dev/null
+  # A recording that does not stop when asked is not waited for: the next screen matters more.
+  kill -INT $P 2>/dev/null
+  for _ in $(seq 1 40); do kill -0 $P 2>/dev/null || break; sleep 0.5; done
+  kill -9 $P 2>/dev/null
   ls -l "$OUT/$name.mov" 2>/dev/null | awk '{print $5, $NF}'
 done < "$LIST"
 exit 0

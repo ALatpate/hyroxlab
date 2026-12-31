@@ -20,7 +20,12 @@ Everything is worked out on your iPhone. No account, no server, no tracking.</p>
 
 Every picture is a reading. Glance at it and you know how the day stands; scroll and the numbers are underneath.
 
-<!-- scenes -->
+<p align="center">
+  <img src="docs/luma/today.webp" alt="Today: a firefly against gold leaf, its lantern part full" width="24%">
+  <img src="docs/luma/sleep.webp" alt="Sleep: a night sea under a mosaic moon, with an open door onto morning" width="24%">
+  <img src="docs/luma/train.webp" alt="Train: a runner on painted hills under a spiral sun" width="24%">
+  <img src="docs/luma/fuel.webp" alt="Fuel: a tree of golden fruit beside a jug of blue waves" width="24%">
+</p>
 
 - **Today** is a firefly. Its lantern is as full as your recovery, and its four wings turn from night to day as your
   sleep, training, food and water are done.
@@ -38,6 +43,12 @@ stars come out.
 Nami is a small fox with a wave for a tail, and lives inside the pictures: roaming the hills, swimming, going to look at
 whatever catches its eye, and playing with the friends who pass through. Tap the picture and it comes to see. Nami never speaks
 and never nags. If you would rather have the hills to yourself, there is a switch in Settings.
+
+**Coming next:** a Nami with a body of its own, that walks on its own four feet, turns, sits, and grows smaller as it goes away.
+
+<p align="center">
+  <img src="docs/luma/nami-3d.webp" alt="Moving picture: Nami as a three-dimensional fox trots up a winding path from the far hills, growing as it comes, and sits down" width="86%">
+</p>
 
 ## The Lab
 
