@@ -92,14 +92,12 @@ jobs:
           -derivedDataPath build/dd
           CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
           CURRENT_PROJECT_VERSION=${{ github.run_number }}
-          "LUMA_ENGINE_LDFLAGS=${ENGINE:-}"
+          "LUMA_ENGINE_LDFLAGS=${ENGINE:-}" LD_GENERATE_MAP_FILE=YES
           build
 
       - name: The engine is in the app when it was taken
         if: env.ENGINE != ''
-        run: |
-          sym=$(find build/dd/Build/Products/Release-iphoneos -path '*.app.dSYM/Contents/Resources/DWARF/*' -type f | head -1)
-          xcrun nm "$sym" | grep -q blood_last_trap_msg || { echo "::error::the engine was taken but is not in the app"; exit 1; }
+        run: python3 Tools/luma_engine_linked.py build/dd
 
       - name: Package sideload .ipa
         id: pkg

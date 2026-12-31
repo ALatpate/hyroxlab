@@ -35,5 +35,6 @@ else
 fi
 mkdir -p "$key"; cp "$from/libluma_engine.a" "$from/SHA256" "$key/"
 git add "$key"; git commit -qm "The engine from ${key:0:10}, commit ${GITHUB_SHA:0:7}"
-git push -q origin HEAD:refs/heads/engine-lib
+# Two runs can keep the same library at once: the second finds it there.
+git push -q origin HEAD:refs/heads/engine-lib || { git fetch -q origin engine-lib; git cat-file -e "FETCH_HEAD:$key/libluma_engine.a"; }
 echo "kept $key"
