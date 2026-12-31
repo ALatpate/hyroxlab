@@ -3,7 +3,7 @@ import Foundation
 @testable import LumaCore
 
 /// Runs one piece both ways over many made-up inputs. Two answers are the same only when every bit is.
-struct Match { var compared = 0, different = 0, first = "" }
+struct Match { var compared = 0, answered = 0, different = 0, first = "" }
 var table: [(name: String, match: Match)] = []
 
 func same(_ a: [Double]?, _ b: [Double]?) -> Bool {
@@ -16,6 +16,7 @@ func compare(_ name: String, times: Int, _ one: (Int, inout SeededRNG) -> ([Doub
     for i in 0..<times {
         let (swift, blood) = one(i, &rng)
         m.compared += 1
+        if let swift, swift.contains(where: { $0 != 0 }) { m.answered += 1 }
         if !same(swift, blood) {
             m.different += 1
             if m.first.isEmpty { m.first = "case \(i): Swift \(swift?.prefix(4).description ?? "none"), Blood \(blood?.prefix(4).description ?? "none")" }

@@ -55,7 +55,7 @@ judgeParts()
 var off = 0
 for (name, m) in table {
     off += m.different
-    print("\(m.different == 0 ? "same" : "DIFF")  \(name): \(m.compared) compared, \(m.different) different\(m.first.isEmpty ? "" : "  " + m.first)")
+    print("\(m.different == 0 ? "same" : "DIFF")  \(name): \(m.compared) compared, \(m.answered) with an answer, \(m.different) different\(m.first.isEmpty ? "" : "  " + m.first)")
 }
 var clock = SeededRNG(seed: 5)
 let long = wrist(seconds: 600, &clock), band = 130.0...220.0
