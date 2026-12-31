@@ -8,9 +8,9 @@ on:
 permissions:
   contents: read
 jobs:
-  look:
+  judge:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v5
         with:
@@ -19,16 +19,19 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/b" && cd "$RUNNER_TEMP/b"
           curl -fsSL -o install.sh https://github.com/anomalyco/blood/raw/HEAD/tools/install/install.sh
-          sha256sum install.sh; cat install.sh
+          sha256sum install.sh
           sh install.sh
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
-      - name: What it says about itself
+      - name: What there is for maths
         run: |
-          blood --version; blood --help || true
-          for g in language std ffi; do echo "=== guide $g"; blood guide $g || true; done
-          find ~/.blood -name '*.md' | head -50
-          D=$(find ~/.blood -type d -name std | head -1); echo "std at $D"; ls "$D" | head -80
-          grep -rhn "pub fn sqrt\|pub fn ln\|pub fn log\|pub fn cos\|pub fn exp\|pub fn floor\|pub fn now" "$D" | head -40
-          grep -rn "@export(" ~/.blood --include=*.blood | head -10
-          grep -rn "@overflow(wrap)" -A6 "$D" | head -30
-          cd "$RUNNER_TEMP" && blood new hello && find hello -type f | head -20 && cat hello/*.blood
+          blood --version
+          blood map --sig 'std.f64.*' | head -60 || true
+          head -60 ~/.blood/toolchains/*/share/guide/packages.md | cut -c1-400
+      - name: Compile
+        run: |
+          cd Trials/blood/lib
+          blood check || true
+          blood build . --emit staticlib --emit-header ../judge/made.h -o ../judge/libluma_blood.a
+          cat ../judge/made.h | head -60; ls -la ../judge
+      - name: Judge it against the original
+        run: cd Trials/blood/judge && swift build -c release 2>&1 | tail -30 && .build/release/judge
