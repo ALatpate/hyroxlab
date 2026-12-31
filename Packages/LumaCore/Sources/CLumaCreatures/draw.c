@@ -76,6 +76,8 @@ static int mouth(const pen *c, float u, float v, float *o) {
 typedef struct { float x, y, z, d, f, u, v; } pt;
 
 static void tri(pen *c, pt a, pt b, pt e, int mat, float side, const float *flat) {
+    const float far = 20000; // Nothing this far off is in the picture, and nothing that is not a number is anywhere.
+    if (!(fabsf(a.x) < far && fabsf(a.y) < far && fabsf(b.x) < far && fabsf(b.y) < far && fabsf(e.x) < far && fabsf(e.y) < far)) return;
     float area = (b.x - a.x) * (e.y - a.y) - (b.y - a.y) * (e.x - a.x);
     if (area > -0.001f && area < 0.001f) return;
     if (area < 0) { pt q = b; b = e; e = q; area = -area; }
@@ -117,7 +119,7 @@ static inline v3 swing(const float *m, v3 a) { return V(m[0] * a.x + m[1] * a.y 
 void lc_draw(lc_pet *p, uint8_t *out, int side, float cx, float cy, float scale, float dusk) {
     const lc_model *m = p->m; int w = side * 2;
     memset(out, 0, (size_t)side * (size_t)side * 4);
-    if (side < 4 || side > 1024 || !(scale > 0)) return;
+    if (side < 4 || side > 1024 || !(scale > 0) || !(scale < 2000)) return;
     if (p->side != side) {
         free(p->px); free(p->depth); p->px = malloc((size_t)w * (size_t)w * 4); p->depth = malloc((size_t)w * (size_t)w * sizeof(float)); p->side = side;
         if (!p->px || !p->depth) { free(p->px); free(p->depth); p->px = NULL; p->depth = NULL; p->side = 0; return; }

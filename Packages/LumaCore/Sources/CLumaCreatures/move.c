@@ -344,8 +344,10 @@ void lc_step(lc_pet *p, const lc_drive *in, float dt) {
     for (int i = 0; i < 12; i++) if (!isfinite(*all[i])) *all[i] = 0;
     if (!(dt > 0)) dt = 1e-4f;
     dt = fminf(dt, 0.1f);
+    d.high = clampf(d.high, 0, 40); d.vh = clampf(d.vh, -60, 60); d.pace = clampf(d.pace, 0, 1); d.happy = clampf(d.happy, 0, 1); d.yaw = wrapf(d.yaw);
+    d.lx = clampf(d.lx, -200, 200); d.ly = clampf(d.ly, -200, 200); d.lz = clampf(d.lz, -200, 200);
     // A leap across the picture is not a walk.
-    if (hypotf(d.dx, d.dz) > 1.6f) p->fresh = 1;
+    if (hypotf(d.dx, d.dz) > 1.6f) { p->fresh = 1; d.dx = d.dz = 0; }
     p->pos.x += d.dx; p->pos.z += d.dz; p->t += dt; if (p->t > 3600) p->t -= 3600 - 0.001f;
     v3 v = V(d.dx / dt, 0, d.dz / dt);
     if (p->fresh) {

@@ -4,7 +4,8 @@
 
 typedef struct { const uint8_t *p, *end; int bad; } reader;
 static void take(reader *r, void *to, size_t n) { if ((size_t)(r->end - r->p) < n) { r->bad = 1; memset(to, 0, n); return; } memcpy(to, r->p, n); r->p += n; }
-static float f32(reader *r) { float f; take(r, &f, 4); return isfinite(f) ? f : 0; }
+/// A number no body has any use for is not a number.
+static float f32(reader *r) { float f; take(r, &f, 4); return isfinite(f) && fabsf(f) < 2000 ? f : 0; }
 static int i16(reader *r) { int16_t v; take(r, &v, 2); return v; }
 static int u16(reader *r) { uint16_t v; take(r, &v, 2); return v; }
 static int u8(reader *r) { uint8_t v; take(r, &v, 1); return v; }
@@ -20,13 +21,16 @@ lc_model *lc_model_read(const uint8_t *data, size_t size, const uint8_t *skin, i
     if (!m) return NULL;
     m->nb = u16(&r); m->nv = u16(&r); m->nt = u16(&r); m->nh = u16(&r); m->plan = u16(&r); (void)u16(&r);
     if (r.bad || m->nb < 1 || m->nb > MAXB || m->nv < 3 || m->nt < 1) { free(m); return NULL; }
-    for (int i = 0; i < K_COUNT; i++) m->k[i] = f32(&r);
+    for (int i = 0; i < K_COUNT; i++) m->k[i] = clampf(f32(&r), -20, 20);
+    m->k[K_TALL] = clampf(m->k[K_TALL], 0.1f, 6); m->k[K_REACH] = clampf(m->k[K_REACH], 0.1f, 8); m->k[K_PERIOD] = clampf(m->k[K_PERIOD], 0.1f, 6);
     m->root = m->spine = m->chest = m->neck = m->head = m->jaw = -1;
     for (int i = 0; i < m->nb; i++) {
         bone *b = &m->b[i];
         b->parent = i16(&r); b->role = u8(&r); b->side = i8(&r); b->step = u8(&r); (void)u8(&r);
         b->at.x = f32(&r); b->at.y = f32(&r); b->at.z = f32(&r); b->tip.x = f32(&r); b->tip.y = f32(&r); b->tip.z = f32(&r);
-        b->stiff = f32(&r); b->damp = f32(&r); b->fall = f32(&r); b->blow = f32(&r);
+        b->stiff = clampf(f32(&r), -10, 900); b->damp = clampf(f32(&r), 0, 90); b->fall = clampf(f32(&r), -90, 90); b->blow = clampf(f32(&r), -90, 90);
+        float *at[] = {&b->at.x, &b->at.y, &b->at.z, &b->tip.x, &b->tip.y, &b->tip.z};
+        for (int k = 0; k < 6; k++) *at[k] = clampf(*at[k], -6, 6);
         if (b->parent >= i || (i > 0 && b->parent < 0)) r.bad = 1;
         switch (b->role) {
             case B_ROOT: m->root = i; break; case B_SPINE: m->spine = i; break; case B_CHEST: m->chest = i; break;
