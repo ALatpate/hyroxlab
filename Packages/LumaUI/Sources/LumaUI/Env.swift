@@ -18,6 +18,8 @@ public struct LumaLaunch {
     public static var focus: String?
     /// What is already typed in the coach's box when it opens.
     public static var draft: String?
+    /// The weather a picture is taken in, as `LumaWeather.stage` names it.
+    public static var weather: String?
 
     public init(screen: String? = nil) { self.screen = screen }
 
@@ -26,6 +28,7 @@ public struct LumaLaunch {
         scrollOffset = CGFloat(d.double(forKey: "lumaScroll"))
         focus = d.string(forKey: "lumaFocus").flatMap { $0.isEmpty ? nil : $0 }
         draft = d.string(forKey: "lumaDraft").flatMap { $0.isEmpty ? nil : $0 }
+        weather = d.string(forKey: "lumaWeather").flatMap { $0.isEmpty ? nil : $0 }
         LumaSky.fixedHour = d.string(forKey: "lumaHour").flatMap { Double($0) }
         return LumaLaunch(screen: d.string(forKey: "lumaScreen").flatMap { $0.isEmpty ? nil : $0 })
     }
@@ -410,6 +413,9 @@ enum LumaSheetDest: Identifiable {
     case raceEntry(UUID?)
     /// Read a workout from a sentence or a picture of the board, to be led through it.
     case guided
+    /// Have a workout made, or copied from pictures, for this day.
+    case makeWorkout(String)
+    case weather
 
     var id: String {
         switch self {
@@ -427,6 +433,8 @@ enum LumaSheetDest: Identifiable {
         case .trialSetup(let name): return "trial-setup-\(name)"
         case .raceEntry(let id): return "race-entry-\(id?.uuidString ?? "new")"
         case .guided: return "guided"
+        case .makeWorkout(let d): return "make-workout-\(d)"
+        case .weather: return "weather"
         }
     }
 }
@@ -443,6 +451,8 @@ enum LumaCoverDest: Identifiable {
     case onboarding
     /// A workout being led through, one effort or rest at a time.
     case guided(GuidedWorkout)
+    /// A workout made for the athlete, to fill in line by line.
+    case sheet(UUID)
 
     var id: String {
         switch self {
@@ -451,6 +461,7 @@ enum LumaCoverDest: Identifiable {
         case .lift: return "lift"
         case .onboarding: return "onboarding"
         case .guided: return "guided"
+        case .sheet(let id): return "sheet-\(id.uuidString)"
         }
     }
 }
@@ -663,6 +674,9 @@ public final class LumaEnv: ObservableObject {
     /// Breathing sittings, newest first, and the workouts last read to be led through.
     @Published var breaths: [BreathOutcome] { didSet { if !adopting, breaths != oldValue { disk.save(breaths, "breaths.json") } } }
     @Published var guided: [GuidedWorkout] { didSet { if !adopting, guided != oldValue { disk.save(guided, "guided.json") } } }
+    /// Workouts made for the athlete or copied in, newest first, with what was filled in.
+    @Published var sheets: [WorkoutSheet] { didSet { if !adopting, sheets != oldValue { disk.save(sheets, "sheets.json") } } }
+    let weather = LumaWeather()
     /// What was counted from motion recordings, and the traces taken from the clasp, newest first.
     @Published var motionReads: [MotionRead] { didSet { if !adopting, motionReads != oldValue { disk.save(motionReads, "motion-reads.json") } } }
     @Published var traces: [ECGRead] { didSet { if !adopting, traces != oldValue { disk.save(traces, "traces.json") } } }
@@ -740,6 +754,7 @@ public final class LumaEnv: ObservableObject {
         pet = disk.load(PetState.self, "plum.json") ?? PetState()
         breaths = disk.load([BreathOutcome].self, "breaths.json") ?? []
         guided = disk.load([GuidedWorkout].self, "guided.json") ?? []
+        sheets = disk.load([WorkoutSheet].self, "sheets.json") ?? []
         motionReads = disk.load([MotionRead].self, "motion-reads.json") ?? []
         traces = disk.load([ECGRead].self, "traces.json") ?? []
         doctorReports = disk.load([DoctorReport].self, "doctor.json") ?? []
@@ -854,6 +869,7 @@ public final class LumaEnv: ObservableObject {
         pet = disk.load(PetState.self, "plum.json") ?? PetState()
         breaths = disk.load([BreathOutcome].self, "breaths.json") ?? []
         guided = disk.load([GuidedWorkout].self, "guided.json") ?? []
+        sheets = disk.load([WorkoutSheet].self, "sheets.json") ?? []
         motionReads = disk.load([MotionRead].self, "motion-reads.json") ?? []
         traces = disk.load([ECGRead].self, "traces.json") ?? []
         doctorReports = disk.load([DoctorReport].self, "doctor.json") ?? []
@@ -1249,6 +1265,7 @@ public final class LumaEnv: ObservableObject {
 
     func remove(_ p: PlannedSession) {
         guard let i = planned.firstIndex(where: { $0.id == p.id }) else { return }
+        sheets.removeAll { $0.plannedID == p.id && !$0.isOver }
         // Routine entries leave a tombstone so they are not re-created; others are deleted.
         if planned[i].slotID != nil { planned[i].status = .removed } else { planned.remove(at: i) }
         refreshAnalysis()

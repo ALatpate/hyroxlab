@@ -428,6 +428,14 @@ struct SettingsScreen: View {
                 toggle("Nami lives here", "A small fox with a wave for a tail, in the pictures at the top of Today, Sleep, Train, Fuel and the Lab. It roams, swims, looks into things and chases whoever passes by. Tap it, stroke it, or hold it and pick it up. Tap the picture and it comes to look.", $env.extras.plum)
                 toggle("Nami grows with Claude", "Once a day Claude imagines Nami's day from how you have played with it, so its habits and moods change. It uses your own key, and sends only Nami's own history and the date. Off: Nami still grows, more simply, on the phone.", $env.extras.plumGrows)
             }
+            LumaSection(title: "The sky")
+            LumaGroup {
+                Button { router.sheet = .weather } label: {
+                    LumaRow(symbol: "cloud.sun.fill", symbolColor: Luma.volt, title: "Live weather",
+                            subtitle: env.extras.weather ? "On. The pictures follow the weather where you are." : "Off. Rain, snow, wind and nightfall where you are, in every picture.", chevron: true)
+                }
+                .buttonStyle(.plain)
+            }
             LumaSection(title: "Recording")
             LumaGroup {
                 toggle("Record all the time", "The strap sends heart rate to the phone day and night, so whole nights are recorded and the Lock Screen card stays live. It uses more strap battery, and Luma has to stay open in the background: swiping it away stops the recording. Off: the strap streams only while Luma is on screen or a session is running.", $env.profile.continuousRecording)

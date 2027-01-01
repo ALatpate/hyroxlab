@@ -19,6 +19,8 @@ enum CoachCard: Equatable, Codable, Identifiable {
     case planned(sessionIDs: [UUID])
     case note(String)
     case done(String)
+    /// A workout it made, to open.
+    case workout(UUID)
     /// The pages its web searches brought back.
     case links([CoachLink])
 
@@ -29,6 +31,7 @@ enum CoachCard: Equatable, Codable, Identifiable {
         case .planned(let ids): return "planned-" + ids.map { $0.uuidString }.joined()
         case .note(let s): return "note-\(s)"
         case .done(let s): return "done-\(s)"
+        case .workout(let id): return "workout-\(id.uuidString)"
         case .links(let pages): return "links-" + pages.map { $0.url }.joined(separator: "|")
         }
     }
@@ -375,6 +378,9 @@ public final class CoachEngine: ObservableObject {
         case .logStrength(let s):
             env.save(s)
             return Outcome(result: "Logged \(s.title) on \(s.day) with \(s.exercises.count) movements.", card: .done("Logged \(s.title)"))
+        case .makeWorkout(let sheet):
+            env.keep(sheet)
+            return Outcome(result: "Made \(sheet.title) for \(sheet.day): \(sheet.count) lines, \(sheet.minutes) minutes. It is on the calendar, and the athlete sees it under your reply with a button to open it.", card: .workout(sheet.id))
         case .updateProfile(let p):
             env.profile = p
             return Outcome(result: "Profile updated.", card: .done("Profile updated"))
@@ -390,6 +396,8 @@ public final class CoachEngine: ObservableObject {
             for e in env.fuel where ids.contains(e.id) { env.delete(e) }
         case .planned(let ids):
             for p in env.planned where ids.contains(p.id) { env.remove(p) }
+        case .workout(let id):
+            if let s = env.sheets.first(where: { $0.id == id }) { env.forget(s) }
         default:
             return
         }
@@ -638,6 +646,40 @@ public final class CoachEngine: ObservableObject {
             throw CoachError.message(acc.text.isEmpty ? nothing : acc.text)
         }
         return workout
+    }
+
+    // MARK: Workouts to order
+
+    /// A workout for one day, made from what the athlete asks for, their log and how they are.
+    func makeSheet(day: String, minutes: Int, focus: String, kit: String, note: String) async throws -> WorkoutSheet {
+        let w = world()
+        var ask = "Make a workout for \(CoachTools.dayInWords(day, today: w.today)). Time there is: \(minutes) minutes. What they want: \(focus). Kit: \(kit)."
+        let extra = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !extra.isEmpty { ask += " In their words: \(extra)" }
+        if kit == SheetMakerSheet.outside, let sky = env.weather.current { ask += " Weather there now: \(sky.line)." }
+        return try await sheet(system: SheetWriting.system(world: w), text: ask, photos: [], day: day, origin: .made)
+    }
+
+    /// A workout that exists already, out of pictures or words.
+    func copySheet(text: String, photos: [Data], day: String) async throws -> WorkoutSheet {
+        let note = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return try await sheet(system: SheetWriting.copySystem, text: note.isEmpty ? "Copy the workout these pictures show." : note, photos: photos, day: day, origin: .copied)
+    }
+
+    /// The same workout with something changed. It keeps its place on the calendar.
+    func changeSheet(_ s: WorkoutSheet, ask: String) async throws -> WorkoutSheet {
+        var new = try await sheet(system: SheetWriting.system(world: world()), text: SheetWriting.current(s) + "\n\nChange it, and hand over the whole workout again. What to change: \(ask)", photos: [], day: s.day, origin: s.origin)
+        new.id = s.id; new.plannedID = s.plannedID
+        return new
+    }
+
+    private func sheet(system: String, text: String, photos: [Data], day: String, origin: WorkoutSheet.Origin) async throws -> WorkoutSheet {
+        let acc = try await askOnce(system: system, tool: SheetWriting.tool(), text: text, photos: photos, maxTokens: 12_000)
+        if acc.stopReason == "max_tokens" { throw CoachError.message("That was too much for one workout. Ask for a shorter one, or add fewer pictures.") }
+        guard let call = acc.toolCalls.first(where: { $0.name == SheetWriting.toolName }), let made = SheetWriting.sheet(from: call.input, day: day, origin: origin) else {
+            throw CoachError.message(acc.text.isEmpty ? "No workout came back. Try again." : acc.text)
+        }
+        return made
     }
 
     private func extract(kind: String, tool: AITool, text: String, photos: [Data]) async throws -> AIStreamAccumulator {

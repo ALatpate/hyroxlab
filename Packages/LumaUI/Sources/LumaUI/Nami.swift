@@ -156,8 +156,9 @@ final class NamiScene: SKScene {
         places = []; treads = []
         defer { if inhabited { grow(dt, still) } }
         guard here else { return }
-        let wind = still ? 0 : PaintedWind.at(airTime, x: life.at.x)
+        let wind = still ? 0 : PaintedAir.at(airTime, x: life.at.x)
         let on = busy()
+        life.sky = PaintedAir.look
         life.step(dt, hour: hour(), busy: on, wind: wind, still: still)
         // It was there for a session: once for each.
         if on, !metSession { felt(.session) }
@@ -219,7 +220,8 @@ final class NamiScene: SKScene {
             fingerWas = hand
         } else { fingerWas = nil }
         let now = airTime, places = places
-        grass.grow(dt, wind: { still ? 0 : PaintedWind.at(now, x: $0) }, light: scenery.light, treads: still ? [] : treads, cuts: places.map { Double($0.1) }.filter { $0 < 600 }, unit: unit, still: still) {
+        grass.frost = scenery.frost
+        grass.grow(dt, wind: { still ? 0 : PaintedAir.at(now, x: $0) }, light: scenery.light, treads: still ? [] : treads, cuts: places.map { Double($0.1) }.filter { $0 < 600 }, unit: unit, still: still) {
             for (n, z) in places { n.zPosition = z }
         }
         // Drawn less often than they move, but never left without a place.
@@ -254,7 +256,7 @@ final class NamiScene: SKScene {
             // Settled, it is not flying, however high it sits.
             d.high = act == .sit || act == .peck ? min(0.2, g.high / own) : max(act == .fly ? 0.4 : 0, g.high / own)
             d.pace = g.mood == .fleeing ? 1 : 0.4
-            d.wind = still ? 0 : PaintedWind.at(airTime, x: g.at.x)
+            d.wind = still ? 0 : PaintedAir.at(airTime, x: g.at.x)
             // Now and then it looks at Nami, too.
             if act != .peck, act != .sniff, g.at.far(life.at) < 150, Int(g.age / 3 + Double(g.id)) % 2 == 0 {
                 d.sight = ((life.at.x - g.at.x) / own, (life.high + 24 * life.field.size(life.at.y) - g.high) / own, (life.at.y - g.at.y) / PetField.lean / own)

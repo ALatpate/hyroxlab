@@ -14,6 +14,8 @@ enum PaintedShader {
     /// Shared by everything in one scene.
     final class Clock {
         let t = SKUniform(name: "u_t", float: 0), wind = SKUniform(name: "u_wind", float: 0), flow = SKUniform(name: "u_flow", float: 0)
+        /// How much snow lies.
+        let snow = SKUniform(name: "u_snow", float: 0)
     }
 
     private static func make(_ body: String, _ uniforms: [SKUniform]) -> SKShader {
@@ -47,8 +49,21 @@ enum PaintedShader {
          float band = sin(p.x * 9.0 + p.y * 5.0 - u_flow * 1.7 + 1.2 * sin(p.y * 8.0 + u_t * 0.35));
          float shade = sin(p.x * 3.0 - u_flow * 0.32 + 1.3 * sin(p.y * 2.2 + 0.7));
          col.rgb *= 1.0 + (0.05 + 0.17 * abs(u_wind)) * smoothstep(0.45, 1.0, band) - 0.20 * smoothstep(0.30, 0.95, shade);
+         float lit = dot(col.rgb, vec3(0.30, 0.59, 0.11));
+         col.rgb = mix(col.rgb, vec3(0.84, 0.89, 0.97) * (0.50 + 0.72 * lit) * col.a, u_snow * (0.74 + 0.16 * sin(p.x * 31.0 + sin(p.y * 23.0) * 2.0)));
          gl_FragColor = col * v_color_mix.a;
-        """, [c.t, c.wind, c.flow])
+        """, [c.t, c.wind, c.flow, c.snow])
+    }
+
+    /// Snow on what grows: on the upper side of a tree, and on the ends of the grass.
+    static func frost(_ c: Clock, from low: CGFloat) -> SKShader {
+        make("""
+         vec4 col = texture2D(u_texture, p);
+         float lit = dot(col.rgb, vec3(0.30, 0.59, 0.11));
+         float k = u_snow * smoothstep(u_low, u_low + 0.45, p.y + 0.05 * sin(p.x * 40.0));
+         col.rgb = mix(col.rgb, vec3(0.90, 0.94, 1.0) * (0.55 + 0.6 * lit) * col.a, k * 0.86);
+         gl_FragColor = col * v_color_mix.a;
+        """, [c.snow, SKUniform(name: "u_low", float: Float(low))])
     }
 
     /// Long curling branches, held at the two sides of the picture and free in the middle.
@@ -111,7 +126,7 @@ final class PaintedScenery {
         let give: Double, stiff: Double, damp: Double
         var bent = 0.0, speed = 0.0
     }
-    private struct Cloud { let node: SKSpriteNode; let wide: CGFloat; let pace: CGFloat; var x: CGFloat }
+    private struct Cloud { let node: SKSpriteNode; let wide: CGFloat; let pace: CGFloat; let most: CGFloat; var x: CGFloat }
     /// A petal or a leaf of gold in the air.
     private struct Loose { let node: SKSpriteNode; var x: Double, y: Double, vx: Double, vy: Double, spin: Double, phase: Double }
     private struct Star { let node: SKSpriteNode; let rate: Double, phase: Double, most: CGFloat }
@@ -129,6 +144,12 @@ final class PaintedScenery {
     private var level: CGFloat?
     private var gustIn = 3.0, wishIn = 5.0
     private let sky: ClosedRange<CGFloat>
+    /// The real weather, where there is ground for it to fall on. The Lab's solid is read in front of its picture.
+    private var weather: PaintedWeather?
+    private var isWhite = false
+    private lazy var snowy = PaintedShader.frost(clock, from: 0.30), snowyGrass = PaintedShader.frost(clock, from: -0.4)
+    /// What the blades are drawn with while snow lies.
+    var frost: SKShader? { isWhite ? snowyGrass : nil }
 
     /// Not `built`, it is only the wind.
     init(_ kind: PaintedScene.Kind, foot: CGFloat, top: CGFloat, built: Bool = true) {
@@ -137,6 +158,7 @@ final class PaintedScenery {
         sky = top...max(top + 1, top + (foot - top) * 0.62)
         guard built else { return }
         build()
+        if kind != .lab { weather = PaintedWeather(root: root, place: kind.field.place, field: kind.field, foot: foot, top: top) }
         show()
     }
 
@@ -188,7 +210,7 @@ final class PaintedScenery {
     private func cloud(_ size: CGFloat, y: CGFloat, x: CGFloat, pace: CGFloat, z: CGFloat = 4, alpha: CGFloat = 1) {
         let n = layer("cloud", x, y, 100 * size, 66 * size, z: z, shader: PaintedShader.cloud(clock, seed: x))
         n.alpha = alpha
-        clouds.append(Cloud(node: n, wide: 100 * size, pace: pace, x: x + 50 * size))
+        clouds.append(Cloud(node: n, wide: 100 * size, pace: pace, most: alpha, x: x + 50 * size))
     }
 
     private func blowing(_ names: [String], _ count: Int) {
@@ -400,14 +422,14 @@ final class PaintedScenery {
     /// going, if it is moving: it brushes past what grows there.
     func step(_ t: Double, _ dt: Double, lean: CGFloat, someone: (PetSpot, Double)?) {
         let still = LumaMotion.reduced
-        let w = still ? 0 : PaintedWind.at(t)
+        let w = still ? 0 : PaintedAir.at(t)
         clock.t.floatValue = still ? 0 : Float(t)
         clock.wind.floatValue = Float(w)
         if !still { clock.flow.floatValue += Float((0.25 * (w < 0 ? -1 : 1) + w * 1.8) * dt) }
 
         for i in plants.indices {
             var p = plants[i]
-            let push = still ? 0 : PaintedWind.at(t, x: p.x) * p.give
+            let push = still ? 0 : PaintedAir.at(t, x: p.x) * p.give
             p.speed += ((push - p.bent) * p.stiff - p.speed * p.damp) * dt
             if let (s, way) = someone, abs(s.x - p.x) < 5 + p.reach * 0.35, abs(s.y - p.y) < 12, p.reach < 40 { p.speed += way * 7 * dt * p.give / 0.6 }
             p.bent = min(1, max(-1, p.bent + p.speed * dt))
@@ -419,6 +441,8 @@ final class PaintedScenery {
             c.x += (CGFloat(w < 0 ? -2 : 2) + CGFloat(w) * 15) * c.pace * CGFloat(dt)
             if c.x > 395 + c.wide / 2 { c.x = -5 - c.wide / 2 } else if c.x < -5 - c.wide / 2 { c.x = 395 + c.wide / 2 }
             c.node.position.x = c.x - lean * 4 * c.pace
+            // Out of a clear sky all but the smallest go.
+            if let s = weather?.shown, s.isReal { c.node.alpha = c.most * CGFloat(min(1, (i == 0 ? 0.35 : 0) + s.cover * 2.2)) * CGFloat(1 - 0.35 * s.rain) }
             clouds[i] = c
         }
         for i in loose.indices { drift(&loose[i], t, dt, still) }
@@ -428,11 +452,22 @@ final class PaintedScenery {
             let s = still ? 0 : CGFloat(sin(t * a.pace))
             a.node.position = CGPoint(x: a.home.x + s * a.sway + lean * a.lean, y: a.home.y + (still ? 0 : CGFloat(cos(t * a.pace * 1.4)) * 2.2))
         }
+        weather?.step(t, dt, wind: w, light: Double(level ?? 0), still: still)
+        whiten()
         figures(still ? 0 : t, dt, lean, still)
         guard !still else { return }
         // No lines are drawn across the Lab's solid.
         if kind != .lab { gust(w, dt) }
         if !stars.isEmpty { wish(dt) }
+    }
+
+    /// Snow lies on the land and on all that grows there.
+    private func whiten() {
+        let lies = weather?.lying ?? 0
+        clock.snow.floatValue = Float(lies)
+        guard isWhite != (lies > 0.02) else { return }
+        isWhite.toggle()
+        for p in plants { p.node.shader = isWhite ? snowy : nil }
     }
 
     private func figures(_ t: Double, _ dt: Double, _ lean: CGFloat, _ still: Bool) {
@@ -472,7 +507,7 @@ final class PaintedScenery {
     /// Light enough to go wherever the air goes: lifted in a gust, falling and turning over in a lull.
     private func drift(_ l: inout Loose, _ t: Double, _ dt: Double, _ still: Bool) {
         guard !still else { l.node.isHidden = true; return }
-        let w = PaintedWind.at(t, x: l.x)
+        let w = PaintedAir.at(t, x: l.x)
         l.vx += (w * 105 + sin(t * 1.7 + l.phase) * 9 - l.vx) * min(1, dt * 1.8)
         l.vy += (13 - abs(w) * 26 + sin(t * 2.6 + l.phase * 2) * 13 - l.vy) * min(1, dt * 2.2)
         l.x += l.vx * dt; l.y += l.vy * dt

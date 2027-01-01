@@ -95,16 +95,27 @@ public struct LumaRootView: View {
             env.isInFront = scenePhase != .background
             env.retryStores()
             env.reload()
+            if let staged = LumaLaunch.weather { env.weather.stage(staged) } else { env.weather.follow(env.extras.weather) }
             LumaRoute.apply(launch.screen, env: env)
             offerSetup()
             await signalReady()
         }
-        .onChange(of: env.storesReady) { _, ready in if ready { offerSetup() } }
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 60_000_000_000)
+                env.weather.tick()
+            }
+        }
+        .onChange(of: env.storesReady) { _, ready in
+            guard ready else { return }
+            offerSetup()
+            env.weather.follow(env.extras.weather)
+        }
         // Coming back on screen reloads, so anything held back while the app was out of sight (the
         // search for unrecorded sessions) runs for the person now looking.
         .onChange(of: scenePhase) { _, phase in
             // A phone that was locked when Luma was started is unlocked by now.
-            if phase == .active { env.retryStores() }
+            if phase == .active { env.retryStores(); env.weather.tick() }
             let front = phase != .background
             guard front != env.isInFront else { return }
             env.isInFront = front
@@ -369,6 +380,8 @@ struct LumaSheetView: View {
         case .sweatTest: SweatTestSheet()
         case .trialSetup(let name): TrialSetupSheet(supplement: name)
         case .guided: GuidedSetupSheet()
+        case .makeWorkout(let day): SheetMakerSheet(day: day)
+        case .weather: WeatherSheet()
         }
     }
 }
@@ -383,6 +396,7 @@ struct LumaCoverView: View {
         case .lift: LiftLiveScreen()
         case .onboarding: OnboardingScreen()
         case .guided(let workout): GuidedLiveScreen(workout: workout)
+        case .sheet(let id): SheetScreen(id: id)
         }
     }
 }
@@ -502,6 +516,15 @@ enum LumaRoute {
             r.tab = .today
         case "sheet.guided": r.tab = .train; r.sheet = .guided
         case "sheet.guided.review": r.tab = .train; LumaLaunch.page = 1; r.sheet = .guided
+        case "sheet.make": r.tab = .train; r.sheet = .makeWorkout(today)
+        case "sheet.weather": r.sheet = .weather
+        case "cover.sheet", "cover.sheet.new", "cover.sheet.end":
+            let s = WorkoutSheet.demo(day: today, underWay: name != "cover.sheet.new", over: name == "cover.sheet.end")
+            env.keep(s)
+            r.cover = .sheet(s.id)
+        case "train.made":
+            env.keep(WorkoutSheet.demo(day: today, underWay: false, over: false))
+            r.tab = .train
         case "cover.guided": r.cover = .guided(GuidedSetupSheet.demoWorkout)
         default: break
         }

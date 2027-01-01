@@ -467,6 +467,23 @@ struct CoachCardView: View {
                     }
                 }
             }
+        case .workout(let id):
+            if let s = env.sheets.first(where: { $0.id == id }) {
+                LumaCard(padding: 14, tint: Luma.volt.opacity(0.3)) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Label("Your workout", systemImage: "sparkles").font(LumaFont.body(13, .semibold)).foregroundStyle(Luma.volt)
+                            Spacer()
+                            if !s.isUnderWay, !s.isOver {
+                                Button("Undo") { coach.undo(card, in: messageID) }.font(LumaFont.body(13, .semibold)).foregroundStyle(Luma.mist).buttonStyle(.plain)
+                            }
+                        }
+                        Text(s.title).font(LumaFont.heading(18)).foregroundStyle(Luma.frost)
+                        Text("\(LumaText.dayTitle(s.day, today: env.today)) · \(s.minutes) min · \(s.doneCount) of \(s.count) done").font(LumaFont.body(13)).foregroundStyle(Luma.mist)
+                        Button(s.isOver ? "See what you did" : s.isUnderWay ? "Carry on" : "Open") { router.cover = .sheet(s.id) }.buttonStyle(LumaPrimaryButtonStyle(compact: true))
+                    }
+                }
+            }
         case .note(let fact):
             Label("Noted: \(fact)", systemImage: "bookmark.fill").font(LumaFont.body(13)).foregroundStyle(Luma.mist)
         case .done(let text):

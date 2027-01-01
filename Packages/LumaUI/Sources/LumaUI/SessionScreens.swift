@@ -37,6 +37,23 @@ struct GoSheet: View {
                     .buttonStyle(.plain)
                 }
             }
+            Button {
+                dismiss()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { router.sheet = .makeWorkout(env.today) }
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "sparkles").font(.system(size: 17, weight: .bold)).foregroundStyle(Luma.ink)
+                        .frame(width: 44, height: 44).background(Circle().fill(Luma.volt))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Make me a workout").font(LumaFont.heading(16)).foregroundStyle(Luma.frost)
+                        Text("From your log and how you are today, to fill in set by set").font(LumaFont.body(13)).foregroundStyle(Luma.mist)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Luma.smoke)
+                }
+                .padding(14).background(LumaPanel(tint: Luma.volt.opacity(0.3)))
+            }
+            .buttonStyle(.plain)
             LumaSection(title: "Run")
             HStack(spacing: 10) {
                 tile("figure.run", "Outdoor", "GPS, splits, cues") { launch(.run(RunPlan(mode: .free, title: "Run"))) }

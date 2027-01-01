@@ -22,7 +22,7 @@ targets:
         CFBundleDisplayName: Luma
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
-        NSLocationWhenInUseUsageDescription: Shows where you are during a run.
+        NSLocationWhenInUseUsageDescription: Shows where you are during a run, and looks up the weather there.
         NSCameraUsageDescription: Takes photos of meals, labels and workouts.
         NSPhotoLibraryUsageDescription: Picks photos of meals, labels and workouts.
     settings:

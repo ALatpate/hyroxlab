@@ -233,6 +233,10 @@ struct DayAgenda: View {
             ForEach(planned) { p in
                 PlannedCard(session: p, done: day.isDone(p), workout: day.matches[p.id].flatMap { id in day.workouts.first { $0.id == id } }, isToday: day.day == env.today)
             }
+            if day.day >= env.today {
+                Button { router.sheet = .makeWorkout(day.day) } label: { Label("Make me a workout", systemImage: "sparkles").frame(maxWidth: .infinity) }
+                    .buttonStyle(LumaPrimaryButtonStyle(compact: true))
+            }
             ForEach(day.logs) { LoggedSessionCard(session: $0) }
             if !day.unplannedWorkouts.isEmpty {
                 LumaGroup {
@@ -281,6 +285,16 @@ struct PlannedCard: View {
                 if !session.detail.isEmpty && !done {
                     Text(session.detail).font(LumaFont.body(14)).foregroundStyle(Luma.mist).fixedSize(horizontal: false, vertical: true)
                 }
+                if let s = env.sheet(for: session), !skipped {
+                    HStack(spacing: 12) {
+                        if s.isOver {
+                            Button("See what you did") { router.cover = .sheet(s.id) }.buttonStyle(LumaSecondaryButtonStyle(compact: true))
+                        } else {
+                            Button(s.isUnderWay ? "Carry on" : "Open the workout") { router.cover = .sheet(s.id) }.buttonStyle(LumaPrimaryButtonStyle(compact: true))
+                        }
+                        Text("\(s.doneCount) of \(s.count) done").font(LumaFont.body(13)).foregroundStyle(Luma.mist)
+                    }
+                }
                 if let w = workout {
                     Button { router.push(.workout(w.id)) } label: {
                         HStack {
@@ -290,7 +304,7 @@ struct PlannedCard: View {
                         }
                     }
                     .buttonStyle(.plain)
-                } else if isToday && !skipped && session.kind != .rest {
+                } else if isToday && !skipped && session.kind != .rest && env.sheet(for: session) == nil {
                     Button("Start") { router.sheet = .go }.buttonStyle(LumaPrimaryButtonStyle(compact: true))
                 }
             }

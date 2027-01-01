@@ -301,7 +301,7 @@ targets:
           # none, so that task would never run in the one case the warning exists for.
           - $(PRODUCT_BUNDLE_IDENTIFIER).stalebattery
         NSBluetoothAlwaysUsageDescription: "Luma connects directly to your WHOOP strap over Bluetooth to read heart rate, heart-rate variability, battery and sensor data. It is stored on this iPhone."
-        NSLocationWhenInUseUsageDescription: "Luma records your route during an outdoor run to show distance, pace and a map, and keeps recording while the screen is off. The route stays on your device."
+        NSLocationWhenInUseUsageDescription: "Luma records your route during an outdoor run to show distance, pace and a map, and keeps recording while the screen is off. The route stays on your device. With live weather on, it also looks up the weather for your area, to about 10 km."
         NSHealthShareUsageDescription: "Luma reads your own Apple Health data on this iPhone, such as steps and body mass, to complete your picture. It stays on this iPhone unless you choose to share your numbers with the coach."
         NSHealthUpdateUsageDescription: "Luma writes the sessions and nightly metrics it computes from your strap into Apple Health, on this iPhone and only when you allow it."
         NSMotionUsageDescription: "Luma reads your iPhone's step count during a walk or run to show steps in the session summary. It stays on your device."

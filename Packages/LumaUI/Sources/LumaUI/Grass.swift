@@ -24,6 +24,8 @@ final class GrassNode: SKNode {
     private var time = 0.0, turn = 0, isDrawing = false
     /// Whether there is grass to be seen yet.
     private(set) var isUp = false
+    /// Snow on it, while there is any.
+    var frost: SKShader?
 
     /// `foot` is the height in the picture that the bottom of the view stands at.
     init(_ place: PetField.Place, foot: CGFloat) {
@@ -97,6 +99,7 @@ final class GrassNode: SKNode {
             n.size = CGSize(width: 390 * unit, height: CGFloat(s.high) * unit)
             n.position = CGPoint(x: 0, y: CGFloat(foot - s.top) * unit)
             n.zPosition = CGFloat(s.z)
+            if n.shader !== frost { n.shader = frost }
         }
     }
 }

@@ -40,13 +40,15 @@ struct LumaExtras: Codable, Equatable {
     var plum = true
     /// Claude imagines Nami's day, once a day, on the athlete's key.
     var plumGrows = true
+    /// The painted scenes follow the weather where the athlete is. Off until switched on.
+    var weather = false
 
     init() {}
 
     enum CodingKeys: String, CodingKey {
         case reminders, easeSettled, bestLift, bestKg, bestAt, doctorNotify
         case zoneGuard, zoneGuardZone, goAgain, newBuild, newBuildAsked, newBuildLookedAt, newBuildListed, motion, webSearch, plum, plumGrows
-        case motionCounts
+        case motionCounts, weather
     }
 
     init(from decoder: Decoder) throws {
@@ -69,6 +71,7 @@ struct LumaExtras: Codable, Equatable {
         webSearch = try c.decodeIfPresent(Bool.self, forKey: .webSearch) ?? false
         plum = try c.decodeIfPresent(Bool.self, forKey: .plum) ?? true
         plumGrows = try c.decodeIfPresent(Bool.self, forKey: .plumGrows) ?? true
+        weather = try c.decodeIfPresent(Bool.self, forKey: .weather) ?? false
     }
 
     var reminderKinds: Set<ReminderKind> { Set(reminders.compactMap { ReminderKind(rawValue: $0) }) }

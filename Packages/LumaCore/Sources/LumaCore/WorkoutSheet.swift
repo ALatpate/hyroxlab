@@ -515,3 +515,11 @@ public enum SheetWriting {
                             blocks: blocks, origin: origin, madeAt: now)
     }
 }
+
+public extension CoachTools {
+    /// A day as it is put to the coach: "today, Friday 2027-01-01".
+    static func dayInWords(_ day: String, today: String, calendar: Calendar = LDate.calendar) -> String {
+        let n = LDate.daysBetween(today, day, calendar: calendar), named = "\(weekdayName(day, calendar)) \(day)"
+        return n == 0 ? "today, \(named)" : n == 1 ? "tomorrow, \(named)" : named
+    }
+}

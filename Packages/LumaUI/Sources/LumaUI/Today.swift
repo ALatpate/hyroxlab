@@ -30,6 +30,7 @@ struct TodayScreen: View {
         LumaTabScreen(title: light.map { "Your light is at \(LNum.int($0.rounded())) today" } ?? greeting,
                       subtitle: light == nil ? dateLine : "\(greeting). \(dateLine)", scene: .today(light: light, wings: wings.map { min(1, ($0.done ?? 0) / 100) }), onFirefly: { router.push(.recovery) }) {
             HStack(spacing: 8) {
+                WeatherChip(weather: env.weather)
                 StrapChip()
                 LumaIconButton(symbol: "person.fill") { router.sheet = .you }
             }
@@ -347,9 +348,10 @@ struct PlanCard: View {
                 if planned.isEmpty && extra.isEmpty {
                     Text("Nothing planned").font(LumaFont.heading(17)).foregroundStyle(Luma.frost)
                     Text("Add a session, or start one now and it will appear here.").font(LumaFont.body(14)).foregroundStyle(Luma.mist)
+                    Button { router.sheet = .makeWorkout(env.today) } label: { Label("Make me a workout", systemImage: "sparkles") }.buttonStyle(LumaPrimaryButtonStyle(compact: true))
                     HStack(spacing: 10) {
                         Button("Add session") { router.sheet = .plan(nil, env.today) }.buttonStyle(LumaSecondaryButtonStyle(compact: true))
-                        Button("Start now") { router.sheet = .go }.buttonStyle(LumaPrimaryButtonStyle(compact: true))
+                        Button("Start now") { router.sheet = .go }.buttonStyle(LumaSecondaryButtonStyle(compact: true))
                     }
                 }
                 ForEach(planned) { p in
@@ -365,7 +367,9 @@ struct PlanCard: View {
                             Text(planLine(p, done: done)).font(LumaFont.body(13)).foregroundStyle(Luma.mist)
                         }
                         Spacer(minLength: 6)
-                        if !done {
+                        if let s = env.sheet(for: p), !s.isOver {
+                            Button(s.isUnderWay ? "Carry on" : "Open") { router.cover = .sheet(s.id) }.buttonStyle(LumaPrimaryButtonStyle(compact: true))
+                        } else if !done {
                             Button("Start") { router.sheet = .go }.buttonStyle(LumaPrimaryButtonStyle(compact: true))
                         }
                     }
