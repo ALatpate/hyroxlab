@@ -47,7 +47,7 @@ public struct PetField: Equatable, Sendable {
     }
 
     /// There is ground under the whole of a body, not only under its middle.
-    func top(_ x: Double) -> Double { max(PetField.line(skyline, x - 15), PetField.line(skyline, x), PetField.line(skyline, x + 15)) + 5 }
+    public func top(_ x: Double) -> Double { max(PetField.line(skyline, x - 15), PetField.line(skyline, x), PetField.line(skyline, x + 15)) + 5 }
     func bottom(_ x: Double) -> Double { max(top(x) + 1, PetField.line(floor, x)) }
     /// 0 on land to 1 where it swims.
     public func depth(_ s: PetSpot) -> Double { shore.map { min(1, max(0, (s.y - PetField.line($0, s.x)) / 8)) } ?? 0 }

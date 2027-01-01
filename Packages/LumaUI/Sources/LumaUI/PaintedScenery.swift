@@ -443,7 +443,7 @@ final class PaintedScenery {
             if c.x > 395 + c.wide / 2 { c.x = -5 - c.wide / 2 } else if c.x < -5 - c.wide / 2 { c.x = 395 + c.wide / 2 }
             c.node.position.x = c.x - lean * 4 * c.pace
             // Out of a clear sky all but the smallest go.
-            if let s = weather?.shown, s.isReal { c.node.alpha = c.most * CGFloat(min(1, (i == 0 ? 0.35 : 0) + s.cover * 2.2)) * CGFloat(1 - 0.35 * s.rain) }
+            if let s = weather?.shown { c.node.alpha = s.isReal ? c.most * CGFloat(min(1, (i == 0 ? 0.35 : 0) + s.cover * 2.2) * (1 - 0.35 * s.rain)) : c.most }
             clouds[i] = c
         }
         for i in loose.indices { drift(&loose[i], t, dt, still) }
