@@ -1,7 +1,15 @@
+Live weather. Turn it on with the cloud at the top of Today, and every picture follows the sky where you are: rain,
+snow that settles, mist, storms, the real wind, and evening when the sun has set. Nami sits out the rain under a tree.
+
+Make me a workout. Say how long, what you want and where, and the coach writes it from your training log and how you
+slept. Open it in the gym, write in the weight and reps, tap Done (or double-tap the strap). At the end it goes into your
+log with your heart rate, and says what to lift next time. You can also add pictures of a workout you already have.
+
+From the build before this one:
 The grass is real now. Every blade on the hills bends in the wind and swings back, parts round paws, lies flat where
 someone ran and slowly stands up again. Brush it with your finger.
 
-From the build before this one:
+And before that:
 Nami and every friend now have real bodies. They walk on their own feet, turn to go another way, sit, sleep, swim,
 shake themselves dry and look at what catches their eye. Ears flop, tails sway and wings beat. They grow smaller as
 they go up the hills, walk round the tree and behind it, and no longer walk through each other. Pick Nami up and it

@@ -217,6 +217,18 @@ bridge implements them:
   picture that `CreatureNode` shows where the animal stands: it can be run and filmed on any computer
   (`look.py`, `stage.py`), and the phone shows the same, pixel for pixel. To change how an animal looks, change
   `animals.py` and build it again; the `.lcr` and `.webp` files are never edited by hand.
+- **The weather is real, and asked for.** With live weather on, the scenes follow the weather where the athlete is
+  (`WeatherNow`, `SkyLook`, `PaintedWeather`): cloud, rain, snow that settles, mist, storms, the wind's strength and
+  direction, and nightfall by the real sunset. It is off until switched on. The phone's place is rounded to one
+  decimal of a degree (about 10 km) before it is sent, to Open-Meteo, which needs no key and no account; it is asked
+  at most every 20 minutes while Luma is on screen, and only the weather is kept, for three hours. The data is under
+  CC BY 4.0, so the link to Open-Meteo stays beside it. All wind in a scene goes through `PaintedAir`.
+- **A made workout is filled in, not rated.** `WorkoutSheet` is a workout of parts and lines, written by the coach
+  (`SheetWriting`, one forced tool call) or copied from pictures. A line holds what was asked and, apart from it, what
+  was done. Ticking a line takes what was asked for any box left empty; a load given only as a range is never
+  assumed. The finished sheet is one entry in the training log like any other, so strength, muscles and progress read
+  it with no second path. What to lift next time (`nextLoads`) is a rule, not a guess: up by the smallest step, and
+  only when every rep was done.
 - **The grass is grass.** The hills of the five scenes are sown with blades (`Tools/luma_creatures/meadow.py`, in the
   colours of the paint under them), and each is a spring: the one wind bends it, it swings back past upright, a paw
   or a finger presses it flat and pushes its neighbours aside, and it rises again behind them (`Meadow`,

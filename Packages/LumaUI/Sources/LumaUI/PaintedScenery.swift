@@ -147,7 +147,8 @@ final class PaintedScenery {
     /// The real weather, where there is ground for it to fall on. The Lab's solid is read in front of its picture.
     private var weather: PaintedWeather?
     private var isWhite = false
-    private lazy var snowy = PaintedShader.frost(clock, from: 0.30), snowyGrass = PaintedShader.frost(clock, from: -0.4)
+    private lazy var snowy: SKShader = PaintedShader.frost(clock, from: 0.30)
+    private lazy var snowyGrass: SKShader = PaintedShader.frost(clock, from: -0.4)
     /// What the blades are drawn with while snow lies.
     var frost: SKShader? { isWhite ? snowyGrass : nil }
 

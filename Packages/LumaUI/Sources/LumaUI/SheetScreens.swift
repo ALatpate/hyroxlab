@@ -348,8 +348,12 @@ private struct SheetBody: View {
                     Text(s.title).font(LumaFont.title(23)).foregroundStyle(Luma.frost).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 Spacer(minLength: 4)
-                Text("\(s.doneCount)").font(LumaFont.numeral(30, .semibold)).foregroundStyle(Luma.volt).contentTransition(.numericText())
-                    + Text(" / \(s.count)").font(LumaFont.numeral(18, .medium)).foregroundStyle(Luma.mist)
+                HStack(alignment: .firstTextBaseline, spacing: 3) {
+                    Text("\(s.doneCount)").font(LumaFont.numeral(30, .semibold)).foregroundStyle(Luma.volt).contentTransition(.numericText())
+                    Text("/ \(s.count)").font(LumaFont.numeral(18, .medium)).foregroundStyle(Luma.mist)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(s.doneCount) of \(s.count) done")
                 Menu {
                     if s.startedAt != nil, !s.isOver { Button("Clear and start again", systemImage: "arrow.counterclockwise") { asking = .again } }
                     ShareLink(item: s.text()) { Label("Send the log", systemImage: "square.and.arrow.up") }
