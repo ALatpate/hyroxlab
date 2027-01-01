@@ -660,6 +660,7 @@ public final class LumaVault: @unchecked Sendable {
         case "doctor.json": return "Luma Doctor's log"
         case "breaths.json": return "Breathing sittings"
         case "guided.json": return "Workouts to be led through"
+        case "sheets.json": return "Workouts made for you"
         case "motion-reads.json": return "Counts from motion"
         case "traces.json": return "Traces from the clasp"
         default: return name

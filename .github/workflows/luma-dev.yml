@@ -37,7 +37,16 @@ jobs:
     container: swift:6.0-noble
     steps:
       - uses: actions/checkout@v5
+      # The weather service's own answer of today, read by WeatherTests. The tests do without it when there is none.
+      - name: Ask for the weather
+        continue-on-error: true
+        run: |
+          command -v curl >/dev/null || (apt-get update -qq && apt-get install -y -qq curl >/dev/null)
+          curl -sS -m 20 -o /tmp/weather.json 'https://api.open-meteo.com/v1/forecast?latitude=53.3&longitude=-6.3&current=temperature_2m,apparent_temperature,precipitation,snowfall,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m&daily=sunrise,sunset&timeformat=unixtime&timezone=auto&forecast_days=1'
+          head -c 900 /tmp/weather.json
       - name: swift test
+        env:
+          LUMA_WEATHER_FILE: /tmp/weather.json
         working-directory: Packages/LumaCore
         shell: bash
         run: |

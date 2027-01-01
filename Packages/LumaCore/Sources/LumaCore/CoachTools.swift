@@ -53,6 +53,8 @@ public enum CoachCommand: Equatable, Sendable {
     case remember(String)
     case logWorkout(LWorkout)
     case logStrength(LiftSession)
+    /// A workout to open and fill in.
+    case makeWorkout(WorkoutSheet)
     case updateProfile(LProfile)
     case showChart(LMetric, days: Int)
 }
@@ -143,6 +145,7 @@ public enum CoachTools {
             "replace_from": AISchema.string("If set with replace_to, sessions you planned earlier in this date range are removed first (YYYY-MM-DD)"),
             "replace_to": AISchema.string("End of the range to clear (YYYY-MM-DD)"),
         ], required: ["sessions"]),
+        SheetWriting.coachTool(),
         AITool(name: "update_session", description: "Change a planned session (from get_schedule). Only the fields given are changed. Set status to skipped or done to mark it.", properties: sessionProps.merging([
             "id": AISchema.string("The session id from get_schedule"),
             "status": AISchema.string("Mark the session", enum: ["planned", "done", "skipped"]),

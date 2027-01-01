@@ -50,6 +50,10 @@ public struct PetLife: Equatable, Sendable {
     private var wetFor = 0.0
     private var guestIn = 4.0
     private var wind = 0.0
+    /// The weather it is out in.
+    public var sky = SkyLook()
+    /// How much rain its coat has taken since it last shook itself.
+    private var rained = 0.0
     /// Seconds before it will stop to enjoy a gust again.
     private var aired = 6.0
     private var made = 0
@@ -145,6 +149,15 @@ public struct PetLife: Equatable, Sendable {
     private mutating func think(_ hour: Double, _ busy: Bool, _ still: Bool) {
         var m = queue.isEmpty ? mind.next(hour: hour, busy: busy) : queue.removeFirst()
         if still, [.wander, .hop, .explore, .swim].contains(m.act) { m = PetMove(.sit, 6) }
+        if !still, !busy, queue.isEmpty, sky.isHard, !isWet, chance() < (sky.storm ? 0.85 : 0.6), let s = shelter() {
+            // Under a tree until it has passed, but never for good.
+            act = .wander; pace = 0.85; left = 10
+            go(s, look: nil)
+            queue = [PetMove(.sit, 9 + chance() * 10)] + (chance() < 0.4 ? [PetMove(.sleep, 12)] : [])
+            return
+        }
+        // Snow is to be jumped in.
+        if !still, sky.snow > 0.25, !isWet, m.act == .sit || m.act == .wander, chance() < 0.3 { m = PetMove(.hop, 1.2, pace: 0.9); queue.append(PetMove(.glad, 1.6)) }
         // The sea is no place for a dumbbell.
         if isWet, m.act == .lift || m.act == .stretch { m.act = .wave }
         // It does not lie about in the water for ever, unless there is little else.
@@ -190,6 +203,12 @@ public struct PetLife: Equatable, Sendable {
         doing = .going(to, look: look)
         left = 26
         if abs(to.x - at.x) > 2 { facing = to.x > at.x ? 1 : -1 }
+    }
+
+    /// The nearest tree to sit under.
+    private func shelter() -> PetSpot? {
+        let all = field.things.filter { $0.kind == .tree || $0.kind == .fruitTree || $0.kind == .door }.map(\.from)
+        return all.min { $0.far(at) < $1.far(at) }.map { field.hold($0) }
     }
 
     /// Which thing here it would most like to see: something near, that it has not seen for a while.
@@ -281,6 +300,11 @@ public struct PetLife: Equatable, Sendable {
         }
         if !isMoving, act != .sleep, !still { turnTo(dt) }
         if !still { keepApart(dt) }
+        // A wet coat is shaken out now and then.
+        if !still, sky.rain > 0.1, !isWet, high <= 0 {
+            rained += sky.rain * dt
+            if rained > 7, !isMoving, act != .sleep { rained = 0; events.append(.shake) }
+        }
         let wet = field.isWet(at)
         wetFor = wet ? wetFor + dt : 0
         if wet != isWet {
@@ -447,6 +471,8 @@ public struct PetLife: Equatable, Sendable {
         var kinds = field.visitors
         if PetMind.isNight(hour) { kinds = kinds.map { $0 == .momo ? .yume : $0 }.filter(\.isUpAtNight) }
         kinds = kinds.filter { k in !guests.contains { $0.kind == k.kind } }
+        // In rain, snow or a gale nobody with thin wings comes by.
+        if sky.keepsWingsHome { kinds.removeAll { [.flutterer, .bird, .star].contains($0.kind) } }
         // The great ones are a rare sight.
         if chance() > 0.3 { kinds.removeAll { $0.kind == .soarer } }
         if let lastGuest, Set(kinds).count > 1 { kinds.removeAll { $0 == lastGuest } }

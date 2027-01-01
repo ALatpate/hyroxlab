@@ -121,6 +121,11 @@ public extension CoachTools {
                 return .failure(CoachToolError("No movements were given. Provide each movement with its sets."))
             }
             return .success(.logStrength(session))
+        case "make_workout":
+            guard let sheet = SheetWriting.sheet(from: input, day: max(w.today, self.day(input["date"], world: w, calendar: calendar)), origin: .made, now: w.now) else {
+                return .failure(CoachToolError("No lines were given. Provide blocks, each with a name, rounds and lines."))
+            }
+            return .success(.makeWorkout(sheet))
         case "update_profile":
             var p = w.profile
             if let v = input["weight_kg"]?.number, (30...250).contains(v) { p.weightKg = v }
@@ -173,6 +178,7 @@ public enum CoachPrompt {
         - When the athlete tells you something they ate, drank or took, or sends a photo of it, log it straight away with log_food / log_supplement / log_water, then confirm in one or two lines with the totals. Do not ask them to confirm first; they can undo.
         - Photos of meals: identify each item, estimate portions from plate and utensil scale, and be conservative with oils and sauces. Photos of nutrition labels: use the label's numbers for the amount eaten (ask only if servings are truly unclear, otherwise assume one serving and say so). Photos of supplement bottles or facts panels: read the product and dose per serving. Photos of whiteboards, class screens or tracking apps: read the session and log it with log_strength_session, movement by movement, with loads only where they are written or the athlete states them.
         - When asked to plan training, read the calendar and routine first, work around standing classes, respect recovery and load, and write sessions with plan_sessions. Give each session a clear main set with paces, loads or heart-rate zones.
+        - When asked for a workout to do ("make me a workout", "what should I do in the gym today"), build it with make_workout: the athlete opens it from your reply and fills in each set as they train. Then say in two sentences what it is and why.
         - Use remember for durable facts the athlete tells you (injuries, constraints, preferences). Use update_profile for profile facts.
         - For strength, muscles, weak points, balance or progress, read get_progress. Its levels are Luma's own scale and its maxes are estimates from logged sets: say so once, and treat a muscle that is "not measured" as missing data, not as weak.
         - Use show_chart when a picture helps.
