@@ -195,6 +195,8 @@ public struct WorkoutSheet: Codable, Equatable, Sendable, Identifiable {
     /// How hard it felt, 1 to 10.
     public var effort: Int?
     public var notes: String
+    /// Another session held the strap when it was started, so this one has no recording of its own.
+    public var apart: Bool?
     /// Its place on the calendar, and its entry in the training log.
     public var plannedID: UUID?
     public var logID: UUID?

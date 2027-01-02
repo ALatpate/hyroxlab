@@ -87,9 +87,12 @@ Your own numbers, looked at together, as shapes you can turn with a finger.
 - **Recovery, strain and sleep**, scored on the phone from the strap's own readings, each with what is behind it.
 - **HYROX and running**: live sessions with a target for every station, race reports, and a finish time predicted from what
   you have actually done.
+- **Workouts made for you**: say how long, what and where, and the coach writes one from your log and how you slept. Fill in
+  each set as you go, double-tap the strap to tick it, and see what to lift next time. Or copy one in from pictures.
 - **Strength**: photograph the whiteboard, check what was read, and it is logged. Progress is shown per lift and per muscle.
 - **Food, water and supplements** by photo, by typing or from a widget.
 - **A coach** that knows your log, plans around your week and can undo anything it did. It uses your own Claude key.
+- **Live weather**: switch it on and the pictures have the sky you have: rain, settling snow, mist, storms, wind and nightfall.
 - **Widgets, a Lock Screen card and Siri** for the things you do every day.
 - **Honest gaps.** A missing reading is a dash, a cut-off night says so, and an estimate is called one.
 
@@ -101,7 +104,8 @@ Your record stays in a database on your phone. There is no Luma server, no accou
 
 The parts that use Claude are off until you add your own key from Anthropic: the coach, reading a photo, the weekly review
 and how Nami's nature grows. What each of them needs then goes straight from your phone to Anthropic. The only other thing Luma
-looks up by itself is whether a newer build is out. [Privacy and security](docs/PRIVACY_SECURITY.md) covers the strap layer
+looks up by itself is whether a newer build is out. Live weather is off until you switch it on; it sends
+[Open-Meteo](https://open-meteo.com/) your area, rounded to about 10 km, and nothing else. [Privacy and security](docs/PRIVACY_SECURITY.md) covers the strap layer
 underneath.
 
 Luma is not a medical device and does not diagnose anything.

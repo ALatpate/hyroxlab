@@ -1,16 +1,8 @@
 # The screens being worked on. Photographed in place of the whole list when a commit says [few].
 a1-rain|today|0|demo|6|||15|rain
 a2-clear-night|today|0|demo|6|||22|clear-night
-b1-storm|fuel|0|demo|6|||15|storm
-b2-snow|fuel|0|demo|6|||11|snow
+b1-rain|fuel|0|demo|6|||15|rain
 c1-fog|train|0|demo|6|||9|fog
-c2-snow|train|0|demo|6|||15|snow
-c3-clear|train|0|demo|6|||12|clear
-d1-rain|today.sleep|0|demo|6|||23|rain-night
 e1-sheet|sheet.weather|0|demo|6|||15|rain
-f1-make|sheet.make|0|demo|6
-f2-new|cover.sheet.new|0|demo|6
-f3-live|cover.sheet|0|demo|6
-f4-live|cover.sheet|420|demo|6
 f5-end|cover.sheet.end|2300|demo|6
-f6-train|train.made|520|demo|6
+f6-train|train.made|620|demo|6

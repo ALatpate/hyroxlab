@@ -355,7 +355,7 @@ struct PlanCard: View {
                     }
                 }
                 ForEach(planned) { p in
-                    let done = day?.isDone(p) ?? false
+                    let done = env.sheet(for: p)?.isOver ?? day?.isDone(p) ?? false
                     HStack(spacing: 12) {
                         Image(systemName: done ? "checkmark" : p.kind.sport.symbol)
                             .font(.system(size: 15, weight: .bold))

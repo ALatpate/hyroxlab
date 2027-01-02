@@ -131,8 +131,8 @@ final class SheetController: ObservableObject {
     @Published private(set) var restUntil: Date?
     /// What the strap layer stored of it.
     @Published private(set) var stored: LWorkout?
-    /// Another session holds the strap.
-    @Published private(set) var isApart = false
+    var isApart: Bool { sheet.apart ?? false }
+    private var isListening = false
     private unowned let env: LumaEnv
     private var timer: Timer?
 
@@ -162,7 +162,7 @@ final class SheetController: ObservableObject {
 
     func leave() {
         timer?.invalidate(); timer = nil
-        env.recorder?.onStrapDoubleTap = nil
+        deafen()
         save()
     }
 
@@ -179,6 +179,8 @@ final class SheetController: ObservableObject {
 
     /// A double-tap on the strap ticks the next set.
     private func listen() {
+        guard !isApart else { return }
+        isListening = true
         env.recorder?.onStrapDoubleTap = { [weak self] in
             guard let self, let next = self.sheet.next else { return }
             self.toggle(next)
@@ -186,11 +188,17 @@ final class SheetController: ObservableObject {
         }
     }
 
+    private func deafen() {
+        guard isListening else { return }
+        isListening = false
+        env.recorder?.onStrapDoubleTap = nil
+    }
+
     func start() {
         guard sheet.startedAt == nil else { return }
         sheet.startedAt = Date(); now = Date()
         if !env.isDemo {
-            isApart = !(env.recorder?.start(sport: sport, gps: false) ?? false)
+            sheet.apart = !(env.recorder?.start(sport: sport, gps: false) ?? false)
             env.device?.setLiveHeartRate(true)
             env.device?.cue()
         }
@@ -222,8 +230,8 @@ final class SheetController: ObservableObject {
         if let log = sheet.log() { sheet.logID = log.id; env.save(log) }
         if var p = env.planned.first(where: { $0.id == sheet.plannedID }) { p.status = .done; env.upsert(p) }
         save()
-        env.recorder?.onStrapDoubleTap = nil
-        env.device?.setLiveHeartRate(false)
+        deafen()
+        if !isApart { env.device?.setLiveHeartRate(false) }
         LumaHaptics.success()
         guard !env.isDemo, let from = sheet.startedAt?.timeIntervalSince1970, let to = sheet.endedAt?.timeIntervalSince1970 else { return }
         let title = sheet.title, sport = sport, apart = isApart
@@ -244,10 +252,10 @@ final class SheetController: ObservableObject {
     /// Back to how it was before it was started.
     func startOver() {
         if sheet.isUnderWay, !isApart, !env.isDemo { env.recorder?.discard() }
-        env.recorder?.onStrapDoubleTap = nil
-        env.device?.setLiveHeartRate(false)
+        deafen()
+        if !isApart { env.device?.setLiveHeartRate(false) }
         for l in sheet.lines { sheet.reopen(l.id); for b in SheetBox.allCases { sheet.fill(l.id, b, nil) } }
-        sheet.startedAt = nil; restUntil = nil; isApart = false
+        sheet.startedAt = nil; restUntil = nil; sheet.apart = nil
         save()
     }
 
@@ -605,7 +613,7 @@ private struct LogCard: View {
                         }
                     }
                 }
-                .disabled(s.isOver)
+                .allowsHitTesting(!s.isOver)
                 if s.isOver { if !s.notes.isEmpty { LumaNote(s.notes) } } else {
                     LumaField(title: "How did it feel?", text: $notes, axis: .vertical).onChange(of: notes) { _, n in c.setNotes(n) }
                 }

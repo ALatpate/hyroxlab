@@ -145,7 +145,7 @@ private struct WeatherPanel: View {
                 Spacer()
             }
             StatGrid {
-                StatCell(label: "Feels like", value: "\(LNum.int(w.feelsC.rounded()))", unit: "°C")
+                StatCell(label: "Feels like", value: "\(LNum.int(w.feelsC.rounded()))", unit: "°C", note: "Sky \(LNum.int((w.cloud * 100).rounded()))% covered")
                 StatCell(label: "Wind", value: "\(LNum.int(w.windKmh.rounded()))", unit: "km/h", note: "Gusts \(LNum.int(w.gustKmh.rounded()))")
             }
             LumaNote("Where you are, at \(LumaText.time(w.at)).")

@@ -17,7 +17,7 @@ enum PaintedAir {
 
 @MainActor
 final class PaintedWeather {
-    private struct Drop { let node: SKSpriteNode; var x = 0.0, y = 0.0, end = 0.0, size = 1.0, speed = 0.0; var near = false, isFalling = false }
+    private struct Drop { let node: SKSpriteNode; var x = 0.0, y = 0.0, end = 0.0, size = 1.0, speed = 0.0; var near = false, far = false, isFalling = false }
     private struct Flake { let node: SKSpriteNode; var x = 0.0, y = 0.0, end = 0.0, size = 1.0, phase = 0.0, lying = 0.0; var isFalling = false }
     private struct Ring { let node: SKSpriteNode; var age = 9.0, size = 1.0 }
     private struct Bank { let node: SKSpriteNode; var x: Double; let pace: Double, most: CGFloat }
@@ -72,8 +72,8 @@ final class PaintedWeather {
             n.color = UIColor(red: 0.86, green: 0.89, blue: 0.91, alpha: 1); n.colorBlendFactor = 1
             let y = field.top(195) - 60 + Double(i) * 42, x = Double((i * 151) % 420)
             n.position = at(x, y)
-            // Between the hills and in front of them.
-            n.zPosition = i < 2 ? 9 : CGFloat(y)
+            // Two lie behind the hills, the rest before all that grows on them.
+            n.zPosition = i < 2 ? 9 : 692
             n.alpha = 0
             root.addChild(n)
             mist.append(Bank(node: n, x: x, pace: 0.5 + Double(i % 3) * 0.3, most: 0.62))
@@ -81,10 +81,11 @@ final class PaintedWeather {
         guard place != .sleep else { return }
         for _ in 0..<26 {
             let x = Double.random(in: 8...382)
-            let n = SKSpriteNode(texture: PaintedArt.image("glint").map { SKTexture(image: $0) }, size: CGSize(width: 9, height: 9))
-            n.setScale(CGFloat.random(in: 0.4...1))
+            let n = SKSpriteNode(texture: PaintedArt.image("glint").map { SKTexture(image: $0) }, size: CGSize(width: 12, height: 12))
+            n.setScale(CGFloat.random(in: 0.45...1))
             n.position = at(x, Double.random(in: top + 8...max(top + 9, field.top(x) - 34)))
-            n.zPosition = 783; n.blendMode = .add; n.alpha = 0
+            // Behind the tree, the sun and the firefly.
+            n.zPosition = 2.4; n.blendMode = .add; n.alpha = 0
             root.addChild(n)
             stars.append((n, Double.random(in: 0.5...1.7), Double.random(in: 0...6.28)))
         }
@@ -164,9 +165,9 @@ final class PaintedWeather {
     // MARK: Rain
 
     /// Long straight strokes, as rain is printed: some in ink, some left the colour of the paper. Each comes down
-    /// at a spot of its own, in front of what stands behind that and behind what stands before it.
+    /// at a spot of its own on the ground; some fall far off, behind the hills.
     private func rain(_ much: Double, _ t: Double, _ dt: Double, _ wind: Double) {
-        let want = much < 0.02 ? 0 : 10 + LNum.int(much * 62)
+        let want = much < 0.02 ? 0 : 18 + LNum.int(much * 118)
         while drops.count < want {
             let ink = drops.count % 5 < 2
             let n = SKSpriteNode(texture: PaintedWeather.stroke)
@@ -175,7 +176,7 @@ final class PaintedWeather {
             n.alpha = ink ? 0.42 : 0.62
             n.isHidden = true
             root.addChild(n)
-            drops.append(Drop(node: n, near: drops.count % 6 == 0))
+            drops.append(Drop(node: n, near: drops.count % 7 == 0, far: drops.count % 4 == 1))
         }
         for i in drops.indices {
             var d = drops[i]
@@ -188,7 +189,7 @@ final class PaintedWeather {
             let slant = wind * 210
             d.y += d.speed * dt; d.x += slant * d.size * dt
             if d.y >= d.end {
-                if !d.near { ring(d.x, d.end, d.size) }
+                if !d.near, !d.far { ring(d.x, d.end, d.size) }
                 d.isFalling = false
                 if i < want { land(&d, wind); d.y = top - Double.random(in: 10...90) }
             }
@@ -207,12 +208,14 @@ final class PaintedWeather {
             d.end = crest + (foot - crest) * pow(Double.random(in: 0...1), 0.8)
             d.size = 0.62 + 0.5 * (d.end - crest) / max(1, foot - crest)
             d.x = x
+            if d.far { d.end = crest + 8; d.size = 0.5 }
         }
         d.speed = 620 * d.size
         let fall = (d.end - top) / d.speed
         d.x = (d.near ? Double.random(in: -20...410) : d.x) - wind * 210 * d.size * fall
         d.node.size = CGSize(width: 1.7 * d.size, height: 34 * d.size)
-        d.node.zPosition = d.near ? 781 : CGFloat(d.end)
+        // The blades nearest the reader are drawn over everything that has a place on the hill.
+        d.node.zPosition = d.near ? 781 : d.far ? 9.5 : 690
     }
 
     /// Where a drop lands: a ring that opens and is gone.
@@ -227,7 +230,7 @@ final class PaintedWeather {
         nextRing = (nextRing + 1) % rings.count
         rings[nextRing].age = 0; rings[nextRing].size = size
         let n = rings[nextRing].node
-        n.position = at(x, y); n.zPosition = CGFloat(y) + 0.3
+        n.position = at(x, y); n.zPosition = 691
     }
 
     private func rings(_ dt: Double) {
@@ -243,7 +246,7 @@ final class PaintedWeather {
     // MARK: Snow
 
     private func snow(_ much: Double, _ t: Double, _ dt: Double, _ wind: Double) {
-        let want = much < 0.02 ? 0 : 16 + LNum.int(much * 64)
+        let want = much < 0.02 ? 0 : 24 + LNum.int(much * 92)
         while flakes.count < want {
             let n = SKSpriteNode(texture: flakes.count % 4 == 0 ? PaintedWeather.crystal : PaintedWeather.dot)
             n.isHidden = true
@@ -282,7 +285,7 @@ final class PaintedWeather {
         f.size = 0.5 + 0.9 * near
         let wide = (f.node.texture === PaintedWeather.crystal ? 9.0 : 4.6) * f.size
         f.node.size = CGSize(width: wide, height: wide)
-        f.node.zPosition = CGFloat(f.end)
+        f.node.zPosition = near < 0.16 ? 9.5 : 690
     }
 
     // MARK: Storm

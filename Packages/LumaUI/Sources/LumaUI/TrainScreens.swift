@@ -265,6 +265,8 @@ struct PlannedCard: View {
     @EnvironmentObject private var router: LumaRouter
 
     var body: some View {
+        // A made workout is done when it has been finished, not when another session of the day fits it.
+        let made = env.sheet(for: session), done = made?.isOver ?? self.done
         let skipped = session.status == .skipped
         LumaCard(tint: done ? Luma.sky.opacity(0.4) : nil) {
             VStack(alignment: .leading, spacing: 10) {
@@ -285,7 +287,7 @@ struct PlannedCard: View {
                 if !session.detail.isEmpty && !done {
                     Text(session.detail).font(LumaFont.body(14)).foregroundStyle(Luma.mist).fixedSize(horizontal: false, vertical: true)
                 }
-                if let s = env.sheet(for: session), !skipped {
+                if let s = made, !skipped {
                     HStack(spacing: 12) {
                         if s.isOver {
                             Button("See what you did") { router.cover = .sheet(s.id) }.buttonStyle(LumaSecondaryButtonStyle(compact: true))
@@ -295,7 +297,7 @@ struct PlannedCard: View {
                         Text("\(s.doneCount) of \(s.count) done").font(LumaFont.body(13)).foregroundStyle(Luma.mist)
                     }
                 }
-                if let w = workout {
+                if let w = workout, done {
                     Button { router.push(.workout(w.id)) } label: {
                         HStack {
                             Text(recorded(w)).font(LumaFont.body(13.5, .medium)).foregroundStyle(Luma.volt)
@@ -304,7 +306,7 @@ struct PlannedCard: View {
                         }
                     }
                     .buttonStyle(.plain)
-                } else if isToday && !skipped && session.kind != .rest && env.sheet(for: session) == nil {
+                } else if isToday && !skipped && session.kind != .rest && made == nil {
                     Button("Start") { router.sheet = .go }.buttonStyle(LumaPrimaryButtonStyle(compact: true))
                 }
             }
