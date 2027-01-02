@@ -31,6 +31,7 @@ final class PaintedWeather {
     private var nextRing = 0
     private let gloom = SKSpriteNode(color: UIColor(red: 0.20, green: 0.27, blue: 0.38, alpha: 1), size: .zero)
     private let dusk = SKSpriteNode(color: .white, size: .zero)
+    private let haze = SKSpriteNode(color: UIColor(red: 0.84, green: 0.88, blue: 0.91, alpha: 1), size: .zero)
     private let flash = SKSpriteNode(color: UIColor(red: 1, green: 0.96, blue: 0.84, alpha: 1), size: .zero)
     private var lamp: SKSpriteNode?
     private var boltIn = 5.0
@@ -50,7 +51,7 @@ final class PaintedWeather {
     private func build() {
         isSet = true
         let all = CGSize(width: 420, height: foot - top + 60), middle = at(195, (foot + top) / 2)
-        for (n, z) in [(gloom, 1.6), (dusk, 782), (flash, 786)] as [(SKSpriteNode, CGFloat)] {
+        for (n, z) in [(gloom, 1.6), (haze, 693), (dusk, 782), (flash, 786)] as [(SKSpriteNode, CGFloat)] {
             n.size = all; n.position = middle; n.zPosition = z; n.alpha = 0
             root.addChild(n)
         }
@@ -76,7 +77,7 @@ final class PaintedWeather {
             n.zPosition = i < 2 ? 9 : 692
             n.alpha = 0
             root.addChild(n)
-            mist.append(Bank(node: n, x: x, pace: 0.5 + Double(i % 3) * 0.3, most: 0.62))
+            mist.append(Bank(node: n, x: x, pace: 0.5 + Double(i % 3) * 0.3, most: 0.95))
         }
         guard place != .sleep else { return }
         for _ in 0..<26 {
@@ -128,6 +129,7 @@ final class PaintedWeather {
             b.node.colorBlendFactor = CGFloat(min(0.75, grey * 0.9))
             banks[i] = b
         }
+        haze.alpha = CGFloat(0.30 * s.fog)
         for i in mist.indices {
             var b = mist[i]
             b.x = drift(b.x, by: (3 + wind * 10) * b.pace * dt, half: 240)
